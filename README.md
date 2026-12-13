@@ -49,4 +49,5 @@ Windowsでは `setup4000.cmd` と `setup6000.cmd` も使えます。4000h版の�
 
 - [SLANGクロスコンパイラ](https://github.com/h-o-soft/SLANG-compiler) の作者である H.O SOFT / OGINO Hiroshi 氏には、MZ-2500への対応に加え、slash向けビルド環境の本家への取り込みにもご協力いただきました。
 - MZ-2500用OS「FENIX」およびシェル「fsh」の作者である S.Uchida 氏に、深く感謝いたします。
+- Common Source Code Project の武田俊也氏と、[Qt/Linux 移植版](https://github.com/Artanejp/common_source_project-fm7) の K.Ohta（Artanejp）氏に深く感謝いたします。お二人のエミュレータを活用し、slashの起動処理から各コマンドの動作まで、繰り返し検証することができました。
 - S-OS、SLANG、FuzzyBASICの開発者の皆様、ならびに貴重なソフトウェアや技術資料を保存・公開されている皆様に感謝いたします。
