@@ -21,7 +21,7 @@
     }
     function decode(source) {
         if (!(source instanceof Uint8Array) || source.length !== SIZE || u32(source, 0x1c) !== SIZE || source[0x1b] !== 0x10)
-            fail('BASIC-M25 V2の標準2DD・単一D88を選んでください。');
+            fail('BASIC-M25の標準2DD・単一D88を選んでください。');
         for (let t = 0; t < 160; t++) {
             if (u32(source, 0x20 + 4 * t) !== HEADER + t * TRACK) fail('対応していないD88のトラック配置です。');
             for (let s = 0; s < 16; s++) {
@@ -153,7 +153,7 @@
     async function create(input,bundle,options={}){
         const route=options.route??'basic', boot=route==='basic';
         if(!['basic','sub','commands'].includes(route))fail('未対応の生成方法です。');
-        if(boot&&(!input||input.byteLength!==SIZE))fail('BASIC-M25 V2の標準2DD・単一D88を選んでください。');
+        if(boot&&(!input||input.byteLength!==SIZE))fail('BASIC-M25の標準2DD・単一D88を選んでください。');
         const source=boot?new Uint8Array(input).slice():null;
         const before=boot?await hash(source):null;
         const {data:original,end,preserved}=boot?initial(source):{end:0,preserved:[]};

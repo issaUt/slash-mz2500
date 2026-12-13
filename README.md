@@ -1,23 +1,24 @@
 # slash for SHARP MZ-2500
 
-slash 0.28 ／ kernel 0.5　公開準備版
+slash 0.28 ／ kernel 0.5
 
 slash は MZ-2500上で動く、既存IOCS.ROM をベースとした Linuxライクなコマンド体系を持つ新しいOSです。MZ-2500 のファイルシステム、ALGO機能 を踏襲し、slash上でファイル操作、プログラム起動、プログラム開発、音楽再生などを行うシステムです。詳しくはドキュメントを参照してください。
 
-## ディスクを作成する
+## ディスクの準備
 
-配布ZIPを展開して、使いたい版のファイルをブラウザで開きます。オフラインで利用できます。
+[MZ-2500 Web](https://issaut.github.io/mz2500-emu/web/) に「slash運用ディスク作成」タブがある場合は、そこで用途と収録コマンドを選び、「ディスクを作成」からD88を保存します。タブが表示されない版では作成できません。
 
-|目的|開くファイル|生成するディスク|
+|用途|Web版の選択項目|使い方|
 |---|---|---|
-|FD1から直接起動する（ALGO対応）|`setup4000.html`|`SLASH_BOOT.D88`|
-|起動済みのBASIC-M25から呼び出す|`setup6000.html`|`BASIC_SLASH.D88`|
+|4000h版をFD1から起動（ALGO対応）|slash起動ディスク（ALGO対応）|手元のBASIC-M25の起動ディスク（標準2DD、単一D88、ALGO一式を収録）を指定し、生成した `SLASH_BOOT.D88` で起動します。|
+|6000h版をBASICから起動|BASIC-M25用サブプロセス版|元ディスクの指定は不要です。BASIC-M25を起動後、FD1を `BASIC_SLASH.D88` に交換し、`RUN "FD1:StartSlash.bas"` を実行します。|
+|コマンドを追加|外部コマンド追加ディスク|`SLASH_CMD.D88` をFD2にセットし、起動済みのslashから使います。|
 
-Windowsでは `setup4000.cmd` と `setup6000.cmd` も使えます。4000h版の生成にはお手持ちのBASIC-M25 V2のD88が必要です。6000h版は元ディスクなしで生成でき、実行時にBASIC-M25が必要です。
+**BASIC-M25、ROM、ALGOは同梱していません。** お手元のBASIC-M25から生成した起動ディスクは再配布しないでください。
+
+[GitHub Releases](https://github.com/issaUt/slash-mz2500/releases) に掲載する `SLASH_UPDATE.D88` は導入済み環境の更新用です。起動には使えません。[HDD更新の手順](docs/tutorials/HDD.md) を確認し、更新前にバックアップを取ってください。
 
 ## マニュアル
-
- `docs/index.html` から参照してください。
 
 - [利用・開発マニュアル](docs/README.md)
 - [アプリケーション別マニュアル](manuals/README.md)
