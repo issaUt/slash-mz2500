@@ -1,0 +1,448 @@
+// 本文用ページは必要時に追加（最大8個）。各容量の末尾1バイトを予約。
+VAR WORD CAP;
+// CPU6窓を使う間はDI。どの関数もIOCSを呼ぶ前にマップを戻す。
+VAR BYTE BK_CPU[7], BYTE BK_SOFT[23], BYTE BK_PAGES[7];
+VAR WORD BK_OWNED, BK_OLD_INDEX, BK_OLD_PAGE, BK_IFF;
+VAR WORD BK_SRC, BK_DST, BK_LEFT, BK_CHUNK, BK_BACK;
+
+STORAGE_INIT()
+{
+    BK_OWNED = 0; CAP = 8191;
+    #ASM
+    LD A,I
+    PUSH AF
+    DI
+    IN A,(0B4H)
+    PUSH AF
+    LD A,6
+    OUT (0B4H),A
+    IN A,(0B5H)
+    AND 3FH
+    LD (_V_BK_PAGES),A
+    POP AF
+    OUT (0B4H),A
+    POP AF
+    CALL BK_IFF_RETURN
+    #END
+    RETURN 0;
+}
+
+// 追加ページだけ確保。失敗時は既存の本文・所有権を変えない。
+STORAGE_ADD()
+{
+    #ASM
+    PUSH IX
+    LD A,I
+    PUSH AF
+    DI
+    LD A,(_V_BK_OWNED)
+    CP 7
+    JR NC,BK_ALLOC_FAIL
+    IN A,(0B4H)
+    LD (_V_BK_OLD_INDEX),A
+    XOR A
+    OUT (0B4H),A
+    LD HL,_V_BK_CPU
+    LD BC,08B5H
+    INIR
+    LD A,(_V_BK_OLD_INDEX)
+    OUT (0B4H),A
+    LD HL,0570H
+    LD DE,_V_BK_SOFT
+    LD BC,24
+    LDIR
+    LD D,0
+BK_FIND:
+    LD H,5
+    LD A,D
+    ADD A,40H
+    LD L,A
+    LD A,(HL)
+    CP 40H
+    JR NZ,BK_NEXT
+    PUSH HL
+    LD HL,_V_BK_CPU
+    LD B,32
+BK_REF:
+    LD A,(HL)
+    AND 3FH
+    CP D
+    JR Z,BK_REF_DONE
+    INC HL
+    DJNZ BK_REF
+BK_REF_DONE:
+    POP HL
+    JR Z,BK_NEXT
+    LD (HL),0D8H
+    LD A,(_V_BK_OWNED)
+    INC A
+    LD (_V_BK_OWNED),A
+    LD L,A
+    LD H,0
+    LD BC,_V_BK_PAGES
+    ADD HL,BC
+    LD (HL),D
+    POP AF
+    CALL BK_IFF_RETURN
+    POP IX
+    #END
+    RETURN 0;
+    #ASM
+BK_NEXT:
+    INC D
+    LD A,D
+    CP 30H
+    JR C,BK_FIND
+BK_ALLOC_FAIL:
+    POP AF
+    CALL BK_IFF_RETURN
+    POP IX
+    #END
+    RETURN 1;
+}
+
+// 空隙を必要量まで拡張し、末尾側の本文を新しい上端へ移す。
+STORAGE_ENSURE(NEEDED)
+{
+    WHILE (HI - LO) < NEEDED {
+        IF (STORAGE_ADD() != 0) { RETURN 1; }
+        PHYS_MOVE(HI,HI + 8192,CAP - HI);
+        HI = HI + 8192; CAP = CAP + 8192;
+    }
+    RETURN 0;
+}
+
+STORAGE_RELEASE()
+{
+    #ASM
+    PUSH IX
+    LD A,I
+    PUSH AF
+    DI
+    LD A,(_V_BK_OWNED)
+    OR A
+    JR Z,BK_FREE_DONE
+    LD B,A
+    LD IX,_V_BK_PAGES+1
+BK_FREE:
+    LD A,(IX+0)
+    INC IX
+    ADD A,40H
+    LD L,A
+    LD H,5
+    LD (HL),40H
+    DJNZ BK_FREE
+    XOR A
+    LD (_V_BK_OWNED),A
+BK_FREE_DONE:
+    POP AF
+    CALL BK_IFF_RETURN
+    POP IX
+    RET
+BK_IFF_RETURN:
+    RET PO
+    EI
+    RET
+    #END
+}
+
+PHYS_GET(P)
+{
+    ^HL = P;
+    #ASM
+    LD HL,(_HL)
+    CALL BK_READ_HL
+    LD L,A
+    LD H,0
+    LD (_HL),HL
+    #END
+    RETURN ^HL;
+}
+PHYS_PUT(P, CH)
+{
+    ^HL = P; ^DE = CH;
+    #ASM
+    LD HL,(_HL)
+    LD A,(_DE)
+    LD C,A
+    CALL BK_MAP_HL
+    LD (HL),C
+    CALL BK_UNMAP
+    JP _PHYS_PUT_EXIT
+
+; HL=物理バッファ内位置、A=結果。BC/DEを保存。
+BK_READ_HL:
+    CALL BK_MAP_HL
+    LD A,(HL)
+    PUSH AF
+    CALL BK_UNMAP
+    POP AF
+    RET
+
+; HL=物理位置→C000h窓内アドレス。BC/DE保存。
+BK_MAP_HL:
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    LD A,I
+    PUSH AF
+    POP DE
+    LD (_V_BK_IFF),DE
+    DI
+    IN A,(0B4H)
+    LD (_V_BK_OLD_INDEX),A
+    LD A,6
+    OUT (0B4H),A
+    IN A,(0B5H)
+    LD (_V_BK_OLD_PAGE),A
+    LD A,H
+    RLCA
+    RLCA
+    RLCA
+    AND 7
+    LD E,A
+    LD D,0
+    LD HL,_V_BK_PAGES
+    ADD HL,DE
+    LD B,(HL)
+    POP HL
+    LD A,H
+    AND 1FH
+    OR 0C0H
+    LD H,A
+    LD A,6
+    OUT (0B4H),A
+    LD A,B
+    OUT (0B5H),A
+    POP DE
+    POP BC
+    RET
+BK_UNMAP:
+    PUSH HL
+    PUSH AF
+    LD A,6
+    OUT (0B4H),A
+    LD A,(_V_BK_OLD_PAGE)
+    OUT (0B5H),A
+    LD A,(_V_BK_OLD_INDEX)
+    OUT (0B4H),A
+    LD HL,(_V_BK_IFF)
+    PUSH HL
+    POP AF
+    JP PO,BK_UNMAP_OFF
+    EI
+BK_UNMAP_OFF:
+    POP AF
+    POP HL
+    RET
+    #END
+}
+
+// 同一ストレージ内のmemmove。256バイトのA000h一時領域で跨ぎを分割。
+// SRC/DST/COUNTの末尾は最大FFFFh。FFFFhの1バイトは本文に使わない。
+PHYS_MOVE(SRC, DST, COUNT)
+{
+    BK_SRC = SRC; BK_DST = DST; BK_LEFT = COUNT;
+    IF ((COUNT == 0) OR (SRC == DST)) { RETURN; }
+    BK_BACK = DST > SRC;
+    IF (BK_BACK != 0) { BK_SRC = BK_SRC + COUNT; BK_DST = BK_DST + COUNT; }
+    #ASM
+BK_MOVE_NEXT:
+    LD HL,(_V_BK_LEFT)
+    LD A,H
+    OR L
+    JP Z,_PHYS_MOVE_EXIT
+    LD DE,256
+    OR A
+    SBC HL,DE
+    JR NC,BK_CHUNK_256
+    ADD HL,DE
+    EX DE,HL
+BK_CHUNK_256:
+    LD (_V_BK_CHUNK),DE
+    LD HL,(_V_BK_SRC)
+    CALL BK_LIMIT
+    LD HL,(_V_BK_DST)
+    CALL BK_LIMIT
+    LD A,(_V_BK_BACK)
+    OR A
+    JR Z,BK_COPY
+    LD DE,(_V_BK_CHUNK)
+    LD HL,(_V_BK_SRC)
+    OR A
+    SBC HL,DE
+    LD (_V_BK_SRC),HL
+    LD HL,(_V_BK_DST)
+    OR A
+    SBC HL,DE
+    LD (_V_BK_DST),HL
+BK_COPY:
+    LD HL,(_V_BK_SRC)
+    CALL BK_MAP_HL
+    LD DE,0A000H
+    LD BC,(_V_BK_CHUNK)
+    LDIR
+    CALL BK_UNMAP
+    LD HL,(_V_BK_DST)
+    CALL BK_MAP_HL
+    EX DE,HL
+    LD HL,0A000H
+    LD BC,(_V_BK_CHUNK)
+    LDIR
+    CALL BK_UNMAP
+    LD DE,(_V_BK_CHUNK)
+    LD HL,(_V_BK_LEFT)
+    OR A
+    SBC HL,DE
+    LD (_V_BK_LEFT),HL
+    LD A,(_V_BK_BACK)
+    OR A
+    JP NZ,BK_MOVE_NEXT
+    LD HL,(_V_BK_SRC)
+    ADD HL,DE
+    LD (_V_BK_SRC),HL
+    LD HL,(_V_BK_DST)
+    ADD HL,DE
+    LD (_V_BK_DST),HL
+    JP BK_MOVE_NEXT
+
+; 次のページ境界までの長さでチャンクを制限。
+BK_LIMIT:
+    LD A,H
+    AND 1FH
+    LD H,A
+    LD A,(_V_BK_BACK)
+    OR A
+    JR NZ,BK_LIMIT_BACK
+    EX DE,HL
+    LD HL,2000H
+    OR A
+    SBC HL,DE
+    JR BK_LIMIT_COMPARE
+BK_LIMIT_BACK:
+    LD A,H
+    OR L
+    RET Z
+BK_LIMIT_COMPARE:
+    LD DE,(_V_BK_CHUNK)
+    OR A
+    SBC HL,DE
+    RET NC
+    ADD HL,DE
+    LD (_V_BK_CHUNK),HL
+    RET
+    #END
+}
+
+// A000hの最大256バイトを本文へまとめて書く。ページ境界で分割する。
+BUFFER_WRITE(P, COUNT)
+{
+    BK_SRC = P; BK_DST = $A000; BK_LEFT = COUNT;
+    #ASM
+BW_NEXT:
+    LD HL,(_V_BK_LEFT)
+    LD A,H
+    OR L
+    JP Z,_BUFFER_WRITE_EXIT
+    LD (_V_BK_CHUNK),HL
+    LD HL,(_V_BK_SRC)
+    LD A,H
+    AND 1FH
+    LD H,A
+    EX DE,HL
+    LD HL,2000H
+    OR A
+    SBC HL,DE
+    LD DE,(_V_BK_CHUNK)
+    OR A
+    SBC HL,DE
+    JR NC,BW_HAVE_CHUNK
+    ADD HL,DE
+    LD (_V_BK_CHUNK),HL
+BW_HAVE_CHUNK:
+    LD HL,(_V_BK_SRC)
+    CALL BK_MAP_HL
+    EX DE,HL
+    LD HL,(_V_BK_DST)
+    LD BC,(_V_BK_CHUNK)
+    LDIR
+    CALL BK_UNMAP
+    LD DE,(_V_BK_CHUNK)
+    LD HL,(_V_BK_SRC)
+    ADD HL,DE
+    LD (_V_BK_SRC),HL
+    LD HL,(_V_BK_DST)
+    ADD HL,DE
+    LD (_V_BK_DST),HL
+    LD HL,(_V_BK_LEFT)
+    OR A
+    SBC HL,DE
+    LD (_V_BK_LEFT),HL
+    JR BW_NEXT
+    #END
+}
+
+
+// slash用：起動時の本文窓所有検査を本文ページ管理と同じ部品へ集める。
+
+
+// A000/C000の2窓がシェルまたはrun所有の非重複RAMであることを確認する。
+CHECK_BUFFER()
+{
+    #ASM
+    DI
+    LD HL,ED_CPU
+    LD BC,08B5H
+    XOR A
+    OUT (0B4H),A
+    INIR
+    EI
+    LD HL,0
+    LD (_HL),HL
+    LD C,5
+ED_CHECK_PAGE:
+    LD HL,ED_CPU
+    LD B,0
+    ADD HL,BC
+    LD A,(HL)
+    AND 3FH
+    CP 30H
+    RET NC
+    LD D,A
+    LD L,A
+    LD H,5
+    LD A,L
+    ADD A,40H
+    LD L,A
+    LD A,(HL)
+    CP 0D9H
+    JR Z,ED_CHECK_UNIQUE
+    CP 0D8H
+    RET NZ
+ED_CHECK_UNIQUE:
+    LD HL,ED_CPU
+    LD B,8
+    LD E,0
+ED_CHECK_SCAN:
+    LD A,E
+    CP C
+    JR Z,ED_CHECK_NEXT
+    LD A,(HL)
+    AND 3FH
+    CP D
+    RET Z
+ED_CHECK_NEXT:
+    INC HL
+    INC E
+    DJNZ ED_CHECK_SCAN
+    INC C
+    LD A,C
+    CP 7
+    JR C,ED_CHECK_PAGE
+    LD HL,1
+    LD (_HL),HL
+    JP ED_CHECK_END
+ED_CPU: DS 8
+ED_CHECK_END:
+    #END
+}

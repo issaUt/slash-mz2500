@@ -1,0 +1,23 @@
+// Caller provides a free256-byte stable WORK context. Literal IOCS files only.
+// No private IOCS or rollback implementation in the application.
+SLRM_REMOVE(BYTE CONTEXT[],BYTE PATH[])
+{
+ ^HL=CONTEXT;^DE=PATH;
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD HL,(_HL)
+ LD DE,(_DE)
+ LD (HL),E
+ INC HL
+ LD (HL),D
+ DEC HL
+ LD BC,SLFS_DEF_SOURCE_IOCS_REMOVE*256
+ RST $38
+ DB SLFS_SOURCE
+ LD (_HL),HL
+ POP IY
+ POP IX
+ #END
+ RETURN ^HL;
+}

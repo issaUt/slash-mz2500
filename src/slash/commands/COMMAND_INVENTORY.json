@@ -1,0 +1,93 @@
+{
+  "version": "0.25",
+  "commands": {
+    "bin": [
+      "args",
+      "attr",
+      "cat",
+      "cp",
+      "date",
+      "df",
+      "drivers",
+      "drvfile",
+      "drvman",
+      "dump",
+      "edit",
+      "editor",
+      "emconf",
+      "emreset",
+      "emstat",
+      "error",
+      "filetx",
+      "format",
+      "fuzzy",
+      "gcls",
+      "grload",
+      "initcrt",
+      "kmode",
+      "less",
+      "ls",
+      "mem",
+      "mkdir",
+      "mv",
+      "rm",
+      "rmdir",
+      "scroll",
+      "sl",
+      "slang",
+      "sys",
+      "term",
+      "time",
+      "tree",
+      "xrecv",
+      "xsend",
+      "yrecv",
+      "ysend"
+    ],
+    "smusic": [
+      "drvmidi",
+      "drvsnd",
+      "midctl",
+      "midplay",
+      "midstop",
+      "midtest",
+      "smimon",
+      "smiplay",
+      "smiscan",
+      "snddual",
+      "sndfx",
+      "sndfxoff",
+      "sndmon",
+      "sndnois",
+      "sndplay",
+      "sndpsg",
+      "sndpsoff",
+      "sndpsst",
+      "sndrel",
+      "sndrepl",
+      "sndstat",
+      "sndstop",
+      "sndver"
+    ]
+  },
+  "note": "Standard external commands only. Builtins, deprecated aliases, private probes and language support files are not command executables.",
+  "root_commands": [
+    "slashkrn"
+  ],
+  "retired_sound_commands": [
+    "sndqueue",
+    "sndqstat",
+    "sndqcnl",
+    "sndtest",
+    "sndio",
+    "sndalgo"
+  ],
+  "excluded_distribution_commands": [
+    "algo"
+  ],
+  "external_commands": {
+    "smusic": [
+      "mmlc"
+    ]
+  }
+}

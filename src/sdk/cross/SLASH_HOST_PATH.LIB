@@ -1,0 +1,73 @@
+// HOST: と HOST:/ は同じ共有root基準。HOST側にはカレントディレクトリを持たない。
+// 戻り0=IOCS、1=HOST、2=未提供SD。通常の相対pathはIOCS側のまま扱う。
+HOST_PATH(BYTE NAME[])
+{
+ ^HL=NAME;
+ #ASM
+ LD HL,(_HL)
+ PUSH HL
+ LD DE,HP_PREFIX
+ LD B,4
+HP_MATCH:
+ LD A,(HL)
+ OR $20
+ LD C,A
+ LD A,(DE)
+ CP C
+ JR NZ,HP_NOT_HOST
+ INC HL
+ INC DE
+ DJNZ HP_MATCH
+ LD A,(HL)
+ CP ':'
+ LD DE,1
+ JR Z,HP_RESULT
+HP_NOT_HOST:
+ POP HL
+ LD A,(HL)
+ OR $20
+ CP 's'
+ JR NZ,HP_IOCS
+ INC HL
+ LD A,(HL)
+ OR $20
+ CP 'd'
+ JR NZ,HP_IOCS
+ INC HL
+ LD A,(HL)
+ CP ':'
+ JR NZ,HP_IOCS
+ LD HL,2
+ JR HP_DONE
+HP_IOCS:
+ LD HL,0
+ JR HP_DONE
+HP_RESULT:
+ POP HL
+ EX DE,HL
+HP_DONE:
+ LD (_HL),HL
+ JP HP_END
+HP_PREFIX: DB "host"
+HP_END:
+ #END
+ RETURN ^HL;
+}
+
+// HOST:と判定済みの引数から、接頭辞と省略可能なルート/を取り除く。
+HOST_PATH_NAME(BYTE NAME[])
+{
+ ^HL=NAME;
+ #ASM
+ LD HL,(_HL)
+ LD DE,5
+ ADD HL,DE
+ LD A,(HL)
+ CP '/'
+ JR NZ,HP_NAME_DONE
+ INC HL
+HP_NAME_DONE:
+ LD (_HL),HL
+ #END
+ RETURN ^HL;
+}

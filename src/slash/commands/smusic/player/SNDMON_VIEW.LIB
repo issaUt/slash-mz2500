@@ -1,0 +1,417 @@
+// slash用：YM/MIDIモニタの描画・入力・メーター。曲転送の窓を戻してから実行する。
+
+// 表示は前景側のみ。監視APIは音源の設定値を返し、波形振幅を測定しない。
+MON_GET(N)
+{
+ DATA_LENGTH = N; SOUND_OP = 23; RETURN SOUND_CALL();
+}
+MONITOR()
+{
+ MON_SAVE_COLORS();
+ M_PREV = MON_GET(25); M_SEC = 0; M_MIN = 0;
+ MON_TIME_READ();
+ M_VALUE = MON_GET(29); M_PSG_LATCH = 0; IF (SOUND_FAILED == 0) { M_PSG_LATCH = 1; M_VALUE = MON_GET(30); M_VALUE = MON_GET(31); }
+ MON_INIT();
+ MON_COLOR(6); MON_POS(0,0); PRINT(" S-MUSIC   /   SOUND MONITOR 0.3");
+ MON_COLOR(7); MON_POS(2,2); PRINT("FILE : ");
+ IF (FILE_ARG != 0) { MON_NAME(SOURCE); } ELSE { PRINT("(current resident song)"); }
+ MON_POS(2,5); PRINT("CHANNEL     KEY      LEVEL (visual decay / peak)");
+ M_FIRST = 1;
+ FOR M_CH = 0 TO 5 {
+  M_OLD[M_CH] = 65535; M_DRAW_MARK[M_CH] = 65535; M_DRAW_KEY[M_CH] = 65535;
+  M_ENV[M_CH] = 0; M_MARK[M_CH] = 0; M_HOLD[M_CH] = 0;
+  IF (M_CH < 3) { M_SEEN[M_CH] = MON_GET(26 + M_CH); }
+ }
+ MON_COLOR(4); MON_POS(2,21); PRINT("S: stop   R: replay   Q / ESC: exit (music continues)");
+ MON_COLOR(5); MON_POS(2,23); PRINT("Visual decay / peak display; not measured audio amplitude.");
+ WHILE 1 {
+  MON_KEY();
+  IF ((M_KEY == 81) OR (M_KEY == 113) OR ((M_KEY == 27) OR (M_KEY == 149))) { MON_RESTORE_COLORS(); MON_CLEAR(); RETURN; }
+  IF ((M_KEY == 83) OR (M_KEY == 115)) { SOUND_OP = 2; ERROR = SOUND_CALL(); }
+  IF ((M_KEY == 82) OR (M_KEY == 114)) {
+   SOUND_OP = 1; ERROR = SOUND_CALL();
+   IF ((ERROR AND 255) == 0) { SOUND_OP = 5; ERROR = SOUND_CALL(); }
+  }
+  M_TICK = MON_GET(25); M_VALUE = M_TICK - M_PREV;
+  IF (M_VALUE >= 5) {
+   M_PREV = M_TICK; MON_TIME_READ();
+   SOUND_OP = 1; ERROR = SOUND_CALL();
+   MON_POS(2,3); IF ((ERROR AND 255) != 0) { PRINT("PLAYING"); } ELSE { PRINT("STOPPED"); }
+   PRINT("   play time ",M_MIN,":"); IF (M_SEC < 10) { PRINT("0"); } PRINT(M_SEC,"     ");
+   FOR M_CH = 0 TO 5 {
+    MON_COLOR(7); M_TARGET = 0; M_VALUE2 = 0; M_HIT = 0;
+    IF (M_CH < 3) {
+     M_VALUE2 = MON_GET(M_CH);
+     M_PEAK = 127;
+     FOR M_J = 0 TO 3 { M_VALUE = MON_GET(3 + M_CH * 4 + M_J); IF (M_VALUE < M_PEAK) { M_PEAK = M_VALUE; } }
+     M_TARGET = (127 - M_PEAK + 7) / 8;
+     M_VALUE = MON_GET(26 + M_CH);
+     IF ((M_VALUE != M_SEEN[M_CH]) OR ((M_FIRST != 0) AND (M_VALUE2 != 0))) { M_HIT = 1; }
+     M_SEEN[M_CH] = M_VALUE;
+    } ELSE {
+     M_VALUE = MON_GET(22 + M_CH - 3); M_TARGET = M_VALUE AND 15;
+     IF ((M_VALUE AND 16) != 0) { M_TARGET = 15; }
+     M_PEAK = MON_GET(21);
+     IF (((M_PEAK / (1 + (M_CH - 3) + ((M_CH - 3) / 2))) AND 9) == 9) { M_TARGET = 0; }
+     IF (M_PSG_LATCH != 0) {
+      M_VALUE = MON_GET(29 + M_CH - 3);
+      IF ((SOUND_FAILED == 0) AND (M_VALUE > M_TARGET)) { M_TARGET = M_VALUE; }
+     }
+     M_VALUE2 = M_TARGET;
+    }
+    MON_ENVELOPE(); M_LEVEL = M_ENV[M_CH];
+    IF ((M_LEVEL != M_OLD[M_CH]) OR (M_MARK[M_CH] != M_DRAW_MARK[M_CH]) OR (M_VALUE2 != M_DRAW_KEY[M_CH])) {
+     M_OLD[M_CH] = M_LEVEL; M_DRAW_MARK[M_CH] = M_MARK[M_CH]; M_DRAW_KEY[M_CH] = M_VALUE2;
+     MON_POS(2,7 + M_CH * 2);
+     IF (M_CH < 3) { PRINT("FM ",M_CH + 1,"        "); }
+     ELSE { PRINT("PSG "); EMIT(65 + M_CH - 3); PRINT("       "); }
+     IF (M_VALUE2 != 0) { PRINT("ON   ["); } ELSE { PRINT("--   ["); }
+     FOR M_J = 1 TO 32 {
+      IF ((M_MARK[M_CH] != 0) AND (M_J == M_MARK[M_CH] * 2)) { MON_COLOR(6); EMIT(124); }
+      ELSE {
+       IF (M_CH < 3) { MON_COLOR(4); } ELSE { MON_COLOR(5); }
+       IF (M_J <= M_LEVEL * 2) { EMIT(61); } ELSE { EMIT(32); }
+      }
+     }
+     MON_COLOR(7); PRINT("]  "); IF (M_LEVEL < 10) { PRINT(" "); } PRINT(M_LEVEL," ");
+    }
+   }
+   M_FIRST = 0;
+  }
+  MON_WAIT();
+ }
+}
+MON_POS(X,Y)
+{
+ ^HL = Y * 256 + X;
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD HL,(_HL)
+ RST 18H
+ DB 6FH
+ POP IY
+ POP IX
+ #END
+}
+MON_CLEAR()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ XOR A
+ RST 18H
+ DB 70H
+ POP IY
+ POP IX
+ #END
+}
+MON_INIT()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD A,8
+ RST 18H
+ DB 64H
+ LD HL,0
+ LD DE,1950H
+ RST 18H
+ DB 6DH
+ POP IY
+ POP IX
+ #END
+ MON_CLEAR();
+}
+MON_KEY()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD A,4
+ RST 18H
+ DB 0DH
+ LD HL,0
+ JR Z,MON_NO_KEY
+ LD L,B
+MON_NO_KEY:
+ LD (_V_M_KEY),HL
+ POP IY
+ POP IX
+ #END
+}
+MON_WAIT()
+{
+ #ASM
+ HALT
+ #END
+}
+
+EMIT(CH)
+{
+ ^HL = CH;
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD HL,(_HL)
+ LD A,L
+ RST 18H
+ DB 03H
+ POP IY
+ POP IX
+ #END
+}
+MON_COLOR(CH)
+{
+ ^HL = CH;
+ #ASM
+ LD HL,(_HL)
+ LD A,L
+ LD (05F4H),A
+ LD (05F6H),A
+ #END
+}
+
+MON_NAME(BYTE NAME[])
+VAR WORD N;
+{
+ N = 0;
+ WHILE ((NAME[N] != 0) AND (N < 64)) { EMIT(NAME[N]); N = N + 1; }
+}
+
+MON_SAVE_COLORS()
+{
+ #ASM
+ LD A,(05F4H)
+ LD L,A
+ LD H,0
+ LD (_V_M_ATTR0),HL
+ LD A,(05F6H)
+ LD L,A
+ LD (_V_M_ATTR1),HL
+ #END
+}
+MON_RESTORE_COLORS()
+{
+ #ASM
+ LD A,(_V_M_ATTR0)
+ LD (05F4H),A
+ LD A,(_V_M_ATTR1)
+ LD (05F6H),A
+ #END
+}
+
+// 画面だけの疑似エンベロープ。音源の設定・演奏データは変更しない。
+// 100msごとに発音で立ち上げ、保持中は緩く、キーオフ後は速く落とす。
+MON_ENVELOPE()
+{
+ M_OLD_LEVEL = M_ENV[M_CH];
+ IF (M_CH < 3) {
+  IF (M_HIT != 0) { M_ENV[M_CH] = M_TARGET; }
+  ELSE {
+   IF (M_VALUE2 != 0) {
+    M_FLOOR = M_TARGET / 4;
+    IF ((M_TARGET != 0) AND (M_FLOOR == 0)) { M_FLOOR = 1; }
+    IF (M_ENV[M_CH] > M_TARGET) { M_ENV[M_CH] = M_TARGET; }
+    IF (M_ENV[M_CH] > M_FLOOR) { M_ENV[M_CH] = M_ENV[M_CH] - 1; }
+    ELSE { M_ENV[M_CH] = M_FLOOR; }
+   } ELSE {
+    IF (M_ENV[M_CH] > 3) { M_ENV[M_CH] = M_ENV[M_CH] - 3; } ELSE { M_ENV[M_CH] = 0; }
+   }
+  }
+ } ELSE {
+  IF (M_TARGET >= M_ENV[M_CH]) { M_ENV[M_CH] = M_TARGET; }
+  ELSE { IF (M_ENV[M_CH] > M_TARGET + 2) { M_ENV[M_CH] = M_ENV[M_CH] - 2; } ELSE { M_ENV[M_CH] = M_TARGET; } }
+ }
+ IF ((M_ENV[M_CH] >= M_MARK[M_CH]) AND (M_ENV[M_CH] != 0)) { M_MARK[M_CH] = M_ENV[M_CH]; M_HOLD[M_CH] = 5; }
+ ELSE {
+  IF (M_HOLD[M_CH] != 0) { M_HOLD[M_CH] = M_HOLD[M_CH] - 1; }
+  ELSE { IF (M_MARK[M_CH] > M_ENV[M_CH]) { M_MARK[M_CH] = M_MARK[M_CH] - 1; } }
+ }
+}
+
+
+// 再生セッションの32bit更新数から経過時間を算出する。
+// Replay・予約曲切替で自然に0へ戻り、停止中は更新されない。
+// 100 * updates / 5549秒。IRQの壁時計補完はせず、既存の同期APIに従う。
+MON_TIME_READ()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD A,24
+ LD BC,16
+ LD DE,_V_M_CLOCK
+ CALL SOUND_API
+ JR C,MT_READ_BAD
+ LD HL,1
+ LD (_V_M_CLOCK_OK),HL
+ CALL MT_CONVERT
+ JR MT_READ_END
+MT_READ_BAD:
+ LD HL,0
+ LD (_V_M_CLOCK_OK),HL
+MT_READ_END:
+ POP IY
+ POP IX
+ JP MT_CODE_END
+; 5byte整数を用い、65535更新を超えた曲でも時刻を折り返さない。
+MT_CONVERT:
+ LD HL,_V_M_CLOCK+4
+ LD DE,MT_COUNT
+ LD BC,4
+ LDIR
+ XOR A
+ LD (MT_COUNT+4),A
+ LD HL,MT_VALUE
+ LD (HL),A
+ LD DE,MT_VALUE+1
+ LD BC,4
+ LDIR
+ LD D,100
+ LD E,7
+MT_MULTIPLY:
+ LD HL,MT_VALUE
+ LD C,5
+ OR A
+MT_MUL_SHIFT:
+ RL (HL)
+ INC HL
+ DEC C
+ JR NZ,MT_MUL_SHIFT
+ BIT 6,D
+ JR Z,MT_MUL_NEXT
+ LD HL,MT_COUNT
+ LD IX,MT_VALUE
+ LD C,5
+ OR A
+MT_MUL_ADD:
+ LD A,(HL)
+ ADC A,(IX+0)
+ LD (IX+0),A
+ INC HL
+ INC IX
+ DEC C
+ JR NZ,MT_MUL_ADD
+MT_MUL_NEXT:
+ SLA D
+ DEC E
+ JR NZ,MT_MULTIPLY
+ LD DE,5549
+ LD HL,(_V_PACKED)
+ LD A,H
+ OR L
+ JR NZ,MT_RATE_READY
+ LD HL,(_V_M_MIDI)
+ LD A,H
+ OR L
+ JR Z,MT_RATE_READY
+ LD DE,5000
+MT_RATE_READY:
+ CALL MT_DIVIDE40
+ LD DE,60
+ CALL MT_DIVIDE40
+ LD (_V_M_SEC),HL
+ LD HL,(MT_VALUE)
+ LD (_V_M_MIN),HL
+ RET
+; MT_VALUE /= DE. HL=剰余。商のbit0はシフト直後なので必ず0。
+MT_DIVIDE40:
+ LD HL,0
+ LD B,40
+MT_DIVIDE_BIT:
+ PUSH HL
+ LD HL,MT_VALUE
+ LD C,5
+ OR A
+MT_DIVIDE_SHIFT:
+ RL (HL)
+ INC HL
+ DEC C
+ JR NZ,MT_DIVIDE_SHIFT
+ POP HL
+ ADC HL,HL
+ OR A
+ SBC HL,DE
+ JR C,MT_DIVIDE_RESTORE
+ PUSH HL
+ LD HL,MT_VALUE
+ INC (HL)
+ POP HL
+ JR MT_DIVIDE_NEXT
+MT_DIVIDE_RESTORE:
+ ADD HL,DE
+MT_DIVIDE_NEXT:
+ DJNZ MT_DIVIDE_BIT
+ RET
+MT_COUNT: DS 5
+MT_VALUE: DS 5
+MT_CODE_END:
+ #END
+}
+
+// MIDI版も終了後に画面を維持。Qは演奏を継続してシェルに戻る。
+SHOW_MONITOR()
+{
+ IF (M_MIDI == 0) { MONITOR(); } ELSE { MIDI_MONITOR(); }
+}
+MIX_YM_UPDATE()
+{
+ M_TARGET = 0; M_VALUE2 = 0; M_HIT = 0; M_PSG_LATCH = 1;
+    IF (M_CH < 3) {
+     M_VALUE2 = MON_GET(M_CH);
+     M_PEAK = 127;
+     FOR M_J = 0 TO 3 { M_VALUE = MON_GET(3 + M_CH * 4 + M_J); IF (M_VALUE < M_PEAK) { M_PEAK = M_VALUE; } }
+     M_TARGET = (127 - M_PEAK + 7) / 8;
+     M_VALUE = MON_GET(26 + M_CH);
+     IF ((M_VALUE != M_SEEN[M_CH]) OR ((M_FIRST != 0) AND (M_VALUE2 != 0))) { M_HIT = 1; }
+     M_SEEN[M_CH] = M_VALUE;
+    } ELSE {
+     M_VALUE = MON_GET(22 + M_CH - 3); M_TARGET = M_VALUE AND 15;
+     IF ((M_VALUE AND 16) != 0) { M_TARGET = 15; }
+     M_PEAK = MON_GET(21);
+     IF (((M_PEAK / (1 + (M_CH - 3) + ((M_CH - 3) / 2))) AND 9) == 9) { M_TARGET = 0; }
+     IF (M_PSG_LATCH != 0) {
+      M_VALUE = MON_GET(29 + M_CH - 3);
+      IF ((SOUND_FAILED == 0) AND (M_VALUE > M_TARGET)) { M_TARGET = M_VALUE; }
+     }
+     M_VALUE2 = M_TARGET;
+    }
+ MON_ENVELOPE(); M_LEVEL = M_ENV[M_CH];
+}
+
+MIDI_MONITOR()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ CALL MM_RUN
+ POP IY
+ POP IX
+ JP MM_CODE_END
+ INCLUDE "MIDI_VIEW.INC"
+MM_CODE_END:
+ #END
+}
+
+MIDI_PREPARE()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ CALL MM_PREPARE
+ POP IY
+ POP IX
+ #END
+}
+MIDI_CLOSE()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ CALL MM_CLOSE
+ POP IY
+ POP IX
+ #END
+}
+

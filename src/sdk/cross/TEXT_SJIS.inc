@@ -1,0 +1,26 @@
+; Shift-JIS共通プリミティブ。Aを保持し、CF=1なら該当、BC/DE/HL/IX/IYを変更しない。
+; 先行バイトだけでは文字境界を決められない。呼出側は必ず文字列の先頭から対を辿る。
+MZ_SJIS_LEAD:
+ CP 81H
+ JR C,MZ_SJIS_NO
+ CP 0A0H
+ JR C,MZ_SJIS_YES
+ CP 0E0H
+ JR C,MZ_SJIS_NO
+ CP 0FDH
+ JR C,MZ_SJIS_YES
+MZ_SJIS_NO:
+ OR A
+ RET
+MZ_SJIS_YES:
+ SCF
+ RET
+MZ_SJIS_TRAIL:
+ CP 40H
+ JR C,MZ_SJIS_NO
+ CP 7FH
+ JR Z,MZ_SJIS_NO
+ CP 0FDH
+ JR NC,MZ_SJIS_NO
+ SCF
+ RET

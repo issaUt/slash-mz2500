@@ -1,0 +1,130 @@
+// 画面制御は常駐。引数判定とIOCS呼出しを共通化して16KBに収める。
+SCREEN_COMMAND(OP)
+{
+    ^HL = OP;
+    #ASM
+    PUSH IX
+    PUSH IY
+    LD HL,(_HL)
+    LD B,L
+    LD A,(_V_SHELL_ARGC)
+    DEC B
+    JR Z,SC_WIDTH_ARG
+    INC B
+    JR NZ,SC_CGEN_ARG
+    CP 1
+    JR NZ,SC_BAD
+    CALL SC_CLEAR_OP
+    JR SC_OK
+SC_WIDTH_ARG:
+    CP 2
+    JR NZ,SC_BAD
+    LD HL,(_V_ARG_LENGTH)
+    LD A,L
+    CP 2
+    JR NZ,SC_BAD
+    CALL SC_ARG_PTR
+    LD A,(HL)
+    INC HL
+    LD C,(HL)
+    CP '8'
+    JR Z,SC_WIDTH_80
+    CP '4'
+    JR NZ,SC_BAD
+    LD B,1
+    JR SC_WIDTH_LAST
+SC_WIDTH_80:
+    LD B,0
+SC_WIDTH_LAST:
+    LD A,C
+    CP '0'
+    JR NZ,SC_BAD
+    LD A,B
+    CALL SC_WIDTH_OP
+    JR SC_OK
+SC_CGEN_ARG:
+    CP 1
+    JR Z,SC_ROM
+    CP 2
+    JR NZ,SC_BAD
+    LD HL,(_V_ARG_LENGTH)
+    LD A,L
+    CP 1
+    JR NZ,SC_BAD
+    CALL SC_ARG_PTR
+    LD A,(HL)
+    CP '0'
+    JR Z,SC_ROM
+    CP '1'
+    JR NZ,SC_BAD
+    LD A,12
+    JR SC_CGEN_SET
+SC_ROM:
+    XOR A
+SC_CGEN_SET:
+    CALL SC_CGEN_OP
+SC_OK:
+    LD HL,0
+    JR SC_COMMAND_END
+SC_BAD:
+    LD HL,1
+SC_COMMAND_END:
+    LD (_HL),HL
+    POP IY
+    POP IX
+    JP SC_COMMAND_DATA_END
+SC_ARG_PTR:
+    LD HL,(_V_ARG_START)
+    LD DE,_V_TOKENS
+    ADD HL,DE
+    RET
+SC_CLEAR_OP:
+    XOR A
+    RST 18H
+    DB 70H
+    RET
+SC_WIDTH_OP:
+    PUSH AF
+    ; b3=1: 横8・縦16ドット。ORはcarryもクリアする。
+    OR 08H
+    RST 18H
+    DB 64H
+    POP AF
+    LD DE,01950H
+    OR A
+    JR Z,SC_WIDE
+    LD E,40
+SC_WIDE:
+    LD HL,0
+    RST 18H
+    DB 6DH
+    JP SC_CLEAR_OP
+SC_CGEN_OP:
+    LD B,A
+    LD A,(05F5H)
+    AND 0C3H
+    OR B
+    LD (05F5H),A
+    LD A,(05F7H)
+    AND 0C3H
+    OR B
+    LD (05F7H),A
+    RET
+SC_COMMAND_DATA_END:
+    #END
+    IF (^HL != 0) { PRINT("usage: cls | width 40/80 | cgen 0/1",/); }
+}
+// 起動時は80x25、ROM文字。外部コマンド復帰時には出力を消さない。
+SCREEN_START()
+{
+    #ASM
+    PUSH IX
+    PUSH IY
+    XOR A
+    CALL SC_WIDTH_OP
+    XOR A
+    CALL SC_CGEN_OP
+    POP IY
+    POP IX
+    #END
+}

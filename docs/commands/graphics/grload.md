@@ -1,0 +1,33 @@
+# grload　GRFや旧画像を表示する
+
+~~~text
+grload [--graph W H C] [--cblock N] [--check] [--direct / --hidden] [--exit default/wait/return] file
+~~~
+
+GRF は画面情報を内包します。旧形式では幅・高さ・色数を指定します。256色で固定する成分は 0 が青、1 が赤、2 が緑です。--hidden は読込中の画像を隠します。
+
+## 操作例
+
+~~~text
+grload --check DEMO.GRF
+grload --exit wait DEMO.GRF
+grload --graph 320 200 256 --cblock 1 OLD
+~~~
+
+## 注意点
+
+default は即終了、wait はキー待ち後に画像保持、return はキー待ち後に文字画面へ復帰します。--check は描画しません。途中中止は ESC です。
+
+## 利用条件
+
+`bin/grload`　追加・6000　slashCMD 7　6000h　14,464 バイト
+
+標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
+
+実装の入口　`src/slash/commands/graphics/GRLOAD.SL`
+
+[関連する解説](../../tutorials/GRAPHICS.md)　[gcls](gcls.md) ・ [initcrt](initcrt.md) ・ [kmode](kmode.md) ・ [scroll](scroll.md)
+
+---
+
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)

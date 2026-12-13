@@ -1,0 +1,23 @@
+既存のメッセージ番号と判定条件（旧実装と別配布コマンドの互換用）
+iocs 00A8  IOCS A8  File not found
+mmlc_io 0104  |0104|  Unexpected file information or read length
+mmlc_io 0105  |0105|  Unsupported input type or size
+mmlc_io 0106  |0106|  Destination already exists
+mmlc_io 0107  |0107|  Cannot allocate input or output buffer
+mmlc_compile 0001  |1|  Invalid syntax or unsupported command
+mmlc_compile 0002  |2|  Value out of range or tempo conflict
+mmlc_compile 0003  |3|  Input or event limit exceeded
+mmlc_compile 0004  |4|  Unsupported or inconsistent loop
+mmlc_compile 0005  |5|  Undefined voice or unsupported voice change
+mmlc_compile 0006  |6|  Invalid track settings or unsupported feature
+mmlc_compile 0007  |7|  Time overflow or note too short
+mmlc_compile 0008  |8|  Too many simultaneous events
+mmlc_compile 000B  |11|  Compile output buffer full
+float 8208  FPQ_STATUS==$8208  Math domain error
+float 8203  FPQ_STATUS==$8203  Capability query unsupported; update device
+file-config 9A0F  DF_STATUS==$9A0F  Shared folder not found
+file-config 9A10  DF_STATUS==$9A10  Shared folder access denied
+file-config 9A11  DF_STATUS==$9A11  Invalid shared folder path
+file-config 9A12  DF_STATUS==$9A12  Unsupported shared folder filesystem
+file-config 9A13  DF_STATUS==$9A13  Path cannot be converted to CP932
+application 0011  EDIT_DIAG(12,17)  Editor storage initialization failed

@@ -1,0 +1,101 @@
+{
+  "description": "Current maintained shell inputs; historical configure/prepare scripts are not used.",
+  "files": [
+    {
+      "name": "SLASH.SL",
+      "source": "src/slash/shell4000/SLASH.SL"
+    },
+    {
+      "name": "SLASHBOOT40.ASM",
+      "source": "src/slash/shell4000/SLASHBOOT40.ASM"
+    },
+    {
+      "name": "NATIVE_LOW.ASM",
+      "source": "src/slash/NATIVE_LOW.ASM"
+    },
+    {
+      "name": "IOCS_TRY.LIB",
+      "source": "src/slash/bootstrap/system4000/IOCS_TRY.LIB"
+    },
+    {
+      "name": "LOADER.LIB",
+      "source": "src/slash/shell4000/LOADER.LIB"
+    },
+    {
+      "name": "ENVSH.LIB",
+      "source": "src/slash/shell4000/ENVSH.LIB"
+    },
+    {
+      "name": "STARTUP.LIB",
+      "source": "src/slash/shell4000/STARTUP.LIB"
+    },
+    {
+      "name": "SCREEN.LIB",
+      "source": "src/slash/shell4000/SCREEN.LIB"
+    },
+    {
+      "name": "NATIVE_APP.LIB",
+      "source": "src/slash/shell4000/NATIVE_APP.LIB"
+    },
+    {
+      "name": "KERNEL_RECOVERY.INC",
+      "source": "src/slash/KERNEL_RECOVERY.INC"
+    },
+    {
+      "name": "host_probe.inc",
+      "source": "src/slash/shell4000/host_probe.inc"
+    },
+    {
+      "name": "HISTORY.inc",
+      "source": "src/slash/shell4000/HISTORY.inc"
+    },
+    {
+      "name": "COMPLETE.inc",
+      "source": "src/slash/shell4000/COMPLETE.inc"
+    },
+    {
+      "name": "DRIVER_GUARD.INC",
+      "source": "src/slash/DRIVER_GUARD.INC"
+    },
+    {
+      "name": "ERROR_LINK.LIB",
+      "source": "src/slash/ERROR_LINK.LIB"
+    },
+    {
+      "name": "SOUND_GUARD.INC",
+      "source": "src/slash/shell4000/SOUND_GUARD.INC"
+    },
+    {
+      "name": "payload.inc",
+      "source": "src/slash/bootstrap/system4000/payload.inc"
+    },
+    {
+      "name": "TEXT_SJIS.inc",
+      "source": "src/sdk/cross/TEXT_SJIS.inc"
+    },
+    {
+      "name": "TEXT_INPUT.inc",
+      "source": "src/sdk/cross/TEXT_INPUT.inc"
+    },
+    {
+      "name": "MANAGER_GUARD.INC",
+      "source": "src/slash/MANAGER_GUARD.INC"
+    },
+    {
+      "name": "SLASH_DRIVER_CALLS.INC",
+      "source": "src/sdk/native/SLASH_DRIVER_CALLS.INC"
+    },
+    {
+      "name": "EXECUTABLE_FOOTER.INC",
+      "source": "src/sdk/native/EXECUTABLE_FOOTER.INC"
+    },
+    {
+      "name": "HOST_LOADER.INC",
+      "source": "src/sdk/native/HOST_LOADER.INC"
+    },
+    {
+      "name": "LOADER_WIDE.INC",
+      "source": "src/slash/shell4000/LOADER_WIDE.INC"
+    }
+  ]
+}

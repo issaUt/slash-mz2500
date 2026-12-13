@@ -1,0 +1,23 @@
+// One caller-owned IOCS directory snapshot in slot5/A000h. No iterator lease.
+// Core owns directory I/O, MMU aliasing and recovery.32-byte context is stable RAM.
+VAR BYTE SLDIR_CONTEXT[31];
+SLDIR_READ(BYTE PATH[])
+{
+ ^HL=PATH;
+ #ASM
+ LD HL,(_HL)
+ LD (_V_SLDIR_CONTEXT+26),HL
+ LD HL,$A000
+ LD (_V_SLDIR_CONTEXT+10),HL
+ PUSH IX
+ PUSH IY
+ LD HL,_V_SLDIR_CONTEXT
+ LD BC,SLFS_DEF_SOURCE_IOCS_SNAPSHOT*256+32
+ RST $38
+ DB SLFS_SOURCE
+ LD (_HL),HL
+ POP IY
+ POP IX
+ #END
+ RETURN ^HL;
+}

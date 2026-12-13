@@ -1,0 +1,79 @@
+; slash用：起動時に入力モジュールの署名を確認し、追加RAMを1ページ確保する。
+IN_START:
+ LD HL,(0A000H)
+ LD DE,04C53H
+ OR A
+ SBC HL,DE
+ RET NZ
+ LD HL,(0A002H)
+ LD DE,03149H
+ OR A
+ SBC HL,DE
+ RET NZ
+ LD HL,IN_PROMPT
+ DI
+ CALL 0A004H
+ LD (_V_INPUT_PAGE),A
+ EI
+ OR A
+ RET NZ
+ CALL MPRNT
+ DB "input: no free page; TAB/history off",0
+ JP PCRONE
+
+; slash用：入力中だけ窓5を変更し、戻り値HLと元のマップの全ビットを保持する。
+IN_LINE:
+ LD HL,_V_LINEBUF
+ PUSH IX
+ PUSH IY
+ DI
+ LD A,5
+ OUT (0B4H),A
+ IN A,(0B5H)
+ LD (IN_ORIGINAL),A
+ CALL IN_MAP_INPUT
+ CALL 0A007H
+ CALL IN_MAP_BASIC
+ POP IY
+ POP IX
+ RET
+
+; slash用：候補一覧後のプロンプトは通常のマップでPWDを取得する。
+IN_PROMPT:
+ CALL IN_MAP_BASIC
+ CALL SHOW_PROMPT
+IN_MAP_INPUT:
+ DI
+ LD A,5
+ OUT (0B4H),A
+ LD A,(_V_INPUT_PAGE)
+ OUT (0B5H),A
+ EI
+ RET
+IN_MAP_BASIC:
+ DI
+ LD A,5
+ OUT (0B4H),A
+ LD A,(IN_ORIGINAL)
+ OUT (0B5H),A
+ EI
+ RET
+IN_ORIGINAL: DB 0
+
+IN_RELEASE:
+ LD A,(_V_INPUT_PAGE)
+ OR A
+ RET Z
+ ADD A,40H
+ LD L,A
+ LD H,5
+ DI
+ LD A,(HL)
+ CP 0C0H
+ JR NZ,IN_KEEP
+ LD (HL),40H
+IN_KEEP:
+ XOR A
+ LD (_V_INPUT_PAGE),A
+ EI
+ RET

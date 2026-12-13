@@ -1,0 +1,278 @@
+// グラフィック初期化と表示切替。通常サービス呼出中はVRAM窓を保持しない。
+START_SCREEN()
+{
+ #ASM
+ LD HL,($FE04)
+ LD (_HL),HL
+ #END
+ IF ((^HL<$1000) OR (^HL>=$4000)) { RETURN $9404; }
+ GMODE=$10;IF (WIDTH==640) { GMODE=GMODE OR $80; }
+ IF (HEIGHT==400) { GMODE=GMODE OR $40; }IF (MODE==3) { GMODE=$20; }
+ #ASM
+ PUSH IX
+ PUSH IY
+ CALL MZ_SCREEN_SAVE
+ LD A,($5F8)
+ LD (_V_OLD_TEXT),A
+ LD HL,($5FF)
+ LD (_V_OLD_WINDOW),HL
+ LD (_V_SAVED_SP),SP
+ LD SP,($FE04)
+ CALL BV_INIT_IOCS
+ LD SP,(_V_SAVED_SP)
+ POP IY
+ POP IX
+ JR BV_INIT_END
+BV_INIT_IOCS:
+ LD A,(_V_GMODE)
+ OR A
+ RST $18
+ DB $51
+ RET
+BV_INIT_END:
+ #END
+ SCREEN_ON=1;GREG($18,0);
+ GREG($0F,0);GREG($10,0);GREG($11,0);
+ GREG($08,0);GREG($09,0);GREG($0C,0);GREG($0D,0);
+ IF ((MODE==3) AND (HEIGHT==400)) {
+  GREG($0E,$19);GREG($12,$FF);GREG($13,$3F);
+  GREG($14,0);GREG($15,$40);GREG($16,200);GREG($17,0);
+ } ELSE {
+  J=(WIDTH/8)*HEIGHT-1;GREG($12,J AND 255);GREG($13,J/256);
+  GREG($14,0);GREG($15,0);GREG($16,HEIGHT AND 255);GREG($17,HEIGHT/256);
+ }
+ GREG($0A,HEIGHT AND 255);GREG($0B,HEIGHT/256);
+ RETURN 0;
+}
+APPLY_FINAL()
+{
+ GREG($0D,0);GREG($18,0);
+ FOR I=0 TO 15 { TREG($80+I,META[8+I]); }
+ IF (MODE==2) {
+  PALETTE[0]=16;
+  FOR I=0 TO 15 {
+   PALETTE[1+I*4]=I;PALETTE[2+I*4]=META[25+I*3];
+   PALETTE[3+I*4]=META[24+I*3];PALETTE[4+I*4]=META[26+I*3];
+  }
+  APPLY_RGB();
+ }
+ IF (MODE==3) { APPLY_CBLOCK();GREG($18,255); }
+ ELSE { GREG($18,15); }
+ GREG($0D,80);
+}
+GREG(REG,VALUE)
+{
+ ^BC=REG;^DE=VALUE;
+ #ASM
+ LD BC,(_BC)
+ LD DE,(_DE)
+ LD A,I
+ PUSH AF
+ DI
+ LD A,C
+ OUT ($BC),A
+ LD A,E
+ OUT ($BD),A
+ POP AF
+ JP PO,BV_GREG_DONE
+ EI
+BV_GREG_DONE:
+ #END
+}
+TREG(REG,VALUE)
+{
+ ^BC=REG;^DE=VALUE;
+ #ASM
+ LD BC,(_BC)
+ LD DE,(_DE)
+ LD A,I
+ PUSH AF
+ DI
+ LD A,C
+ OUT ($F4),A
+ LD A,E
+ OUT ($F5),A
+ POP AF
+ JP PO,BV_TREG_DONE
+ EI
+BV_TREG_DONE:
+ #END
+}
+TEXT_HIDE()
+{
+ // ページ選択ビットではなく、水平表示窓を空にして文字を隠す。
+ #ASM
+ LD A,(_V_OLD_TEXT)
+ AND $FD
+ LD ($5F8),A
+ LD C,A
+ XOR A
+ OUT ($F4),A
+ LD A,C
+ OUT ($F5),A
+ LD HL,(_V_OLD_WINDOW)
+ LD A,L
+ LD ($600),A
+ LD C,A
+ LD A,8
+ OUT ($F4),A
+ LD A,C
+ OUT ($F5),A
+ #END
+}
+APPLY_RGB()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD (_V_SAVED_SP),SP
+ LD SP,($FE04)
+ ; Only CC0h..CC4h is scratch. A 65-byte table would overwrite CGMODE at CEDh.
+ LD IX,_V_PALETTE+1
+ LD B,16
+BV_RGB_SLOT:
+ PUSH BC
+ PUSH IX
+ LD A,1
+ LD ($CC0),A
+ PUSH IX
+ POP HL
+ LD DE,$CC1
+ LD BC,4
+ LDIR
+ LD HL,$CC0
+ LD A,1
+ OR A
+ RST $18
+ DB $54
+ POP IX
+ LD DE,4
+ ADD IX,DE
+ POP BC
+ DJNZ BV_RGB_SLOT
+ LD SP,(_V_SAVED_SP)
+ POP IY
+ POP IX
+ #END
+}
+APPLY_CBLOCK()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD (_V_SAVED_SP),SP
+ LD SP,($FE04)
+ LD A,(_V_META+5)
+ ; BASIC CBLOCK numbers are not IOCS bitfields: 0/1/2 -> 07h/0Dh/31h.
+ LD E,A
+ LD D,0
+ LD HL,BV_CBLOCK_VALUES
+ ADD HL,DE
+ LD A,(HL)
+ OR A
+ RST $18
+ DB $5D
+ LD SP,(_V_SAVED_SP)
+ POP IY
+ POP IX
+ JR BV_CBLOCK_END
+BV_CBLOCK_VALUES:
+ DB $07,$0D,$31
+BV_CBLOCK_END:
+ #END
+}
+POLL_KEY()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD A,4
+ RST $18
+ DB $0D
+ LD HL,0
+ JR Z,BV_NO_KEY
+ LD L,B
+BV_NO_KEY:
+ LD (_V_KEY),HL
+ POP IY
+ POP IX
+ #END
+}
+WAIT_FRAMES()
+{
+ #ASM
+ LD B,60
+BV_WAIT_FRAME:
+ HALT
+ DJNZ BV_WAIT_FRAME
+ #END
+}
+LEAVE_SCREEN()
+{
+ // Restore only text visibility; retain graphics mode, palette and VRAM.
+ #ASM
+ LD A,(_V_MODE)
+ CP 3
+ LD A,(_V_OLD_TEXT)
+ JR NZ,BV_LEAVE_TEXT
+ ; G16 is shared with the graphics mixer. Keep 256-colour output.
+ AND $FE
+BV_LEAVE_TEXT:
+ LD ($5F8),A
+ LD C,A
+ XOR A
+ OUT ($F4),A
+ LD A,C
+ OUT ($F5),A
+ LD HL,(_V_OLD_WINDOW)
+ LD ($5FF),HL
+ LD A,8
+ OUT ($F4),A
+ LD A,H
+ OUT ($F5),A
+ #END
+ SCREEN_ON=0;
+}
+END_SCREEN()
+{
+ GREG($18,0);
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD (_V_SAVED_SP),SP
+ LD SP,($FE04)
+ LD A,$D0
+ OR A
+ RST $18
+ DB $51
+ LD SP,(_V_SAVED_SP)
+ CALL MZ_SCREEN_RESTORE
+ LD A,(_V_OLD_TEXT)
+ LD ($5F8),A
+ LD C,A
+ XOR A
+ OUT ($F4),A
+ LD A,C
+ OUT ($F5),A
+ LD HL,(_V_OLD_WINDOW)
+ LD ($5FF),HL
+ LD A,8
+ OUT ($F4),A
+ LD A,H
+ OUT ($F5),A
+ POP IY
+ POP IX
+ #END
+ // 640x400 does not use the plane mask; close the graphics display window.
+ GREG($18,0);GREG($0C,0);GREG($0D,0);SCREEN_ON=0;
+}
+NATIVE_DEFINITIONS()
+{
+ #ASM
+ JP BV_DEFINITIONS_END
+MZ_SCREEN_KMODE EQU _V_OLD_KMODE
+MZ_SCREEN_MODE EQU _V_OLD_MODE
+ INCLUDE "TEXT_SCREEN.inc"
+BV_DEFINITIONS_END:
+ #END
+}

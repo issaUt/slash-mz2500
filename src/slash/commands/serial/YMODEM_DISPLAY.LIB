@@ -1,0 +1,23 @@
+// Filename traversal stays in SLANG; only the character output is an I/O call.
+Y_DISPLAY_NAME(BYTE NAME[])
+VAR WORD AT;
+{
+ AT=0;
+ WHILE NAME[AT]!=0 {
+  Y_DISPLAY_CHAR(NAME[AT]);
+  AT=AT+1;
+ }
+}
+Y_DISPLAY_CHAR(CH)
+{
+ ^HL=CH;
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD HL,(_HL)
+ LD A,L
+ CALL PRT
+ POP IY
+ POP IX
+ #END
+}

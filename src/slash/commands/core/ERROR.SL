@@ -1,0 +1,82 @@
+#include "slash/APP.LIB"
+// Error catalog lookup. Shell supplies an absolute startup-device table path.
+#include "SLASH_ERROR_MESSAGE.LIB"
+VAR BYTE ER_PATH[],BYTE ER_DOMAIN_TEXT[],BYTE ER_NUMBER_TEXT[];
+VAR WORD ER_DOMAIN,ER_NUMBER,ER_AT,ER_CH,ER_FOUND;
+MAIN()
+{
+ IF ((ARGC!=4) AND (ARGC!=5)) { ER_USAGE();RETURN 2; }
+ ER_PATH=ARGV[1];ER_DOMAIN_TEXT=ARGV[2];ER_NUMBER_TEXT=ARGV[3];
+ ER_DOMAIN=ER_DOMAIN_ID();IF (ER_DOMAIN==65535) { ER_USAGE();RETURN 2; }
+ ER_SELECT_LABEL();
+ ER_NUMBER=0;ER_AT=0;
+ WHILE ER_NUMBER_TEXT[ER_AT]!=0 {
+  ER_CH=ER_NUMBER_TEXT[ER_AT];
+  IF ((ER_CH>=48) AND (ER_CH<=57)) { ER_CH=ER_CH-48; }
+  ELSE IF ((ER_CH>=65) AND (ER_CH<=70)) { ER_CH=ER_CH-55; }
+  ELSE IF ((ER_CH>=97) AND (ER_CH<=102)) { ER_CH=ER_CH-87; }
+  ELSE { ER_USAGE();RETURN 2; }
+  IF (ER_AT>=4) { ER_USAGE();RETURN 2; }ER_NUMBER=ER_NUMBER*16+ER_CH;ER_AT=ER_AT+1;
+ }
+ IF (ER_AT==0) { ER_USAGE();RETURN 2; }
+ IF (ARGC==5) { ER_DOMAIN_TEXT=ARGV[4]; }
+ ELSE { PRINT("error "); }
+ ER_AT=0;WHILE ER_DOMAIN_TEXT[ER_AT]!=0 { STDOUT(ER_DOMAIN_TEXT[ER_AT]);ER_AT=ER_AT+1; }
+ IF (ARGC==5) { PRINT(": "); } ELSE { PRINT(" "); }
+ PRINT(HEX4$(ER_NUMBER));ER_FOUND=SLERR_PRINT(ER_PATH,ER_DOMAIN,ER_NUMBER);PRINT(/);
+ IF (ER_FOUND==0) { RETURN 1; }RETURN 0;
+}
+ER_EQUAL(BYTE NAME[])
+VAR WORD AT;
+{
+ AT=0;
+ WHILE NAME[AT]!=0 { IF (ER_DOMAIN_TEXT[AT]!=NAME[AT]) { RETURN 0; }AT=AT+1; }
+ IF (ER_DOMAIN_TEXT[AT]!=0) { RETURN 0; }RETURN 1;
+}
+ER_DOMAIN_ID()
+{
+ IF ((ER_DOMAIN_TEXT[0]>=48) AND (ER_DOMAIN_TEXT[0]<=57)) {
+  ER_AT=0;ER_DOMAIN=0;
+  WHILE ER_DOMAIN_TEXT[ER_AT]!=0 {
+   ER_CH=ER_DOMAIN_TEXT[ER_AT];
+   IF ((ER_AT>=3) OR (ER_CH<48) OR (ER_CH>57)) { RETURN 65535; }
+   ER_DOMAIN=ER_DOMAIN*10+ER_CH-48;IF (ER_DOMAIN>255) { RETURN 65535; }
+   ER_AT=ER_AT+1;
+  }RETURN ER_DOMAIN;
+ }
+
+ IF (ER_EQUAL("iocs")!=0) { RETURN 0; }
+ IF (ER_EQUAL("file")!=0) { RETURN 1; }
+ IF (ER_EQUAL("driver")!=0) { RETURN 2; }
+ IF (ER_EQUAL("device")!=0) { RETURN 3; }
+ IF (ER_EQUAL("midi")!=0) { RETURN 4; }
+ IF (ER_EQUAL("sound")!=0) { RETURN 5; }
+ IF (ER_EQUAL("smi")!=0) { RETURN 6; }
+ IF (ER_EQUAL("grload")!=0) { RETURN 7; }
+ IF (ER_EQUAL("mmlc-io")!=0) { RETURN 8; }
+ IF (ER_EQUAL("rm")!=0) { RETURN 10; }
+ IF (ER_EQUAL("cp")!=0) { RETURN 11; }
+ IF (ER_EQUAL("mmlc")!=0) { RETURN 9; }RETURN 65535;
+}
+ER_USAGE()
+{
+ PRINT("usage: error table.MSG domain hex-code [command]",/);
+ PRINT("domain: iocs file driver device midi sound",/);
+ PRINT("        smi grload mmlc-io mmlc rm cp",/);
+}
+
+ER_SELECT_LABEL()
+{
+ IF (ER_DOMAIN==0) { ER_DOMAIN_TEXT="iocs"; }
+ ELSE IF (ER_DOMAIN==1) { ER_DOMAIN_TEXT="file"; }
+ ELSE IF (ER_DOMAIN==2) { ER_DOMAIN_TEXT="driver"; }
+ ELSE IF (ER_DOMAIN==3) { ER_DOMAIN_TEXT="device"; }
+ ELSE IF (ER_DOMAIN==4) { ER_DOMAIN_TEXT="midi"; }
+ ELSE IF (ER_DOMAIN==5) { ER_DOMAIN_TEXT="sound"; }
+ ELSE IF (ER_DOMAIN==6) { ER_DOMAIN_TEXT="smi"; }
+ ELSE IF (ER_DOMAIN==7) { ER_DOMAIN_TEXT="grload"; }
+ ELSE IF (ER_DOMAIN==8) { ER_DOMAIN_TEXT="mmlc-io"; }
+ ELSE IF (ER_DOMAIN==9) { ER_DOMAIN_TEXT="mmlc"; }
+ ELSE IF (ER_DOMAIN==10) { ER_DOMAIN_TEXT="rm"; }
+ ELSE IF (ER_DOMAIN==11) { ER_DOMAIN_TEXT="cp"; }
+}

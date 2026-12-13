@@ -1,0 +1,76 @@
+// 共通slashCMD用。^HL=窓番号5または6、戻り^HL=1なら非重複の所有RAM。
+// D8=SLASH確保、D9=BASIC予約。属性だけでなく全CPU窓との重複も検査する。
+SLASH_BUFFER_WINDOW()
+{
+    #ASM
+    LD HL,(_HL)
+    LD A,L
+    CP 5
+    JR Z,SRB_INPUT_OK
+    CP 6
+    JR Z,SRB_INPUT_OK
+    LD HL,0
+    LD (_HL),HL
+    RET
+SRB_INPUT_OK:
+    LD (SRB_WINDOW),A
+    LD A,I
+    PUSH AF
+    DI
+    IN A,(0B4H)
+    PUSH AF
+    XOR A
+    OUT (0B4H),A
+    LD HL,SRB_MAP
+    LD BC,08B5H
+    INIR
+    LD HL,0
+    LD (_HL),HL
+    LD A,(SRB_WINDOW)
+    LD E,A
+    LD D,0
+    LD HL,SRB_MAP
+    ADD HL,DE
+    LD A,(HL)
+    AND 3FH
+    CP 20H
+    JR NC,SRB_DONE
+    LD D,A
+    LD L,A
+    LD H,0
+    LD BC,0540H
+    ADD HL,BC
+    LD A,(HL)
+    CP 0D8H
+    JR Z,SRB_UNIQUE
+    CP 0D9H
+    JR NZ,SRB_DONE
+SRB_UNIQUE:
+    LD HL,SRB_MAP
+    LD B,8
+    LD C,0
+SRB_SCAN:
+    LD A,E
+    CP C
+    JR Z,SRB_NEXT
+    LD A,(HL)
+    AND 3FH
+    CP D
+    JR Z,SRB_DONE
+SRB_NEXT:
+    INC HL
+    INC C
+    DJNZ SRB_SCAN
+    LD HL,1
+    LD (_HL),HL
+SRB_DONE:
+    POP AF
+    OUT (0B4H),A
+    POP AF
+    RET PO
+    EI
+    RET
+SRB_WINDOW: DB 0
+SRB_MAP: DS 8
+    #END
+}

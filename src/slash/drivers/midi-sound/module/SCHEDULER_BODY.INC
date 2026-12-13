@@ -1,0 +1,168 @@
+; 常駐演奏用の時刻/ループ核。IOCS、通信、メモリマップには触らない。
+; 呼出し側がDIと排他を保証。検証済みMIQ1を常駐領域に保持してからSTART。
+; 初期配置は単体試験用。常駐管理部へ組み込む際はORGを外してincludeする。
+; START: HL=MIQ1、BC=演奏回数(0=無限)。0tick曲は無限ループ化を防ぎ拒否。
+; 入力の完全検証はloaderの責任。失敗時も旧演奏は変更しない。
+BQ_START:
+ PUSH HL
+ LD DE,8
+ ADD HL,DE
+ LD E,(HL)
+ INC HL
+ LD D,(HL)
+ LD A,D
+ OR E
+ JR Z,BQ_BAD_START
+ LD (BQ_END),DE
+ INC HL
+ LD E,(HL)
+ INC HL
+ LD D,(HL)
+ LD (BQ_GROUPS),DE
+ LD (BQ_REPEATS),BC
+ POP HL
+ LD DE,16
+ ADD HL,DE
+ LD (BQ_BODY),HL
+ CALL BQ_REWIND
+ LD A,1
+ LD (BQ_ACTIVE),A
+ XOR A
+ LD (BQ_OFFERED),A
+ LD (BQ_BOUNDARY),A
+ RET
+BQ_BAD_START:
+ POP HL
+ LD HL,$9310
+ SCF
+ RET
+; TICKは1周期ごとに1回。終端で飽和し、16bitの巻戻りを防ぐ。
+; 通信/再接続/追いつきループを入れない。レジスタは呼出し側が保存。
+BQ_TICK:
+ LD A,(BQ_ACTIVE)
+ OR A
+ RET Z
+ LD HL,(BQ_CURRENT)
+ LD DE,(BQ_END)
+ OR A
+ SBC HL,DE
+ RET NC
+ LD HL,(BQ_CURRENT)
+ INC HL
+ LD (BQ_CURRENT),HL
+ RET
+; PEEK: A=0待ち、1送信候補、2周回境界、3停止中。
+; A=1ならHL=countの位置。同じ候補を返すが、ACKするまで進めない。
+; 送信の成否不明時は再送せずABORTする。ID予約/世代管理は上位層。
+BQ_PEEK:
+ LD A,(BQ_ACTIVE)
+ OR A
+ JR Z,BQ_STOPPED
+ LD HL,(BQ_LEFT)
+ LD A,H
+ OR L
+ JR Z,BQ_CHECK_END
+ LD HL,(BQ_CURSOR)
+ LD E,(HL)
+ INC HL
+ LD D,(HL)
+ INC HL
+ PUSH HL
+ LD HL,(BQ_CURRENT)
+ OR A
+ SBC HL,DE
+ POP HL
+ JR C,BQ_WAIT
+ LD A,1
+ LD (BQ_OFFERED),A
+ RET
+BQ_CHECK_END:
+ LD HL,(BQ_CURRENT)
+ LD DE,(BQ_END)
+ OR A
+ SBC HL,DE
+ JR C,BQ_WAIT
+ LD A,1
+ LD (BQ_BOUNDARY),A
+ LD A,2
+ RET
+BQ_WAIT:
+ XOR A
+ RET
+BQ_STOPPED:
+ LD A,3
+ RET
+; ACKはデバイスの全件受理が確認された後だけ呼ぶ。二重ACKを拒否。
+BQ_ACK:
+ LD A,(BQ_OFFERED)
+ OR A
+ JR Z,BQ_BAD_STATE
+ XOR A
+ LD (BQ_OFFERED),A
+ LD HL,(BQ_CURSOR)
+ INC HL
+ INC HL
+ LD B,(HL)
+ INC HL
+BQ_SKIP_MESSAGE:
+ LD E,(HL)
+ LD D,0
+ INC HL
+ ADD HL,DE
+ DJNZ BQ_SKIP_MESSAGE
+ LD (BQ_CURSOR),HL
+ LD HL,(BQ_LEFT)
+ DEC HL
+ LD (BQ_LEFT),HL
+ XOR A
+ RET
+; NEXTは境界PEEKの後のみ。終端の音符を送ってから次周の0tickへ。
+; tickは境界で止めるので、遅延分を一度に演奏する処理は行わない。
+BQ_NEXT:
+ LD A,(BQ_BOUNDARY)
+ OR A
+ JR Z,BQ_BAD_STATE
+ XOR A
+ LD (BQ_BOUNDARY),A
+ LD HL,(BQ_REPEATS)
+ LD A,H
+ OR L
+ JR Z,BQ_REPEAT
+ DEC HL
+ LD (BQ_REPEATS),HL
+ LD A,H
+ OR L
+ JR Z,BQ_ABORT
+BQ_REPEAT:
+ CALL BQ_REWIND
+ XOR A
+ RET
+BQ_REWIND:
+ LD HL,(BQ_BODY)
+ LD (BQ_CURSOR),HL
+ LD HL,(BQ_GROUPS)
+ LD (BQ_LEFT),HL
+ LD HL,0
+ LD (BQ_CURRENT),HL
+ RET
+BQ_ABORT:
+ XOR A
+ LD (BQ_ACTIVE),A
+ LD (BQ_OFFERED),A
+ LD (BQ_BOUNDARY),A
+ RET
+BQ_BAD_STATE:
+ LD HL,$9311
+ SCF
+ RET
+BQ_ACTIVE: DB 0
+BQ_OFFERED: DB 0
+BQ_BOUNDARY: DB 0
+BQ_BODY: DW 0
+BQ_CURSOR: DW 0
+BQ_GROUPS: DW 0
+BQ_LEFT: DW 0
+BQ_CURRENT: DW 0
+BQ_END: DW 0
+BQ_REPEATS: DW 0
+BQ_IMAGE_END:

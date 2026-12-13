@@ -1,0 +1,18 @@
+// Requires COMMON_STREAM and FILE_CANCEL_POLL. Reader/writer must already be open.
+// No policy or UI here. On success close source then commit destination; on failure
+// leave ownership intact so the caller can report and close/abort using the same SDK.
+SLCPY_PUMP(BYTE DATA[],CAPACITY)
+VAR WORD STATUS;
+{
+ STATUS=0;
+ WHILE STATUS==0 {
+  IF (FILE_CANCEL_POLL()!=0) { RETURN 130; }
+  STATUS=SLSRC_READ(DATA,CAPACITY);IF (STATUS!=0) { RETURN STATUS; }
+  IF (SLSRC_COUNT!=0) { STATUS=SLWR_WRITE(DATA,SLSRC_COUNT); }
+  IF ((STATUS!=0) OR (SLSRC_EOF!=0)) { EXIT; }
+  IF (SLSRC_COUNT==0) { RETURN $104; }
+ }
+ IF (STATUS==0) { STATUS=SLSRC_CLOSE(); }
+ IF ((STATUS==0) AND (FILE_CANCEL_POLL()!=0)) { STATUS=130; }
+ IF (STATUS==0) { STATUS=SLWR_COMMIT(); }RETURN STATUS;
+}

@@ -1,0 +1,1 @@
+.comment S-MUSIC MIDI test: program, single notes, chord, arpeggio(i)(m1,4096)(aMIDI1,1)(m7,4096)(aMIDI10,7)(t1)t120 @1 @v100 @u90 o4 l4c d e g'c4eg',0 r4 'dfa'48 r4'c2eg<c',6 r2'c4eg',0 'dfa'48 'egb'48 'fac'48(t7)@v80 @u75 o2 l4c r c r c r c r c r c r c r c r(p)

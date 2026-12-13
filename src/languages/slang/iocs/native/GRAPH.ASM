@@ -1,0 +1,19 @@
+INCLUDE "../reference/iocs_mz2500.inc"
+ORG BASE
+ INCLUDE "REQUEST.INC"
+
+APP_SERVICE:
+ LD A,(IX+4)
+ LD (GR_PARAM),A
+ LD A,(IX+0)
+ LD (GR_ACTION),A
+ LD H,(IX+3)
+ LD L,(IX+2)
+ LD BC,80
+ LD DE,1000H
+ LDIR
+ LD HL,GR_RUN
+ JP N_TRY
+ INCLUDE "../../../../sdk/native/MZ_GRAPH.INC"
+
+ INCLUDE "../../native/IOCS_TRY.ASM"

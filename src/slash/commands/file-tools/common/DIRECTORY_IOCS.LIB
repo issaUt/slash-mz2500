@@ -1,0 +1,188 @@
+// Guarded IOCS directory leaf operations; path classification is shared.
+// MAINでDIR_REMOVE=0:mkdir / 1:rmdirを指定する。
+
+
+VAR BYTE DIR_PATH[63], BYTE DIR_ARG[];
+VAR WORD DIR_REMOVE, DIR_N, DIR_LEAF, DIR_I, DIR_ERROR, DIR_SELF;
+VAR WORD CURRENT_DEVICE, CURRENT_UNIT, CURRENT_DIR;
+
+DIR_MAIN()
+{
+    IF (1 == 0) { SO_STDERR=1; PRINT("directory: invalid ABI",/); SO_STDERR=0; RETURN 2; }
+    IF (ARGC != 2) { DIR_USAGE(); RETURN 2; }
+    DIR_ARG = ARGV[1]; DIR_N = 0; DIR_LEAF = 0;
+    WHILE DIR_ARG[DIR_N] != 0 {
+        IF ((DIR_N >= 62) OR (DIR_ARG[DIR_N] == $2A) OR (DIR_ARG[DIR_N] == $3F)) {
+            SO_STDERR=1; PRINT("directory: literal path required",/); SO_STDERR=0; RETURN 2;
+        }
+        DIR_PATH[DIR_N] = DIR_ARG[DIR_N]; DIR_N = DIR_N + 1;
+    }
+    WHILE DIR_N != 0 {
+        IF (DIR_PATH[DIR_N - 1] != $2F) { EXIT; }
+        DIR_N = DIR_N - 1;
+    }
+    DIR_PATH[DIR_N] = 0;
+    IF (DIR_N == 0) { DIR_USAGE(); RETURN 2; }
+    FOR DIR_I = 0 TO DIR_N - 1 {
+        IF ((DIR_PATH[DIR_I] == $2F) OR (DIR_PATH[DIR_I] == $3A)) { DIR_LEAF = DIR_I + 1; }
+    }
+    IF ((DIR_LEAF == DIR_N) OR
+        ((DIR_N - DIR_LEAF == 1) AND (DIR_PATH[DIR_LEAF] == $2E)) OR
+        ((DIR_N - DIR_LEAF == 2) AND (DIR_PATH[DIR_LEAF] == $2E) AND (DIR_PATH[DIR_LEAF + 1] == $2E))) {
+        SO_STDERR=1; PRINT("directory: root, dot and dot-dot refused",/); SO_STDERR=0; RETURN 2;
+    }
+    IF (DIR_REMOVE != 0) {
+        // DEVNMだけで対象を解決する。カレント装置・ディレクトリ自体は変更しない。
+        DIR_PATH[DIR_N] = $2F; DIR_PATH[DIR_N + 1] = 0;
+        DIR_STAGE(); DIR_PREPARE_GUARD(); IOCS_TRY(); DIR_ERROR = ^HL;
+        DIR_PATH[DIR_N] = 0;
+        IF (DIR_ERROR != 0) { DIR_REPORT(); RETURN 1; }
+        IF (DIR_SELF != 0) { SO_STDERR=1; PRINT("rmdir: current directory refused",/); SO_STDERR=0; RETURN 1; }
+    }
+    DIR_STAGE(); DIR_PREPARE_CHANGE(); IOCS_TRY(); DIR_ERROR = ^HL;
+    IF (DIR_ERROR != 0) { DIR_REPORT(); RETURN 1; }
+    IF (DIR_REMOVE == 0) { SO_STDERR=1; PRINT("mkdir: created",/); SO_STDERR=0; }
+    ELSE { SO_STDERR=1; PRINT("rmdir: removed",/); SO_STDERR=0; }
+    RETURN 0;
+}
+
+DIR_USAGE()
+{
+    IF (DIR_REMOVE == 0) { SO_STDERR=1; PRINT("usage: mkdir path",/); SO_STDERR=0; }
+    ELSE { SO_STDERR=1; PRINT("usage: rmdir path",/); SO_STDERR=0; }
+}
+DIR_REPORT()
+{
+ IF (DIR_REMOVE==0) { SLERR_DIAG(1,"mkdir",DIR_ERROR); }
+ ELSE { SLERR_DIAG(1,"rmdir",DIR_ERROR); }
+}
+
+DIR_STAGE()
+{
+    #ASM
+    LD HL,_V_DIR_PATH
+    LD DE,0A01H
+    LD B,64
+DC_STAGE:
+    LD A,(HL)
+    LD (DE),A
+    INC HL
+    INC DE
+    OR A
+    JR Z,DC_STAGED
+    DJNZ DC_STAGE
+DC_STAGED:
+    #END
+}
+DIR_PREPARE_CHANGE()
+{
+    #ASM
+    LD HL,DC_CHANGE_OP
+    LD (_HL),HL
+    JP DC_CHANGE_END
+DC_CHANGE_OP:
+    CALL DC_NAME
+    RST 18H
+    DB 2DH
+    LD HL,(_V_DIR_REMOVE)
+    LD A,H
+    OR L
+    JR NZ,DC_REMOVE
+    RST 18H
+    DB 2BH
+    JR DC_CLEAN
+DC_REMOVE:
+    SCF
+    RST 18H
+    DB 3DH
+DC_CLEAN:
+    RST 18H
+    DB 43H
+    RET
+DC_NAME:
+    LD HL,0A01H
+    LD DE,0A01H
+    LD B,0
+DC_LENGTH:
+    LD A,(HL)
+    OR A
+    RET Z
+    INC HL
+    INC B
+    JR DC_LENGTH
+DC_CHANGE_END:
+    #END
+}
+DIR_PREPARE_GUARD()
+{
+    #ASM
+    LD HL,DC_GUARD_OP
+    LD (_HL),HL
+    JP DC_GUARD_END
+DC_GUARD_OP:
+    ; DEVNM空文字は直前の選択状態を引き継ぐため、PWDの明示パスから解決する。
+    RST 18H
+    DB 2AH
+    LD A,B
+    OR A
+    JR Z,DC_GUARD_UNSUPPORTED
+    CP 254
+    JR NC,DC_GUARD_UNSUPPORTED
+    LD L,B
+    LD H,0
+    ADD HL,DE
+    DEC HL
+    LD A,(HL)
+    INC HL
+    CP 3AH
+    JR Z,DC_PWD_READY
+    CP 2FH
+    JR Z,DC_PWD_READY
+    LD (HL),2FH
+    INC HL
+    LD (HL),0
+    INC B
+DC_PWD_READY:
+    RST 18H
+    DB 2CH
+    LD HL,(0844H)
+    LD (_V_CURRENT_DEVICE),HL
+    LD A,(0846H)
+    LD L,A
+    LD H,0
+    LD (_V_CURRENT_UNIT),HL
+    LD HL,(0847H)
+    LD (_V_CURRENT_DIR),HL
+    CALL DIR_STAGE
+    CALL DC_NAME
+    RST 18H
+    DB 2CH
+    LD HL,0
+    LD (_V_DIR_SELF),HL
+    LD HL,(_V_CURRENT_DEVICE)
+    LD DE,(0844H)
+    OR A
+    SBC HL,DE
+    JR NZ,DC_GUARD_CLEAN
+    LD HL,(_V_CURRENT_UNIT)
+    LD A,(0846H)
+    CP L
+    JR NZ,DC_GUARD_CLEAN
+    LD HL,(_V_CURRENT_DIR)
+    LD DE,(0847H)
+    OR A
+    SBC HL,DE
+    JR NZ,DC_GUARD_CLEAN
+    LD HL,1
+    LD (_V_DIR_SELF),HL
+    JR DC_GUARD_CLEAN
+DC_GUARD_UNSUPPORTED:
+    LD HL,2
+    LD (_V_DIR_SELF),HL
+DC_GUARD_CLEAN:
+    RST 18H
+    DB 43H
+    RET
+DC_GUARD_END:
+    #END
+}

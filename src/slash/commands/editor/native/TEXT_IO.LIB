@@ -1,0 +1,139 @@
+// BSD逐次入力。IOCS_TRY.LIBを先にincludeする。論理ファイル1だけを所有し、他は閉じない。
+VAR WORD TEXT_OPENED, TEXT_BUSY, TEXT_BADTYPE, TEXT_VALUE, TEXT_ERROR;
+
+TEXT_OPEN(BYTE NAME[])
+VAR WORD SAVED_ERROR;
+{
+    IF (TEXT_OPENED != 0) { RETURN $100; }
+    TEXT_BUSY = 0; TEXT_BADTYPE = 0;
+    ^HL = NAME;
+    #ASM
+    LD HL,(_HL)
+    LD DE,0A01H
+    LD B,64
+TX_STAGE:
+    LD A,(HL)
+    LD (DE),A
+    INC HL
+    INC DE
+    OR A
+    JR Z,TX_STAGED
+    DJNZ TX_STAGE
+TX_STAGED:
+    LD HL,TX_OPEN_OP
+    LD (_HL),HL
+    JP TX_OPEN_END
+TX_OPEN_OP:
+    ; OPEN表の2700h等はIOCS作業ページ内。呼出元のwindow1を読まない。
+    ; 元マップはIOCS_TRYが正常・例外の両経路で復元する。
+    LD A,1
+    OUT (0B4H),A
+    LD A,(0588H)
+    OUT (0B5H),A
+    ; IOCSの可変長OPEN表を照合。既存の論理1は上書きしない。
+    LD HL,(0596H)
+TX_FIND_SLOT:
+    LD A,(HL)
+    OR A
+    JR Z,TX_SLOT_FREE
+    CP 1
+    JR Z,TX_SLOT_BUSY
+    INC HL
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    ADD HL,DE
+    JR TX_FIND_SLOT
+TX_SLOT_BUSY:
+    LD HL,1
+    LD (_V_TEXT_BUSY),HL
+    RET
+TX_SLOT_FREE:
+    LD HL,0A01H
+    LD DE,0A01H
+    LD B,0
+TX_NAME_LEN:
+    LD A,(HL)
+    OR A
+    JR Z,TX_NAME_READY
+    INC HL
+    INC B
+    JR TX_NAME_LEN
+TX_NAME_READY:
+    RST 18H
+    DB 2DH
+    ; 直前まで論理1が空いていたので、部分OPEN失敗も自分の後始末対象とする。
+    LD HL,1
+    LD (_V_TEXT_OPENED),HL
+    LD A,1
+    LD D,1
+    LD E,0
+    RST 18H
+    DB 33H
+    LD A,1
+    RST 18H
+    DB 2EH
+    LD A,(0800H)
+    CP 3
+    RET Z
+    LD HL,1
+    LD (_V_TEXT_BADTYPE),HL
+    RET
+TX_OPEN_END:
+    #END
+    IOCS_TRY();
+    SAVED_ERROR = ^HL;
+    IF (TEXT_BUSY != 0) { RETURN $100; }
+    IF (TEXT_BADTYPE != 0) { SAVED_ERROR = $101; }
+    IF (SAVED_ERROR != 0) { TEXT_CLOSE(); }
+    RETURN SAVED_ERROR;
+}
+
+// 成功時TEXT_VALUE=0..255またはFFFFh（EOF）。戻り値は0=成功、非0=エラー。
+TEXT_READ()
+{
+    IF (TEXT_OPENED == 0) { RETURN $102; }
+    #ASM
+    LD HL,TX_READ_OP
+    LD (_HL),HL
+    JP TX_READ_END
+TX_READ_OP:
+    LD A,1
+    RST 18H
+    DB 2EH
+    RST 18H
+    DB 27H
+    LD L,A
+    LD H,0
+    JR NC,TX_GOT_BYTE
+    LD HL,0FFFFH
+TX_GOT_BYTE:
+    LD (_V_TEXT_VALUE),HL
+    RET
+TX_READ_END:
+    #END
+    IOCS_TRY();
+    RETURN ^HL;
+}
+
+TEXT_CLOSE()
+{
+    IF (TEXT_OPENED == 0) { RETURN 0; }
+    #ASM
+    LD HL,TX_CLOSE_OP
+    LD (_HL),HL
+    JP TX_CLOSE_END
+TX_CLOSE_OP:
+    LD A,1
+    LD B,1
+    RST 18H
+    DB 38H
+    RET
+TX_CLOSE_END:
+    #END
+    IOCS_TRY();
+    TEXT_ERROR = ^HL;
+    TEXT_OPENED = 0;
+    RETURN TEXT_ERROR;
+}

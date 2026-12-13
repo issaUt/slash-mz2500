@@ -1,0 +1,34 @@
+// slash用：曲バンクを表示中でも呼べるMSQヘッダー読取り。呼出し側は18バイト以上を確認する。
+// 検証条件はSLANG側に残し、この部品はバンク内のメモリ読取りだけを担当する。
+
+// slash用：12番目からのリトルエンディアン16ビット長を読む。
+PLAYER_MSQ_LENGTH()
+{
+ #ASM
+ LD HL,(_V_BUFFER)
+ LD DE,12
+ ADD HL,DE
+ LD A,(HL)
+ INC HL
+ LD H,(HL)
+ LD L,A
+ LD (_HL),HL
+ #END
+ RETURN ^HL;
+}
+
+// slash用：4番目の上位7ビットをチャンネル数として読む。汎用乗除算・シフト関数を呼ばない。
+PLAYER_MSQ_CHANNEL_COUNT()
+{
+ #ASM
+ LD HL,(_V_BUFFER)
+ LD DE,4
+ ADD HL,DE
+ LD A,(HL)
+ SRL A
+ LD L,A
+ LD H,0
+ LD (_HL),HL
+ #END
+ RETURN ^HL;
+}

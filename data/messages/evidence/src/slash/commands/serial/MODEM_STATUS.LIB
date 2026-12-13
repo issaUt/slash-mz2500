@@ -1,0 +1,60 @@
+#include "SERIAL_PROGRESS.LIB"
+VAR WORD MODEM_PHASE,MODEM_UNIT;
+MODEM_STATUS()
+{
+ PROGRESS_DRAW();
+ #ASM
+ LD A,(_V_MODEM_UNIT)
+ CALL PG_CHAR
+ LD A,32
+ CALL PG_CHAR
+ LD A,(_V_MODEM_PHASE)
+ CALL PG_CHAR
+ #END
+}
+
+MODEM_PERCENT(SIZE,CONSUMED)
+VAR WORD STEP,REMAINDER,PERCENT;
+{
+ IF (SIZE==0) { RETURN 0; }
+ IF (CONSUMED>=SIZE) { RETURN 99; }
+ REMAINDER=0;
+ PERCENT=0;
+ FOR STEP=1 TO 100 {
+  // Compare before adding: no 16-bit multiplication overflow.
+  IF (CONSUMED>=(SIZE-REMAINDER)) {
+   REMAINDER=CONSUMED-(SIZE-REMAINDER);
+   PERCENT=PERCENT+1;
+  } ELSE {
+   REMAINDER=REMAINDER+CONSUMED;
+  }
+ }
+ RETURN PERCENT;
+}
+
+MODEM_REPORT()
+{
+ IF (RESULT==0) { RETURN; }
+ PRINT("modem: ");
+ IF (WHY==1) { PRINT("local cancel"); }
+ ELSE IF (WHY==2) { PRINT("peer cancelled"); }
+ ELSE IF (WHY==3) { PRINT("serial receive error"); }
+ ELSE IF (WHY==4) { PRINT("timeout/retry limit"); }
+ ELSE IF (WHY==5) { PRINT("packet/CRC error"); }
+ ELSE IF (WHY==6) { PRINT("unexpected block number"); }
+ ELSE IF (WHY==7) { PRINT("file size mismatch"); }
+ ELSE IF (WHY==8) { PRINT("invalid name/size"); }
+ ELSE IF (WHY==9) { PRINT("file read/write error"); }
+ ELSE IF (WHY==10) { PRINT("file commit/abort error"); }
+ ELSE IF (WHY==11) { PRINT("cannot create file (possibly exists)"); }
+ ELSE IF (WHY==12) { PRINT("input did not become quiet"); }
+ ELSE IF (WHY==13) { PRINT("serial transmit timeout"); }
+ ELSE IF (WHY==14) { PRINT("unsupported transfer mode"); }
+ ELSE IF (WHY==15) { PRINT("source/destination open failed"); }
+ ELSE IF (WHY==16) { PRINT("serial setup/close error"); }
+ ELSE { PRINT("protocol error"); }
+ PRINT(/);
+ IF (IO_ERROR!=0) { PRINT("I/O status ",HEX4$(IO_ERROR),/); }
+ IF (LAST_CAUSE!=0) { PRINT("last cause ",LAST_CAUSE,", last RX ",HEX4$(LAST_RX),/); }
+ IF (CLEAN_ERROR!=0) { PRINT("cleanup status ",HEX4$(CLEAN_ERROR),/); }
+}

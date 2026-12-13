@@ -1,0 +1,38 @@
+; Foreground-only I/O. IRQ may use DM globals; retain the outer mapping on stack.
+FIO_GATE:
+ PUSH IX
+ PUSH IY
+ LD A,(FIO_BUSY)
+ OR A
+ JR NZ,FIO_GATE_BUSY
+ INC A
+ LD (FIO_BUSY),A
+ LD A,(DM_INDEX)
+ PUSH AF
+ LD A,(DM_OLD_PAGE)
+ PUSH AF
+ XOR A
+ LD ($1806),A
+ EI
+ CALL FIO_DISPATCH
+ DI
+ POP AF
+ LD (DM_OLD_PAGE),A
+ POP AF
+ LD (DM_INDEX),A
+ LD A,1
+ LD ($1806),A
+ XOR A
+ LD (FIO_BUSY),A
+ JR FIO_GATE_RETURN
+FIO_GATE_BUSY:
+ LD HL,$9A05
+FIO_GATE_RETURN:
+ POP IY
+ POP IX
+ LD A,H
+ OR L
+ RET Z
+ SCF
+ RET
+FIO_GATE_END:

@@ -1,0 +1,350 @@
+    JP S_TICK
+    JP S_START
+    JP S_STOP
+S_ACTIVE: DB 0
+S_ERROR_CODE: DB 0
+S_TICKS_SEEN: DW 0
+S_POINTER: DW 0
+S_LEFT: DW 0
+S_WAIT_LEFT: DW 0
+S_FORMAT: DB 0
+S_FRACTIONAL: DB 0
+S_PHASE: DW 0
+S_LOOP_POINTER: DW 0
+S_LOOP_LEFT: DW 0
+S_START:
+    LD A,(S_ACTIVE)
+    OR A
+    JP NZ,S_BUSY
+    XOR A
+    LD (S_ERROR_CODE),A
+    LD HL,0
+    LD (S_TICKS_SEEN),HL
+B_RELOC_1 EQU $+1
+    LD HL,S_SEQUENCE
+    LD DE,S_MAGIC
+    LD B,3
+S_CHECK_MAGIC:
+    LD A,(DE)
+    CP (HL)
+    JP NZ,S_FAILED
+    INC DE
+    INC HL
+    DJNZ S_CHECK_MAGIC
+    LD A,(HL)
+    OR A
+    JP Z,C_START
+    JP S_FAILED
+S_BUSY:
+    SCF
+    RET
+S_TICK:
+    LD HL,(S_TICKS_SEEN)
+    INC HL
+    LD (S_TICKS_SEEN),HL
+    LD A,(S_ACTIVE)
+    OR A
+    RET Z
+    LD HL,(S_WAIT_LEFT)
+    LD A,H
+    OR L
+    JR Z,S_PROCESS
+    DEC HL
+    LD (S_WAIT_LEFT),HL
+    LD A,H
+    OR L
+    RET NZ
+S_PROCESS:
+    LD B,64
+    LD A,(S_FORMAT)
+    OR A
+    JR Z,S_NEXT_RECORD
+    BIT 1,A
+    LD B,48
+    JR Z,S_NEXT_RECORD
+    LD B,40
+S_NEXT_RECORD:
+    LD HL,(S_WAIT_LEFT)
+    LD A,H
+    OR L
+    JP NZ,S_FINISH_IRQ
+    LD HL,(S_LEFT)
+    LD A,H
+    OR L
+    JP Z,S_FAILED
+    DEC HL
+    LD (S_LEFT),HL
+S_RECORD_FETCH:
+    LD HL,(S_POINTER)
+    INC HL
+    INC HL
+    LD A,(S_FRACTIONAL)
+    OR A
+    JR Z,S_RECORD_POSITION
+    INC HL
+    INC HL
+S_RECORD_POSITION:
+    LD A,(HL)
+    INC HL
+    LD E,(HL)
+    INC HL
+    LD (S_POINTER),HL
+S_RECORD_DISPATCH:
+    CP $FD
+    JP Z,S_LOOP_MARKER
+    CP $FE
+    JP Z,S_LOOP_END
+    CP $FF
+    JP Z,S_END_RECORD
+S_REGISTER_TARGET:
+    JP S_SINGLE_REGISTER
+S_SINGLE_REGISTER:
+    CP $28
+    JR Z,S_KEY_RECORD
+    CP $B0
+    JR Z,S_ALGORITHM_RECORD
+    CP $A0
+    JR Z,S_WRITE_RECORD
+    CP $A4
+    JR Z,S_WRITE_RECORD
+    CP $30
+    JP C,S_FAILED
+    CP $9D
+    JP NC,S_FAILED
+    LD D,A
+    AND 3
+    JP NZ,S_FAILED
+    LD A,D
+    JR S_WRITE_RECORD
+S_KEY_RECORD:
+    LD D,A
+    LD A,E
+    OR A
+    JR Z,S_KEY_OK
+    AND $0F
+    JP NZ,S_FAILED
+S_KEY_OK:
+    LD A,D
+    JR S_WRITE_RECORD
+; AL/FBは下位6bit。タイマー・モード等の禁止レジスタは従来どおり拒否する。
+S_ALGORITHM_RECORD:
+    LD A,E
+    CP 64
+    JP NC,S_FAILED
+    LD A,$B0
+S_MULTI_REGISTER:
+    LD D,A
+    CP $28
+    JR Z,S_MULTI_KEY
+    CP $A0
+    JR C,S_MULTI_OPERATOR
+    CP $A3
+    JR C,S_WRITE_RECORD
+    CP $A4
+    JP C,S_FAILED
+    CP $A7
+    JR C,S_WRITE_RECORD
+    CP $B0
+    JP C,S_FAILED
+    CP $B3
+    JP NC,S_FAILED
+    LD A,E
+    CP 64
+    JP NC,S_FAILED
+    LD A,D
+    JR S_WRITE_RECORD
+S_MULTI_OPERATOR:
+    CP $30
+    JP C,S_FAILED
+    CP $9F
+    JP NC,S_FAILED
+    AND 3
+    CP 3
+    JP Z,S_FAILED
+    LD A,D
+    JR S_WRITE_RECORD
+; キーオンは4スロットの任意マスクを許可。下位はFM1～3の指定だけ。
+S_MULTI_KEY:
+    LD A,E
+    AND $0F
+    CP 3
+    JP NC,S_FAILED
+    LD A,E
+    AND $0C
+    JP NZ,S_FAILED
+S_MULTI_KEY_OK:
+    LD A,$28
+    JR S_WRITE_RECORD
+S_WRITE_RECORD:
+    CALL FRAME_WRITE
+    JP C,S_FAILED
+S_AFTER_WRITE:
+    LD HL,(S_LEFT)
+    LD A,H
+    OR L
+    JP Z,S_FAILED
+    CALL S_LOAD_WAIT
+    RET C
+S_RECORD_DONE:
+    DEC B
+    JP NZ,S_NEXT_RECORD
+    ; A positive wait is safe after the maximum group; another immediate
+    ; record would exceed the per-update work budget.
+    LD HL,(S_WAIT_LEFT)
+    LD A,H
+    OR L
+    JP Z,S_FAILED
+S_FINISH_IRQ:
+    CALL OPN_IRQ_FINISH
+    JP C,S_FAILED
+    OR A
+    RET
+S_LOOP_MARKER:
+    LD A,(S_FRACTIONAL)
+    OR A
+    JP Z,S_FAILED
+    LD A,E
+    OR A
+    JP NZ,S_FAILED
+    LD HL,(S_POINTER)
+    LD DE,(S_LOOP_POINTER)
+    OR A
+    SBC HL,DE
+    JP NZ,S_FAILED
+    CALL S_LOAD_WAIT
+    RET C
+    JP S_RECORD_DONE
+S_LOOP_END:
+    LD A,(S_FRACTIONAL)
+    OR A
+    JP Z,S_FAILED
+    LD A,E
+    OR A
+    JP NZ,S_FAILED
+    LD HL,(S_LEFT)
+    LD A,H
+    OR L
+    JP NZ,S_FAILED
+    CALL S_BOUNDARY
+    RET C
+    RET NZ
+    LD HL,(S_LOOP_POINTER)
+    LD (S_POINTER),HL
+    LD HL,(S_LOOP_LEFT)
+    LD (S_LEFT),HL
+    CALL S_LOAD_WAIT
+    RET C
+    JP S_RECORD_DONE
+S_END_RECORD:
+    LD A,(S_FRACTIONAL)
+    OR A
+    JP NZ,S_FAILED
+    LD A,E
+    OR A
+    JP NZ,S_FAILED
+    LD HL,(S_LEFT)
+    LD A,H
+    OR L
+    JP NZ,S_FAILED
+    CALL S_BOUNDARY
+    RET C
+    RET NZ
+S_STOP:
+    XOR A
+    LD (S_ACTIVE),A
+    CALL S_KEYOFF
+    JP C,S_FAILED
+    JP S_FINISH_IRQ
+S_LOAD_WAIT:
+    LD HL,(S_POINTER)
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    LD (S_WAIT_LEFT),DE
+    LD A,(S_FRACTIONAL)
+    OR A
+    RET Z
+    PUSH BC
+    INC HL
+    LD C,(HL)
+    INC HL
+    LD B,(HL)
+S_WAIT_CHECK:
+    LD H,B
+    LD L,C
+    LD DE,625
+    OR A
+    SBC HL,DE
+    JP NC,S_WAIT_INVALID
+    LD HL,(S_PHASE)
+    ADD HL,BC
+    OR A
+    SBC HL,DE
+    JR NC,S_WAIT_CARRY
+    ADD HL,DE
+    JR S_WAIT_PHASE
+S_WAIT_CARRY:
+    PUSH HL
+    LD HL,(S_WAIT_LEFT)
+    INC HL
+    LD (S_WAIT_LEFT),HL
+    LD A,H
+    OR L
+    POP HL
+    JR Z,S_WAIT_INVALID
+S_WAIT_PHASE:
+    LD (S_PHASE),HL
+    POP BC
+    OR A
+    RET
+S_WAIT_INVALID:
+    POP BC
+    JP S_FAILED
+S_FAILED:
+    LD A,1
+    LD (S_ERROR_CODE),A
+    XOR A
+    LD (S_ACTIVE),A
+    CALL S_KEYOFF
+    CALL OPN_IRQ_FINISH
+    SCF
+    RET
+S_KEYOFF:
+    JP C_SOUND_KEYOFF
+S_KEYOFF_BASE:
+    LD A,(S_FORMAT)
+    CP 2
+    JR NC,S_MULTI_KEYOFF
+    LD A,$28
+    LD E,0
+    JP OPN_WRITE
+S_MULTI_KEYOFF:
+    PUSH BC
+    LD B,3
+    LD DE,0
+S_MULTI_KEYOFF_LOOP:
+    LD A,(C_CHANNELS)
+    PUSH BC
+    LD B,E
+    INC B
+S_MULTI_CHANNEL_SHIFT:
+    RRCA
+    DJNZ S_MULTI_CHANNEL_SHIFT
+    POP BC
+    JR NC,S_MULTI_KEYOFF_NEXT
+    LD A,$28
+    CALL OPN_WRITE
+    JR NC,S_MULTI_KEYOFF_NEXT
+    LD D,1
+S_MULTI_KEYOFF_NEXT:
+    INC E
+    DJNZ S_MULTI_KEYOFF_LOOP
+    POP BC
+    LD A,D
+    OR A
+    RET Z
+    SCF
+    RET
+S_MAGIC: DB "MSQ",0
+S_RECORDS: DW 0
+S_SEQUENCE EQU $8400

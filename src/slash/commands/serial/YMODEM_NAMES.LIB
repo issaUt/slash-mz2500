@@ -1,0 +1,26 @@
+// Optional MZ attribute suffix mapping; no filesystem or transport side effects.
+VAR BYTE Y_EXT_NAME[],BYTE Y_EXT_TEXT[];
+VAR WORD Y_EXT_LENGTH,Y_EXT_KIND,Y_EXT_A,Y_EXT_B,Y_EXT_C;
+Y_EXTENSION_KIND()
+{
+ IF (Y_EXT_LENGTH<5) { RETURN 0; }
+ IF (Y_EXT_NAME[Y_EXT_LENGTH-4]!=46) { RETURN 0; }
+ Y_EXT_A=Y_EXT_NAME[Y_EXT_LENGTH-3] OR 32;
+ Y_EXT_B=Y_EXT_NAME[Y_EXT_LENGTH-2] OR 32;
+ Y_EXT_C=Y_EXT_NAME[Y_EXT_LENGTH-1] OR 32;
+ IF ((Y_EXT_A==111) AND (Y_EXT_B==98) AND (Y_EXT_C==106)) { RETURN 1; }
+ IF (Y_EXT_A==98) {
+  IF ((Y_EXT_B==116) AND (Y_EXT_C==120)) { RETURN 2; }
+  IF ((Y_EXT_B==115) AND (Y_EXT_C==100)) { RETURN 3; }
+  IF ((Y_EXT_B==114) AND (Y_EXT_C==100)) { RETURN 4; }
+ }
+ RETURN 0;
+}
+Y_EXTENSION_TEXT()
+{
+ Y_EXT_TEXT="";
+ IF (Y_EXT_KIND==1) { Y_EXT_TEXT=".obj"; }
+ ELSE IF (Y_EXT_KIND==2) { Y_EXT_TEXT=".btx"; }
+ ELSE IF (Y_EXT_KIND==3) { Y_EXT_TEXT=".bsd"; }
+ ELSE IF (Y_EXT_KIND==4) { Y_EXT_TEXT=".brd"; }
+}

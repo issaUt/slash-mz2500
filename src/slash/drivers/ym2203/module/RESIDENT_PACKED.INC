@@ -1,0 +1,565 @@
+; MSQ5 lossless variable records. 状態は常駐内、展開バッファ不要。
+C_FEATURES: DB 8
+C_CHANNELS: DB 7
+C_PACKED: DB 0
+C_KIND: DB 0
+C_FLAGS: DB 0
+C_END: DW 0
+C_NEXT: DW 0
+C_PAIR: DW 0
+C_FRAC: DW 0
+C_COUNT: DW 0
+C_LEFT: DW 0
+C_LOOP: DW 0
+C_LOOP_LEFT: DW 0
+; 構造検証は登録時の前景処理。全トークンとループ境界を走査する。
+C_VALIDATE:
+    LD HL,(SONG_BYTES)
+    LD DE,18
+    OR A
+    SBC HL,DE
+    JP C,RES_INVALID
+    XOR A
+    LD (C_FOUND),A
+B_RELOC_2 EQU $+1
+    LD HL,(S_SEQUENCE+4)
+    LD A,H
+    CP 16
+    JP NC,RES_INVALID
+    CP 4
+    JP C,RES_INVALID
+    LD (C_FEATURES),A
+    AND 3
+    LD (C_FLAGS),A
+    LD A,(C_FEATURES)
+    AND 8
+    JR NZ,C_YM_FEATURE_OK
+    LD A,(C_FLAGS)
+    OR A
+    JP NZ,RES_INVALID
+C_YM_FEATURE_OK:
+    LD A,(C_FEATURES)
+    AND 4
+    JR Z,C_MIX_HEADER_DONE
+    PUSH HL
+    LD HL,($5B0C)
+    LD DE,$4D55
+    OR A
+    SBC HL,DE
+    POP HL
+    JP NZ,RES_INVALID
+    PUSH HL
+    LD HL,($5B0E)
+    LD DE,$3058
+    OR A
+    SBC HL,DE
+    POP HL
+    JP NZ,RES_INVALID
+    PUSH HL
+    XOR A
+    CALL $5B03
+    POP HL
+    JP C,RES_INVALID
+C_MIX_HEADER_DONE:
+    LD A,L
+    CP 16
+    JP NC,RES_INVALID
+    SRL A
+    LD (C_CHANNELS),A
+    LD A,(C_FEATURES)
+    AND 8
+    JR NZ,C_MODE_YM
+    LD A,(C_CHANNELS)
+    OR A
+    JP NZ,RES_INVALID
+C_MODE_YM:
+    LD A,L
+    AND 1
+    ADD A,2
+    LD (C_KIND),A
+C_KIND_OK:
+B_RELOC_3 EQU $+1
+    LD HL,(S_SEQUENCE+14)
+    LD DE,$0032
+    OR A
+    SBC HL,DE
+    JP NZ,RES_INVALID
+B_RELOC_4 EQU $+1
+    LD HL,(S_SEQUENCE+12)
+    LD DE,(SONG_BYTES)
+    OR A
+    SBC HL,DE
+    JP NZ,RES_INVALID
+B_RELOC_5 EQU $+1
+    LD HL,S_SEQUENCE
+    ADD HL,DE
+    LD (C_END),HL
+B_RELOC_6 EQU $+1
+    LD HL,(S_SEQUENCE+6)
+    LD A,H
+    OR L
+    JP Z,RES_INVALID
+    LD (C_COUNT),HL
+    LD (C_LEFT),HL
+    LD DE,12281
+    OR A
+    SBC HL,DE
+    JP NC,RES_INVALID
+B_RELOC_7 EQU $+1
+    LD HL,(S_SEQUENCE+8)
+B_RELOC_8 EQU $+2
+    LD DE,(S_SEQUENCE+10)
+    LD A,(C_KIND)
+    AND 1
+    JR NZ,C_CHECK_LOOP
+    LD A,H
+    OR L
+    OR D
+    OR E
+    JP NZ,RES_INVALID
+    JR C_SCAN_BEGIN
+C_CHECK_LOOP:
+    LD A,H
+    OR L
+    JP Z,RES_INVALID
+    PUSH DE
+    LD DE,(C_COUNT)
+    EX DE,HL
+    OR A
+    SBC HL,DE
+    POP DE
+    JP C,RES_INVALID
+    JP Z,RES_INVALID
+    LD (C_LOOP_LEFT),HL
+B_RELOC_9 EQU $+1
+    LD HL,S_SEQUENCE
+    ADD HL,DE
+    LD (C_LOOP),HL
+    LD HL,$FFFF
+    LD (C_PAIR),HL
+C_SCAN_BEGIN:
+B_RELOC_10 EQU $+1
+    LD HL,S_SEQUENCE+16
+C_SCAN:
+    LD A,(C_KIND)
+    AND 1
+    JR Z,C_SCAN_TOKEN
+    PUSH HL
+    LD DE,(C_LOOP)
+    OR A
+    SBC HL,DE
+    POP HL
+    JR NZ,C_SCAN_TOKEN
+    PUSH HL
+    LD HL,(C_LEFT)
+    LD DE,(C_LOOP_LEFT)
+    OR A
+    SBC HL,DE
+    LD HL,(C_PAIR)
+    LD A,H
+    OR A
+    JR NZ,C_SCAN_LOOP_BAD
+    LD A,L
+    CP $FD
+C_SCAN_LOOP_BAD:
+    POP HL
+    JP NZ,RES_INVALID
+    ; C_LEFT comparison must be checked independently of pair flags.
+    PUSH HL
+    LD HL,(C_LEFT)
+    LD DE,(C_LOOP_LEFT)
+    OR A
+    SBC HL,DE
+    POP HL
+    JP NZ,RES_INVALID
+    LD A,1
+    LD (C_FOUND),A
+C_SCAN_TOKEN:
+    CALL C_READ
+    JP C,RES_INVALID
+    CALL C_MIX_VALIDATE_ROW
+    JP C,RES_INVALID
+    LD HL,(C_LEFT)
+    DEC HL
+    LD (C_LEFT),HL
+    LD A,H
+    OR L
+    LD HL,(C_NEXT)
+    JR NZ,C_SCAN
+    LD DE,(C_END)
+    OR A
+    SBC HL,DE
+    JP NZ,RES_INVALID
+    LD A,(C_KIND)
+    AND 1
+    LD E,$FF
+    JR Z,C_SCAN_END
+    LD A,(C_FOUND)
+    OR A
+    JP Z,RES_INVALID
+    LD E,$FE
+C_SCAN_END:
+    LD HL,(C_PAIR)
+    LD A,H
+    OR A
+    JP NZ,RES_INVALID
+    LD A,L
+    CP E
+    JP NZ,RES_INVALID
+    LD HL,(C_COUNT)
+    LD (S_RECORDS),HL
+    CALL C_USE_PACKED
+    LD A,1
+    LD (SONG_LOADED),A
+    LD HL,(SONG_BYTES)
+    OR A
+    RET
+C_FOUND: DB 0
+; 再演奏は圧縮バイト位置を直接使う。位相312と分母625は従来どおり。
+C_START:
+    CALL V_RESET
+    CALL M_BEGIN
+    RET C
+    LD A,1
+    LD (C_PACKED),A
+    LD A,(C_KIND)
+    LD (S_FORMAT),A
+    LD HL,S_SINGLE_REGISTER
+    CP 2
+    JR C,C_START_REGISTER
+    LD HL,S_MULTI_REGISTER
+C_START_REGISTER:
+    LD (S_REGISTER_TARGET+1),HL
+    CALL D_SELECT_REGISTER
+    AND 1
+    LD (S_FRACTIONAL),A
+    LD HL,(C_COUNT)
+    LD (S_LEFT),HL
+    LD HL,(C_LOOP)
+    LD (S_LOOP_POINTER),HL
+    LD HL,(C_LOOP_LEFT)
+    LD (S_LOOP_LEFT),HL
+    LD HL,312
+    LD (S_PHASE),HL
+B_RELOC_11 EQU $+1
+    LD HL,S_SEQUENCE+16
+    LD (S_POINTER),HL
+    LD A,1
+    LD (S_ACTIVE),A
+    JP S_LOAD_WAIT
+; 1レコードを直接復号。入力HL。BCを保持、DE=待ち整数部。
+; 読取り前に最大長を検査するため、ページ終端外を読まない。
+C_READ:
+    PUSH BC
+    PUSH HL
+    LD DE,(C_END)
+    OR A
+    SBC HL,DE
+    POP HL
+    JP NC,C_BAD
+    LD A,(HL)
+    LD C,A
+    LD E,2
+    CP $E0
+    JR C,C_SIZE
+    CP $FD
+    JR NC,C_SIZE
+    CP $E5
+    JP NC,C_BAD
+    SUB $E0
+    LD E,4
+    OR A
+    JR Z,C_SIZE
+    INC E
+    CP 3
+    JR C,C_SIZE
+    INC E
+    CP 4
+    JR C,C_SIZE
+    INC E
+C_SIZE:
+    LD D,0
+    PUSH HL
+    ADD HL,DE
+    LD (C_NEXT),HL
+    LD DE,(C_END)
+    OR A
+    SBC HL,DE
+    POP HL
+    JR C,C_SIZE_OK
+    JP NZ,C_BAD
+C_SIZE_OK:
+    INC HL
+    LD DE,0
+    LD (C_FRAC),DE
+    LD A,C
+    CP $E0
+    JR C,C_DIRECT
+    CP $FD
+    JR NC,C_DIRECT
+    CP $E2
+    JR Z,C_FRACTION
+    LD E,(HL)
+    INC HL
+    CP $E0
+    JR Z,C_TIMED
+    CP $E3
+    JR Z,C_FRACTION
+    LD D,(HL)
+    INC HL
+    CP $E1
+    JR Z,C_TIMED
+C_FRACTION:
+    PUSH DE
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    LD (C_FRAC),DE
+    PUSH HL
+    LD HL,624
+    OR A
+    SBC HL,DE
+    POP HL
+    POP DE
+    JP C,C_BAD
+    LD A,(C_KIND)
+    AND 1
+    JP Z,C_BAD
+    LD BC,(C_FRAC)
+    LD A,B
+    OR C
+    JR Z,C_TIMED
+    LD A,D
+    AND E
+    CP $FF
+    JP Z,C_BAD
+C_TIMED:
+    LD A,(HL)
+    INC HL
+    CP $E0
+    JR C,C_DIRECT
+    CP $FD
+    JP C,C_BAD
+C_DIRECT:
+    LD (C_PAIR),A
+    LD A,(HL)
+    LD (C_PAIR+1),A
+    POP BC
+    OR A
+    RET
+C_BAD:
+    POP BC
+    SCF
+    RET
+C_LOAD_WAIT:
+    LD HL,(S_POINTER)
+    CALL C_READ
+    JP C,S_FAILED
+    LD (S_WAIT_LEFT),DE
+    LD A,(S_FRACTIONAL)
+    OR A
+    RET Z
+    PUSH BC
+    LD BC,(C_FRAC)
+    JP S_WAIT_CHECK
+C_RECORD:
+    LD HL,(C_NEXT)
+    LD (S_POINTER),HL
+    LD HL,(C_PAIR)
+    LD E,H
+    LD A,L
+    CALL C_CHARGE
+    JP C,S_FAILED
+C_RECORD_MIX_DISPATCH:
+    LD C,A
+    CP $D8
+    JR C,C_RECORD_YM
+    CP $DB
+    JR NC,C_RECORD_YM
+    LD A,(C_FEATURES)
+    AND 4
+    JP Z,S_FAILED
+    LD A,C
+    CALL $5B00
+    JP C,S_FAILED
+    JP S_AFTER_WRITE
+C_RECORD_YM:
+    LD A,C
+    JP S_RECORD_DISPATCH
+; 前景の登録成功時に読取り命令を切替える。非圧縮のIRQに分岐を追加しない。
+; 常駐領域は書換え可能RAM。API/IRQは割込み禁止・非再入なので競合しない。
+C_USE_PACKED:
+    LD A,$C3
+    LD (S_AFTER_WRITE),A
+    LD HL,C_AFTER_WRITE
+    LD (S_AFTER_WRITE+1),HL
+    LD A,1
+    LD (C_PACKED),A
+    LD A,$C3
+    LD (S_PROCESS),A
+    LD HL,C_PROCESS
+    LD (S_PROCESS+1),HL
+    LD HL,C_RECORD
+    LD (S_RECORD_FETCH),A
+    LD (S_RECORD_FETCH+1),HL
+    LD HL,C_LOAD_WAIT
+    LD (S_LOAD_WAIT),A
+    LD (S_LOAD_WAIT+1),HL
+    CALL D_CONFIG
+    RET
+C_PROCESS:
+    LD B,64
+    LD A,80
+    LD (C_COST),A
+    JP S_NEXT_RECORD
+D_SELECT_REGISTER:
+    PUSH AF
+    LD A,(D_ENABLED)
+    OR A
+    JR Z,D_SELECT_DONE
+    LD HL,M_REGISTER
+    LD (S_REGISTER_TARGET+1),HL
+    LD A,15
+    LD (D_VOLUME),A
+    LD (R_VOLUME),A
+D_SELECT_DONE:
+    POP AF
+    RET
+D_LEGACY:
+    LD A,64
+    LD (C_PROCESS+1),A
+    XOR A
+    LD (D_ENABLED),A
+    LD A,$3A
+    LD (P_TICK),A
+    LD HL,P_ACTIVE
+    LD (P_TICK+1),HL
+    RET
+D_CONFIG:
+    LD A,(C_FLAGS)
+    OR A
+    JP Z,D_LEGACY
+    LD (D_ENABLED),A
+    LD A,64
+    LD (C_PROCESS+1),A
+    LD A,$C3
+    LD (P_TICK),A
+    LD HL,D_PSG_TICK
+    LD (P_TICK+1),HL
+    RET
+C_CODE_END:
+C_BGM_STATUS:
+    LD A,(S_ACTIVE)
+    LD L,A
+    LD H,0
+    OR A
+    RET
+C_SOUND_KEYOFF:
+    LD A,(C_FEATURES)
+    AND 8
+    RET Z
+    LD A,(C_FLAGS)
+    OR A
+    JP NZ,D_KEYOFF
+    JP S_KEYOFF_BASE
+C_MIX_VALIDATE_ROW:
+    CALL C_VALIDATE_CHANNEL
+    RET C
+    LD A,(C_FEATURES)
+    AND 8
+    JR NZ,C_MIX_HAS_YM
+    LD A,(C_PAIR)
+    CP $D8
+    JR C,C_MIX_INVALID
+    CP $DB
+    JR C,C_MIX_HAS_YM
+    CP $FD
+    JR C,C_MIX_INVALID
+C_MIX_HAS_YM:
+    LD A,(C_FEATURES)
+    AND 4
+    JR NZ,C_MIX_VALIDATE_CALL
+    LD A,(C_PAIR)
+    CP $D8
+    JR C,C_MIX_VALID
+    CP $DB
+    JR C,C_MIX_INVALID
+C_MIX_VALID:
+    OR A
+    RET
+C_MIX_INVALID:
+    SCF
+    RET
+C_MIX_VALIDATE_CALL:
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    LD H,D
+    LD L,E
+    LD DE,(C_FRAC)
+    LD A,H
+    OR L
+    OR D
+    OR E
+    LD B,A
+    LD HL,(C_PAIR)
+    LD E,H
+    LD A,L
+    CALL $5B03
+    POP HL
+    POP DE
+    POP BC
+    RET
+
+C_FORMAT_CAPS:
+    LD HL,7969
+    OR A
+    RET
+C_FORMAT_READ:
+    LD A,(C_FEATURES)
+    LD L,A
+    LD H,1
+    OR A
+    RET
+
+C_MIX_FAILED:
+    CALL S_FAILED
+    JP RES_SYNC
+
+C_VALIDATE_CHANNEL:
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    LD A,(C_PAIR)
+    CP $28
+    JR NZ,C_CHANNEL_REGISTER
+    LD A,(C_PAIR+1)
+    AND 3
+    JR C_CHANNEL_TEST
+C_CHANNEL_REGISTER:
+    CP $30
+    JR C,C_CHANNEL_OK
+    CP $B7
+    JR NC,C_CHANNEL_OK
+    AND 3
+C_CHANNEL_TEST:
+    CP 3
+    JR Z,C_CHANNEL_BAD
+    LD B,A
+    INC B
+    LD A,(C_CHANNELS)
+C_CHANNEL_SHIFT:
+    RRCA
+    DJNZ C_CHANNEL_SHIFT
+    JR C,C_CHANNEL_OK
+C_CHANNEL_BAD:
+    SCF
+    JR C_CHANNEL_RETURN
+C_CHANNEL_OK:
+    OR A
+C_CHANNEL_RETURN:
+    POP HL
+    POP DE
+    POP BC
+    RET

@@ -1,0 +1,31 @@
+// ファイル操作の安全な区切りから呼ぶ。IOCS実行中には割り込まない。
+// 中断状態を保持し、呼出側で出力のクローズ・削除を完了してから戻る。
+VAR WORD FILE_CANCELLED;
+FILE_CANCEL_POLL()
+{
+    IF (FILE_CANCELLED != 0) { RETURN 1; }
+    #ASM
+    PUSH IX
+    PUSH IY
+    LD A,4
+    RST 18H
+    DB 0DH
+    LD HL,0
+    JR Z,FC_KEY_DONE
+    LD A,B
+    CP 3
+    JR Z,FC_KEY_CANCEL
+    CP 27
+    JR Z,FC_KEY_CANCEL
+    CP 093H
+    JR NZ,FC_KEY_DONE
+FC_KEY_CANCEL:
+    INC HL
+FC_KEY_DONE:
+    POP IY
+    POP IX
+    LD (_HL),HL
+    #END
+    FILE_CANCELLED = ^HL;
+    RETURN FILE_CANCELLED;
+}

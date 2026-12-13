@@ -1,0 +1,28 @@
+// Native slashAPP A4 packet. Pointers stay in the protected 2F00h packet.
+// Stage strings in common RAM before passing them directly to IOCS.
+// Keep redirection arguments: the STDIO front end removes them once.
+VAR WORD ARGC, ARGV[8];
+INIT_ARGS()
+VAR BYTE HEADER[], BYTE TEXT[];
+VAR WORD N, I, P, LAST, LIMIT;
+{
+    ARGC = 0; FOR I = 0 TO 8 { ARGV[I] = 0; }
+    HEADER = $2F00;
+    IF ((HEADER[0] != $41) OR (HEADER[1] != $34)) { RETURN 0; }
+    N = HEADER[2];
+    IF ((N < 1) OR (N > 8) OR (HEADER[3] == 0) OR (HEADER[3] > 96)) { RETURN 0; }
+    LAST = $2F20; LIMIT = LAST + HEADER[3];
+    FOR I = 0 TO N - 1 {
+        P = HEADER[4 + I * 2] + HEADER[5 + I * 2] * 256;
+        IF ((P != LAST) OR (P >= LIMIT)) { RETURN 0; }
+        TEXT = P;
+        WHILE LAST < LIMIT {
+            IF (TEXT[LAST - P] == 0) { EXIT; }
+            LAST = LAST + 1;
+        }
+        IF (LAST >= LIMIT) { RETURN 0; }
+        ARGV[I] = P; LAST = LAST + 1;
+    }
+    IF (LAST != LIMIT) { RETURN 0; }
+    ARGC = N; RETURN 1;
+}

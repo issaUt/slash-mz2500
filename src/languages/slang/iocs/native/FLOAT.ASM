@@ -1,0 +1,32 @@
+INCLUDE "../reference/iocs_mz2500.inc"
+ORG BASE
+ INCLUDE "REQUEST.INC"
+
+APP_SERVICE:
+ LD A,(IX+0)
+ LD (REAL_FNC),A
+ LD L,(IX+4)
+ LD H,(IX+5)
+ LD (REAL_ARG),HL
+ LD L,(IX+2)
+ LD H,(IX+3)
+ LD BC,17
+ LD DE,0CC0H
+ LDIR
+ LD HL,REAL_RUN
+ CALL N_TRY
+ LD BC,0
+ JR NZ,APP_FP_END
+ LD E,(IX+2)
+ LD D,(IX+3)
+ LD HL,0CC0H
+ LD C,8
+ LDIR
+ LD BC,(REAL_WORD)
+APP_FP_END:
+ LD (IX+8),C
+ LD (IX+9),B
+ RET
+ INCLUDE "../../../../sdk/native/MZ_REAL.INC"
+
+ INCLUDE "../../native/IOCS_TRY.ASM"

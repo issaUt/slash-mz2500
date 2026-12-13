@@ -1,0 +1,340 @@
+#include "slash/APP.LIB"
+SELECT_DEMO()
+{
+    #ASM
+    LD HL,SF_DEMO
+    LD (_V_DATA_ADDRESS),HL
+    LD HL,SF_DEMO_END-SF_DEMO
+    LD (_V_DATA_LENGTH),HL
+    JP SF_EMBEDDED_END
+SF_DEMO:
+    INCLUDE "SCALE.inc"
+SF_DEMO_END:
+    INCLUDE "API.INC"
+SF_EMBEDDED_END:
+    #END
+}
+
+REFRESH_RESOURCES()
+{
+ #ASM
+ LD BC,2
+ LD A,SLSND_RESOURCE_READ
+ CALL SOUND_API
+ LD A,L
+ LD (_V_RESOURCE_INFO+15),A
+ LD BC,3
+ LD A,SLSND_RESOURCE_READ
+ CALL SOUND_API
+ LD A,L
+ LD (_V_RESOURCE_TAIL),A
+ #END
+}
+
+MAIN() { VAR WORD RESULT; RESULT=PLAYER_MAIN(); SONG_BUFFER_RELEASE(); RETURN RESULT; }
+#include "SLASH_RAM_BUFFER.LIB"
+#include "SONG_BUFFER.LIB"
+#include "SONG_SOURCE.LIB"
+
+// slash用：バンクを保持したまま使うヘッダー読取りを低位側へ配置する。
+#include "PLAYER_MSQ_HEADER.LIB"
+
+// SLANG control flow with shared IOCS helpers and a guarded native sound adapter.
+#include "PLAYER_VRAM_COMMON.LIB"
+#include "SLASH_PLAY_ERROR.LIB"
+VAR BYTE SOURCE[], BYTE BUFFER[], BYTE META[31];
+VAR WORD ERROR, COUNT, LENGTH, KIND, DIR_ENTRY;
+VAR WORD QUIET, FILE_ARG, OLD_EXTRA, OLD_THIRD, NEW_THIRD, RESOURCE_CAPACITY;
+VAR BYTE RESOURCE_INFO[16], RESOURCE_TAIL[0];
+VAR WORD DATA_ADDRESS, DATA_LENGTH, SOUND_OP, SOUND_FAILED;
+VAR WORD I, REG, VALUE, GROUP, RECORDS;
+VAR WORD GROUP_COST, PREFIX_COST, RECORD_COST;
+VAR WORD PACKED, NEXT_I, WAIT_WHOLE, SEEN_RECORDS, FOUND_LOOP, TOKEN, TOKEN_BYTES, AT, WRAP_LIMIT, DRUM_FLAG, CRASH_FLAG;
+VAR WORD SOUND_FEATURES;
+VAR WORD FORMAT_CHANNELS, FORMAT_FEATURES, MIDI_PART, MIDI_WANT, MIDI_MESSAGES;
+VAR WORD FORMAT, STRIDE, HEADER, LOOP_INDEX, LOOP_AT, PREFIX_GROUP, PREFIX_OPEN, LOOP_UNITS, FRACTION, API_VERSION;
+PLAYER_MAIN()
+{
+    IF (PARSE_OPTIONS() == 0) { STDERR_ON(); PRINT("sndplay [-q] [--vram] [file.msq|file.miq]",/); STDERR_OFF(); RETURN 2; }
+    IF (VRAM_LAUNCH_OK() == 0) { STDERR_ON(); SLERR_DIAG(12,"sndplay",15); STDERR_OFF(); RETURN 3; }
+    SOUND_OP = 0; ERROR = SOUND_CALL();
+    IF (SOUND_FAILED != 0) { STDERR_ON(); SLERR_API_DIAG(5,"sndplay",ERROR);STDERR_OFF();RETURN 3; }
+    IF (ERROR < $0102) { STDERR_ON(); SLERR_DIAG(12,"sndplay",14); STDERR_OFF(); RETURN 3; }
+    API_VERSION = ERROR;
+    SOUND_OP = 1; ERROR = SOUND_CALL();
+    IF (SOUND_FAILED != 0) { STDERR_ON(); SLERR_API_DIAG(5,"sndplay",ERROR); STDERR_OFF(); RETURN 3; }
+    IF ((ERROR AND 255) != 0) { STDERR_ON(); SLERR_DIAG(12,"sndplay",13); STDERR_OFF(); RETURN 3; }
+    IF (FILE_ARG == 0) { SELECT_DEMO(); }
+    ELSE {
+        SOURCE = ARGV[FILE_ARG]; BUFFER = $C000;
+        IF (VALID_NAME(SOURCE) == 0) { STDERR_ON(); PRINT("sndplay: one literal filename required",/); STDERR_OFF(); RETURN 2; }
+        CHECK_BUFFER();
+        IF (^HL == 0) { STDERR_ON(); SLERR_DIAG(12,"sndplay",2); STDERR_OFF(); RETURN 3; }
+        ERROR=SONG_SOURCE_LOAD();IF (ERROR!=0) { REPORT_ERROR();RETURN 1; }
+        DATA_ADDRESS = BUFFER; DATA_LENGTH = LENGTH;
+    }
+    BUFFER = DATA_ADDRESS;
+    SOUND_FEATURES = 1; SOUND_OP = 26; ERROR = SOUND_CALL();
+    IF (SOUND_FAILED == 0) { SOUND_FEATURES = ERROR; }
+
+    // slash用：検証で終了する場合は、通常コードの診断へ移る前に借用窓を戻す。
+    IF ((BUFFER[0] == $4D) AND (BUFFER[1] == $49) AND (BUFFER[2] == $51) AND (BUFFER[3] == $31)) {
+        IF ((SOUND_FEATURES AND 2) == 0) { SONG_BUFFER_RELEASE(); STDERR_ON(); PRINT("sndplay: MIQ needs updated drvsnd",/); STDERR_OFF(); RETURN 2; }
+        IF ((DATA_LENGTH < 16) OR (DATA_LENGTH > 4096)) { SONG_BUFFER_RELEASE(); RETURN 2; }
+        FORMAT = 0; PACKED = 0; DRUM_FLAG = 0; CRASH_FLAG = 0;
+    } ELSE {
+        IF ((SOUND_FEATURES AND 1) == 0) { SONG_BUFFER_RELEASE(); STDERR_ON(); PRINT("sndplay: selected backend requires MIQ data",/); STDERR_OFF(); RETURN 2; }
+        IF (VALID_MSQ() == 0) { SONG_BUFFER_RELEASE(); STDERR_ON(); SLERR_DIAG(5,"sndplay",37633); STDERR_OFF(); RETURN 2; }
+    }
+    IF (((FORMAT_FEATURES AND 4) != 0) AND ((SOUND_FEATURES AND 64) == 0)) { SONG_BUFFER_RELEASE(); PRINT("MIDI needs drvsnd -m",/); RETURN 3; }
+    REFRESH_RESOURCES(); OLD_EXTRA = 255; OLD_THIRD = 255;
+    IF (API_VERSION >= $0109) { OLD_EXTRA = RESOURCE_INFO[15]; }
+    IF (API_VERSION >= $010A) { OLD_THIRD = RESOURCE_TAIL[0]; }
+    SOUND_OP = 4; ERROR = SOUND_CALL(); SONG_BUFFER_RELEASE();
+    REPORT_RESOURCE_CHANGE();
+    IF ((SOUND_FAILED != 0) OR (ERROR != DATA_LENGTH)) {
+        STDERR_ON(); IF (SOUND_FAILED!=0) { SLERR_API_DIAG(5,"sndplay",ERROR); } ELSE { SLERR_DIAG(12,"sndplay",16); }
+        STDERR_OFF(); RETURN 3;
+    }
+    SOUND_OP = 5; ERROR = SOUND_CALL();
+    IF (SOUND_FAILED != 0) { STDERR_ON(); SLERR_API_DIAG(5,"sndplay",ERROR); STDERR_OFF(); RETURN 3; }
+    RETURN 0;
+}
+// Common player parsing, validation, API calls and buffer checks.
+// App-specific diagnostics remain in each command.
+REPORT_ERROR() { STDERR_ON(); SLERR_API_DIAG(5,"sndplay",ERROR); STDERR_OFF(); }
+
+// slash用：曲バンク中のヘッダーは専用のメモリ読取りで取得し、高位の演算関数を呼ばない。
+VALID_MSQ()
+{
+ IF ((DATA_LENGTH < 18) OR (BUFFER[0] != $4D) OR (BUFFER[1] != $53) OR (BUFFER[2] != $51) OR (BUFFER[3] != 0)) { RETURN 0; }
+ IF ((PLAYER_MSQ_LENGTH() != DATA_LENGTH) OR (BUFFER[14] != 50) OR (BUFFER[15] != 0)) { RETURN 0; }
+ PACKED=1; FORMAT_FEATURES=BUFFER[5]; FORMAT_CHANNELS=PLAYER_MSQ_CHANNEL_COUNT(); FORMAT=3+(BUFFER[4] AND 1); RETURN 1;
+}
+SOUND_CALL()
+{
+    #ASM
+    LD HL,0
+    ADD HL,SP
+    LD A,H
+    CP 20H
+    JR C,SF_STACK_OK
+    CP 40H
+    JR C,SF_STACK_BAD
+    CP 80H
+    JR C,SF_CODE_STACK
+    CP 0E0H
+    JR C,SF_STACK_BAD
+    ; The SLANG command has a high stack. A4 must use window4, not
+    ; window7. Its buffers are C000h or the embedded demo below8000h.
+    LD A,(_V_SOUND_OP)
+    CP 4
+    JR NZ,SF_STACK_OK
+    LD BC,(_V_DATA_LENGTH)
+    LD A,B
+    CP 20H
+    JR C,SF_SMALL_SOURCE
+    JR NZ,SF_LARGE_SOURCE
+    LD A,C
+    OR A
+    JR Z,SF_SMALL_SOURCE
+SF_LARGE_SOURCE:
+    LD HL,(_V_DATA_ADDRESS)
+    LD DE,8000H
+    OR A
+    SBC HL,DE
+    JR NZ,SF_STACK_BAD
+    JR SF_STACK_OK
+SF_SMALL_SOURCE:
+    LD HL,(_V_DATA_ADDRESS)
+    LD A,H
+    CP 0A0H
+    JR NC,SF_STACK_OK
+    LD BC,(_V_DATA_LENGTH)
+    ADD HL,BC
+    JR C,SF_STACK_BAD
+    LD DE,8000H
+    OR A
+    SBC HL,DE
+    JR C,SF_STACK_OK
+    JR Z,SF_STACK_OK
+    JR SF_STACK_BAD
+    JR SF_STACK_OK
+SF_CODE_STACK:
+    ; Large uploads temporarily map4000h..7FFFh: never hide the stack.
+    LD A,(_V_SOUND_OP)
+    CP 4
+    JR NZ,SF_STACK_OK
+    LD HL,(_V_DATA_LENGTH)
+    LD DE,2001H
+    OR A
+    SBC HL,DE
+    JR NC,SF_STACK_BAD
+SF_STACK_OK:
+    LD DE,(_V_DATA_ADDRESS)
+    LD BC,(_V_DATA_LENGTH)
+    LD A,(_V_SOUND_OP)
+    CALL SOUND_API
+    LD (_HL),HL
+    LD HL,0
+    JR NC,SF_SAVE_RESULT
+    ; API error is already saved in _HL. Do not replace it with zero.
+    INC HL
+    JR SF_SAVE_RESULT
+SF_STACK_BAD:
+    LD HL,$9001
+    LD (_HL),HL
+    LD HL,1
+SF_SAVE_RESULT:
+    LD (_V_SOUND_FAILED),HL
+    #END
+    RETURN ^HL;
+}
+
+STAGE_NAME(BYTE NAME[])
+{
+    ^HL = NAME;
+    #ASM
+    LD HL,(_HL)
+    LD DE,0A01H
+    LD B,64
+DP_STAGE:
+    LD A,(HL)
+    LD (DE),A
+    INC HL
+    INC DE
+    OR A
+    JR Z,DP_STAGED
+    DJNZ DP_STAGE
+DP_STAGED:
+    #END
+}
+
+CHECK_BUFFER() { IF (ALLOW_VRAM != 0) { SONG_VRAM_ACQUIRE(); } ELSE { ^HL = 6; SLASH_BUFFER_WINDOW(); } }
+CHECK_BUFFER4() { IF (ALLOW_VRAM != 0) { ^HL=1; } ELSE { SONG_BUFFER_ACQUIRE(); } }
+CHECK_BUFFER5() { IF (ALLOW_VRAM != 0) { ^HL=1; } ELSE { ^HL = 5; SLASH_BUFFER_WINDOW(); } }
+CHECK_BUFFER6() { IF (ALLOW_VRAM != 0) { ^HL=1; } ELSE { ^HL = 6; SLASH_BUFFER_WINDOW(); } }
+
+
+PREPARE_INFO()
+{
+    #ASM
+    LD HL,DP_INFO_OP
+    LD (_HL),HL
+    JP DP_INFO_END
+DP_INFO_OP:
+    CALL DP_DIR
+    LD HL,(_V_COUNT)
+    LD A,H
+    OR A
+    JR NZ,DP_INFO_CLEAN
+    LD A,L
+    CP 1
+    JR NZ,DP_INFO_CLEAN
+    LD HL,(_V_DIR_ENTRY)
+    LD DE,_V_META
+    LD BC,32
+    LDIR
+DP_INFO_CLEAN:
+    RST 18H
+    DB 43H
+    RET
+DP_DIR:
+    CALL DP_NAME_LEN
+    RST 18H
+    DB 2CH
+    XOR A
+    RST 18H
+    DB 39H
+    LD HL,1000H
+    LD DE,32
+    LD B,64
+    LD C,0
+DP_DIR_COUNT:
+    LD A,(HL)
+    OR A
+    JR Z,DP_DIR_NEXT
+    LD (_V_DIR_ENTRY),HL
+    INC C
+DP_DIR_NEXT:
+    ADD HL,DE
+    DJNZ DP_DIR_COUNT
+    LD L,C
+    LD H,0
+    LD (_V_COUNT),HL
+    RET
+DP_NAME_LEN:
+    LD HL,0A01H
+    LD DE,0A01H
+    LD B,0
+DP_LEN_LOOP:
+    LD A,(HL)
+    OR A
+    RET Z
+    INC HL
+    INC B
+    JR DP_LEN_LOOP
+DP_INFO_END:
+    #END
+}
+
+
+
+PARSE_OPTIONS()
+VAR WORD N;
+VAR BYTE OPTION[];
+{
+    QUIET = 0; FILE_ARG = 0; ALLOW_VRAM = 0;
+    IF ((ARGC < 1) OR (ARGC > 4)) { RETURN 0; }
+    N = 1;
+    WHILE N < ARGC {
+        OPTION = ARGV[N];
+        IF ((OPTION[0] == $2D) AND (OPTION[1] == $71) AND (OPTION[2] == 0)) {
+            IF (QUIET != 0) { RETURN 0; } QUIET = 1;
+        } ELSE IF ((OPTION[0] == $2D) AND (OPTION[1] == $2D) AND (OPTION[2] == $76) AND (OPTION[3] == $72) AND (OPTION[4] == $61) AND (OPTION[5] == $6D) AND (OPTION[6] == 0)) {
+            IF (ALLOW_VRAM != 0) { RETURN 0; } ALLOW_VRAM = 1;
+        } ELSE {
+            IF ((OPTION[0] == $2D) OR (FILE_ARG != 0)) { RETURN 0; }
+            FILE_ARG = N;
+        }
+        N = N + 1;
+    }
+    RETURN 1;
+}
+
+VALID_NAME(BYTE NAME[])
+VAR WORD N;
+{
+    N = 0;
+    WHILE NAME[N] != 0 {
+        IF ((NAME[N] == $2A) OR (NAME[N] == $3F)) { RETURN 0; }
+        N = N + 1;
+    }
+    IF (N == 0) { RETURN 0; }
+    RETURN ((NAME[N - 1] != $2F) AND (NAME[N - 1] != $3A));
+}
+
+
+REPORT_RESOURCE_CHANGE()
+{
+    REFRESH_RESOURCES();
+    IF ((QUIET != 0) OR (API_VERSION < $0109)) { RETURN; }
+    NEW_THIRD = 255; IF (API_VERSION >= $010A) { NEW_THIRD = RESOURCE_TAIL[0]; }
+    RESOURCE_CAPACITY = 8192;
+    IF (RESOURCE_INFO[15] != 255) { RESOURCE_CAPACITY = RESOURCE_CAPACITY + 8192; }
+    IF (NEW_THIRD != 255) { RESOURCE_CAPACITY = RESOURCE_CAPACITY + 8192; }
+    IF (OLD_EXTRA != RESOURCE_INFO[15]) {
+        IF (OLD_EXTRA != 255) { REPORT_PAGE(OLD_EXTRA, 1); }
+        IF (RESOURCE_INFO[15] != 255) { REPORT_PAGE(RESOURCE_INFO[15], 0); }
+    }
+    IF (OLD_THIRD != NEW_THIRD) {
+        IF (OLD_THIRD != 255) { REPORT_PAGE(OLD_THIRD, 1); }
+        IF (NEW_THIRD != 255) { REPORT_PAGE(NEW_THIRD, 0); }
+    }
+}
+REPORT_PAGE(BLOCK, RELEASED)
+{
+    PRINT("S-MUSIC: "); IF (RELEASED != 0) { PRINT("released "); }
+    PRINT("additional music block ",HEX2$(BLOCK),"h (capacity ",RESOURCE_CAPACITY," bytes)",/);
+}
+

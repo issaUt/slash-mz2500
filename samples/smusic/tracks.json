@@ -1,0 +1,72 @@
+[
+  {
+    "mode": 1,
+    "load": 24576,
+    "exec": 24576,
+    "sha256": "6d55766301618665019ce340e943c376c1a6514451733c55d8570997f8e66d98",
+    "file": "MIDI_TEST.MIQ"
+  },
+  {
+    "mode": 1,
+    "load": 24576,
+    "exec": 24576,
+    "sha256": "b3b8310b61e3cc5af1e1667f1ba76add5f34bc3b3b44333af405af42485dddeb",
+    "file": "MIDI_TEST.MSQ"
+  },
+  {
+    "mode": 3,
+    "load": 0,
+    "exec": 0,
+    "sha256": "48582778faf96ac26859e83b4bdfde54a2ce8f79930a454cdffe8eaaa6b9eda0",
+    "file": "MIDI_TEST.ZMS"
+  },
+  {
+    "mode": 1,
+    "load": 24576,
+    "exec": 24576,
+    "sha256": "884d7ba85af5d6237e89de00ecda929b698a1df8a55e0a1bdddc9647d92c39b8",
+    "file": "MIXED_TEST.MSQ"
+  },
+  {
+    "mode": 4,
+    "load": 0,
+    "exec": 0,
+    "sha256": "a9409bc4cf497096004b3434477f9867647e6acce98502b8e48644213371b40f",
+    "file": "MONITOR.SMI"
+  },
+  {
+    "mode": 1,
+    "load": 24576,
+    "exec": 24576,
+    "sha256": "6347653759450937ec226582aae19d5da96b53cca0a4b16d5419a9847557f4ee",
+    "file": "SCALE.MSQ"
+  },
+  {
+    "mode": 1,
+    "load": 24576,
+    "exec": 24576,
+    "sha256": "65b7beaefae3a0e373842af065890937aa7868d575911fb3366d71130e81e9a5",
+    "file": "BillJINGLE.MSQ"
+  },
+  {
+    "mode": 1,
+    "load": 24576,
+    "exec": 24576,
+    "sha256": "e853d2b456a301bec1cd8b950cdbcdd0866702437fbbc8d7c51b1deaeca88075",
+    "file": "BillSPECIAL.MSQ"
+  },
+  {
+    "mode": 1,
+    "load": 24576,
+    "exec": 24576,
+    "sha256": "a4f913b96fd851ba85004f763c9e0f86034462fafc0046e082309ba28b4e7142",
+    "file": "BillBGM.MSQ"
+  },
+  {
+    "mode": 4,
+    "load": 0,
+    "exec": 0,
+    "sha256": "aaf98802db7469f969c079a53a119a683d09e5424a01830867c2d8367682b12b",
+    "file": "BWV846.SMI"
+  }
+]

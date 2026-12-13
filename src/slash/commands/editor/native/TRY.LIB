@@ -1,0 +1,42 @@
+// マップを変更しない独立アプリ用のIOCS例外捕捉。FC00常駐部に依存しない。
+IOCS_TRY()
+{
+    #ASM
+    LD HL,(_HL)
+    LD (ED_TRY_OP),HL
+    LD (ED_TRY_SP),SP
+    LD (ED_TRY_IX),IX
+    LD (ED_TRY_IY),IY
+    LD HL,(059EH)
+    LD (ED_TRY_OLD),HL
+    LD HL,ED_TRY_ERROR
+    LD (059EH),HL
+    XOR A
+    LD (ED_TRY_CODE),A
+    CALL ED_TRY_CALL
+    JR ED_TRY_DONE
+ED_TRY_ERROR:
+    LD (ED_TRY_CODE),A
+    LD SP,(ED_TRY_SP)
+ED_TRY_DONE:
+    LD HL,(ED_TRY_OLD)
+    LD (059EH),HL
+    LD IX,(ED_TRY_IX)
+    LD IY,(ED_TRY_IY)
+    LD A,(ED_TRY_CODE)
+    LD L,A
+    LD H,0
+    LD (_HL),HL
+    JP ED_TRY_END
+ED_TRY_CALL:
+    LD HL,(ED_TRY_OP)
+    JP (HL)
+ED_TRY_OP: DW 0
+ED_TRY_SP: DW 0
+ED_TRY_IX: DW 0
+ED_TRY_IY: DW 0
+ED_TRY_OLD: DW 0
+ED_TRY_CODE: DB 0
+ED_TRY_END:
+    #END
+}

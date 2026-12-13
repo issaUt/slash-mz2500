@@ -1,0 +1,269 @@
+// Sibling-temp save transaction. The original is renamed only after CLOSE.
+VAR BYTE SAVE_TEMP[63], BYTE SAVE_BACK[63], BYTE SAVE_FROM[], BYTE SAVE_TO[];
+VAR WORD SAVE_AS, SAVE_EXIST, SAVE_PREFIX, SAVE_SEQ, SAVE_REMOVE, SAVE_ERROR;
+
+SAVE_FREE_NAME(BYTE F[])
+{
+    WHILE SAVE_SEQ < 36 {
+        C = SAVE_SEQ + $30;
+        IF (SAVE_SEQ >= 10) { C = SAVE_SEQ + $37; }
+        F[SAVE_PREFIX + 1] = C; SAVE_SEQ = SAVE_SEQ + 1;
+        J = 0;
+        WHILE ((F[J] == SAVENAME[J]) AND (F[J] != 0)) { J = J + 1; }
+        IF (F[J] == SAVENAME[J]) { CONTINUE; }
+        ERR = TEXT_OPEN(F);
+        IF (ERR == $A8) { RETURN 0; }
+        IF (ERR == 0) { ERR = TEXT_CLOSE(); IF (ERR != 0) { RETURN 1; } }
+        ELSE IF (ERR != $101) { RETURN 1; }
+    }
+    ERR = $120; RETURN 1;
+}
+SAVE_NAMES()
+{
+    SAVE_PREFIX = 0;
+    FOR J = 0 TO N - 1 {
+        IF ((SAVENAME[J] == $2F) OR (SAVENAME[J] == $3A)) { SAVE_PREFIX = J + 1; }
+    }
+    IF ((SAVE_PREFIX > 61) OR (SAVE_PREFIX == N)) { ERR = $121; RETURN 1; }
+    J = 0;
+    WHILE J < SAVE_PREFIX {
+        SAVE_TEMP[J] = SAVENAME[J]; SAVE_BACK[J] = SAVENAME[J]; J = J + 1;
+    }
+    SAVE_TEMP[J] = $7E; SAVE_BACK[J] = $7E;
+    SAVE_TEMP[J + 2] = 0; SAVE_BACK[J + 2] = 0;
+    SAVE_SEQ = 0;
+    IF (SAVE_FREE_NAME(SAVE_TEMP) != 0) { RETURN 1; }
+    IF (SAVE_EXIST != 0) { RETURN SAVE_FREE_NAME(SAVE_BACK); }
+    RETURN 0;
+}
+SAVE_COMMIT()
+{
+    SAVE_REMOVE = 0;
+    IF (SAVE_EXIST != 0) {
+        SAVE_FROM = SAVENAME; SAVE_TO = SAVE_BACK + SAVE_PREFIX;
+        ERR = SAVE_FS(); IF (ERR != 0) { MSG = 5; RETURN 1; }
+    }
+    SAVE_FROM = SAVE_TEMP; SAVE_TO = SAVENAME + SAVE_PREFIX;
+    ERR = SAVE_FS();
+    IF (ERR != 0) {
+        SAVE_ERROR = ERR;
+        IF (SAVE_EXIST != 0) {
+            SAVE_FROM = SAVE_BACK; SAVE_TO = SAVENAME + SAVE_PREFIX;
+            ERR = SAVE_FS(); IF (ERR != 0) { MSG = 10; RETURN 1; }
+        }
+        ERR = SAVE_ERROR; MSG = 5; RETURN 1;
+    }
+    MSG = 8;
+    IF (SAVE_EXIST != 0) {
+        SAVE_REMOVE = 1; SAVE_FROM = SAVE_BACK; ERR = SAVE_FS();
+        IF (ERR != 0) { MSG = 11; }
+    }
+    RETURN 0;
+}
+SAVE_FS()
+{
+    #ASM
+    LD HL,ED_SAVE_RENAME
+    LD A,(_V_SAVE_REMOVE)
+    OR A
+    JR Z,ED_SAVE_CALLBACK
+    LD HL,ED_SAVE_REMOVE
+ED_SAVE_CALLBACK:
+    LD (_HL),HL
+    JP ED_SAVE_FS_END
+ED_SAVE_SELECT:
+    LD HL,(_V_SAVE_FROM)
+    LD DE,0A01H
+    LD B,0
+ED_SAVE_STAGE:
+    LD A,(HL)
+    LD (DE),A
+    OR A
+    JR Z,ED_SAVE_SELECTED
+    INC HL
+    INC DE
+    INC B
+    JR ED_SAVE_STAGE
+ED_SAVE_SELECTED:
+    LD DE,0A01H
+    RST 18H
+    DB 2DH
+    RET
+ED_SAVE_RENAME:
+    CALL ED_SAVE_SELECT
+    LD HL,(_V_SAVE_TO)
+    LD DE,0B10H
+    LD B,0
+ED_SAVE_NEW_NAME:
+    LD A,(HL)
+    LD (DE),A
+    OR A
+    JR Z,ED_SAVE_NEW_READY
+    INC HL
+    INC DE
+    INC B
+    JR ED_SAVE_NEW_NAME
+ED_SAVE_NEW_READY:
+    LD DE,0B10H
+    RST 18H
+    DB 3EH
+    RET
+ED_SAVE_REMOVE:
+    CALL ED_SAVE_SELECT
+    OR A
+    RST 18H
+    DB 3DH
+    RET
+ED_SAVE_FS_END:
+    #END
+    IOCS_TRY(); RETURN ^HL;
+}
+PRINT_SAVE_BACKUP()
+{
+    #ASM
+    PUSH IX
+    PUSH IY
+    LD DE,_V_SAVE_BACK
+    RST 18H
+    DB 05H
+    POP IY
+    POP IX
+    #END
+}
+
+
+// slash用：保存指揮とIOCS出力準備を同じ部品へ集める。NAME/SAVENAME/ERRとI/J/K/Nを前景処理内で使用する。
+
+// Write a sibling temporary file before replacing an existing target.
+SAVE_FILE()
+{
+    MINI_VALID = 0; HINT_VALID = 0;
+    IF (READONLY != 0) { MSG = 6; RETURN; }
+    IF ((SAVE_AS != 0) OR (NAME[0] == 0)) {
+        PROMPT_LINE(); PRINT("Save as: "); N = LINPUT(SAVENAME,64);
+    } ELSE {
+        N = 0; WHILE NAME[N] != 0 { SAVENAME[N] = NAME[N]; N = N + 1; }
+        SAVENAME[N] = 0;
+    }
+    IF ((N == $FFFF) OR (N == 0)) { RETURN; }
+    IF (N > 63) { MSG = 7; RETURN; }
+    FOR J = 0 TO N - 1 {
+        IF ((SAVENAME[J] == $2A) OR (SAVENAME[J] == $3F) OR (SAVENAME[J] < 32)) { MSG = 7; RETURN; }
+    }
+    ERR = TEXT_OPEN(SAVENAME);
+    SAVE_EXIST = ERR == 0;
+    IF (SAVE_EXIST != 0) {
+        ERR = TEXT_CLOSE(); IF (ERR != 0) { MSG = 5; RETURN; }
+        IF (SAVE_AS != 0) {
+            PROMPT_LINE(); PRINT("Overwrite? y/N "); READ_KEY();
+            IF ((KEY != $79) AND (KEY != $59)) { MSG = 0; RETURN; }
+        }
+    } ELSE IF (ERR != $A8) { MSG = 5; RETURN; }
+    IF (SAVE_NAMES() != 0) { MSG = 5; RETURN; }
+    OPENED = 0; PREP_OUTPUT(); IOCS_TRY(); ERR = ^HL;
+    IF ((ERR == 0) AND (OPENED == 0)) { ERR = $100; }
+    IF ((ERR == 0) AND (SIZE != 0)) {
+        K = 0;
+        WHILE K < SIZE {
+            IO_COUNT = SIZE - K; IF (IO_COUNT > 256) { IO_COUNT = 256; }
+            PREP_SAVE_BUFFER(); PREP_WRITE_BATCH(); IOCS_TRY(); ERR = ^HL;
+            IF (ERR != 0) { EXIT; }
+            K = K + IO_COUNT;
+        }
+    }
+    IF (OPENED != 0) {
+        CLOSEMODE = ERR == 0; PREP_CLOSE(); IOCS_TRY();
+        IF (ERR == 0) { ERR = ^HL; }
+    }
+    IF (ERR != 0) { MSG = 5; RETURN; }
+    IF (SAVE_COMMIT() != 0) { RETURN; }
+    FOR J = 0 TO N { NAME[J] = SAVENAME[J]; }
+    DIRTY = 0; STATUS_VALID = 0;
+}
+
+PREP_OUTPUT()
+{
+    #ASM
+    LD HL,ED_OUTPUT
+    LD (_HL),HL
+    JP ED_OUTPUT_END
+ED_OUTPUT:
+    LD HL,(0596H)
+ED_SLOT:
+    LD A,(HL)
+    OR A
+    JR Z,ED_FREE
+    CP 2
+    RET Z
+    INC HL
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    ADD HL,DE
+    JR ED_SLOT
+ED_FREE:
+    LD HL,_V_SAVE_TEMP
+    LD DE,0A01H
+    LD BC,64
+    LDIR
+    LD DE,0A01H
+    LD HL,0A01H
+    LD B,0
+ED_OUTPUT_LENGTH:
+    LD A,(HL)
+    OR A
+    JR Z,ED_OUTPUT_READY
+    INC HL
+    INC B
+    JR ED_OUTPUT_LENGTH
+ED_OUTPUT_READY:
+    RST 18H
+    DB 2DH
+    LD A,3
+    LD (0800H),A
+    LD HL,1
+    LD (_V_OPENED),HL
+    LD A,2
+    LD D,2
+    LD E,0
+    RST 18H
+    DB 33H
+    RET
+ED_OUTPUT_END:
+    #END
+}
+PREP_PUT()
+{
+    #ASM
+    LD HL,ED_PUT
+    LD (_HL),HL
+    JP ED_PUT_END
+ED_PUT:
+    LD A,2
+    RST 18H
+    DB 2EH
+    LD A,(_V_VALUE)
+    RST 18H
+    DB 26H
+    RET
+ED_PUT_END:
+    #END
+}
+PREP_CLOSE()
+{
+    #ASM
+    LD HL,ED_CLOSE
+    LD (_HL),HL
+    JP ED_CLOSE_END
+ED_CLOSE:
+    LD A,2
+    LD A,(_V_CLOSEMODE)
+    LD B,A
+    LD A,2
+    RST 18H
+    DB 38H
+    RET
+ED_CLOSE_END:
+    #END
+}

@@ -1,0 +1,74 @@
+B_TRUNCATE:
+    CALL B_ID
+    RET C
+    LD D,A
+    LD A,(B_NEXT_ID)
+    CP D
+    JP C,B_BAD
+    JP Z,B_BAD
+    CALL RES_FM_BUSY
+    JP NZ,B_BUSY
+    CALL L_CHECK_ALL
+    JP C,B_BUSY
+    LD A,D
+    LD (B_NEXT_ID),A
+    CALL B_PTR
+    LD A,(B_NEXT_ID)
+    LD B,A
+B_TRUNCATE_ZERO:
+    LD C,32
+B_TRUNCATE_BYTE:
+    LD (HL),0
+    INC HL
+    DEC C
+    JR NZ,B_TRUNCATE_BYTE
+    INC B
+    LD A,B
+    CP 8
+    JR C,B_TRUNCATE_ZERO
+    LD A,$FF
+    LD (B_STAGE),A
+    LD HL,0
+    LD (B_USED),HL
+    LD A,(B_NEXT_ID)
+    LD B,A
+    LD HL,B_TABLE
+B_TRUNCATE_SCAN:
+    PUSH BC
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    LD C,(HL)
+    INC HL
+    LD B,(HL)
+    INC HL
+    PUSH HL
+    LD A,B
+    OR C
+    JR Z,B_TRUNCATE_NEXT
+    EX DE,HL
+    ADD HL,BC
+    LD DE,(B_USED)
+    OR A
+    SBC HL,DE
+    JR C,B_TRUNCATE_NEXT
+    ADD HL,DE
+    LD (B_USED),HL
+B_TRUNCATE_NEXT:
+    POP HL
+    LD DE,28
+    ADD HL,DE
+    POP BC
+    DJNZ B_TRUNCATE_SCAN
+    LD A,(B_NEXT_ID)
+    LD B,A
+    LD A,(B_CURRENT)
+    CP B
+    JR C,B_TRUNCATE_KEEP
+    XOR A
+    LD (B_CURRENT),A
+B_TRUNCATE_KEEP:
+    CALL B_RESTORE_CURRENT
+    CALL B_TRIM_PAGES
+    JP B_OK

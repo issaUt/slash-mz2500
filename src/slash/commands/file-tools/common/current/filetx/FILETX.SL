@@ -1,0 +1,229 @@
+#include "slash/APP.LIB"
+#include "CANCEL.LIB"
+VAR BYTE TX_RESERVED[3135], BYTE TX_VIEW[], BYTE TX_ARG[];
+VAR WORD TX_OP, TX_STATUS, TX_INDEX, TX_OFFSET, TX_DONE, TX_MORE, TX_BYTES;
+VAR WORD TX_SRC_LENGTH, TX_DEST_LENGTH, TX_I, TX_PRINTED, TX_QUERY;
+MAIN()
+{
+ FILE_CANCELLED=0;TX_OP=0;TX_QUERY=0;TX_PRINTED=0;
+ IF (ARGC>1) {
+  IF (TX_COMPARE(ARGV[1],"-h")==0) { RETURN TX_HELP(); }
+  IF (TX_COMPARE(ARGV[1],"list")==0) { TX_OP=0; }
+  ELSE IF (TX_COMPARE(ARGV[1],"status")==0) { TX_OP=1; }
+  ELSE IF (TX_COMPARE(ARGV[1],"recover")==0) { TX_OP=2; }
+  ELSE IF (TX_COMPARE(ARGV[1],"abort")==0) { TX_OP=3; }
+  ELSE IF (TX_COMPARE(ARGV[1],"release")==0) { TX_OP=4; }
+  ELSE IF (TX_COMPARE(ARGV[1],"drain")==0) { TX_OP=5; }
+ ELSE IF (TX_COMPARE(ARGV[1],"pending")==0) { TX_OP=6; }
+  ELSE { TX_HELP();RETURN 2; }
+ }
+ IF ((TX_OP==0) OR (TX_OP==5) OR (TX_OP==6)) {
+  IF (ARGC>2) { TX_HELP();RETURN 2; }
+ } ELSE {
+  IF (ARGC!=3) { TX_HELP();RETURN 2; }
+  TX_ARG=ARGV[2];IF (TX_PARSE_KEY()!=0) { PRINT("filetx: key needs 32 hex digits",/);RETURN 2; }
+ }
+ IF (TX_OP==6) {
+  TX_QUERY=6;TX_STATUS=TX_IO();IF (TX_STATUS!=0) { RETURN TX_ERROR(); }
+  TX_VIEW=$E8E0;PRINT("local state ",TX_VIEW[1]," stage ",TX_VIEW[3],/);
+  IF (TX_VIEW[1]==2) { PRINT("key ");TX_VIEW=$E8EC;FOR TX_I=0 TO 15 { PRINT(HEX2$(TX_VIEW[TX_I])); }PRINT(/); }
+  RETURN 0;
+ }
+ IF (TX_OP==5) {
+  TX_QUERY=5;TX_STATUS=TX_IO();
+  IF (TX_STATUS==0) { PRINT("filetx: drained; no pending FILE job/owner",/);RETURN 0; }
+  PRINT("filetx: drain error ",HEX4$(TX_STATUS),/);
+  IF (TX_STATUS==$9605) { PRINT("pending job retained; inspect filetx pending",/); }
+  IF (TX_STATUS==$9A02) { PRINT("local claim retained; no request replayed",/); }
+  IF (TX_STATUS==$9610) { TX_VIEW=$EC10;IF (TX_VIEW[0]==0) { PRINT("receipt missing; outcome unknown; key retained",/); } }
+
+  IF (TX_STATUS==$9604) { PRINT("transport poisoned; restart emulator/device",/); }
+  RETURN 1;
+ }
+ TX_QUERY=10;TX_STATUS=TX_IO();IF (TX_STATUS!=0) { RETURN TX_ERROR(); }
+ IF (TX_OP==0) {
+  TX_INDEX=0;TX_DONE=0;
+  WHILE TX_DONE==0 {
+   TX_OFFSET=0;
+   WHILE TX_DONE==0 {
+    IF (FILE_CANCEL_POLL()!=0) { TX_STATUS=130;EXIT; }
+    TX_QUERY=11;TX_STATUS=TX_IO();IF ((TX_STATUS!=0) OR (TX_DONE!=0)) { EXIT; }
+    TX_VIEW=$EA00;
+    IF (TX_OFFSET==0) {
+     TX_PRINT_KEY();TX_VIEW=$EA00;PRINT(" state ",TX_VIEW[32]," action ",TX_VIEW[33]," (0=write 1=rm 2=mv)",/);TX_PRINTED=TX_PRINTED+1;
+     PRINT("  ");
+    }
+    TX_VIEW=$EA2E;
+    IF (TX_BYTES!=0) { FOR TX_I=0 TO TX_BYTES-1 {
+     IF ((TX_DEST_LENGTH!=0) AND (TX_OFFSET+TX_I==TX_SRC_LENGTH)) { PRINT(" -> "); }
+     STDOUT(TX_VIEW[TX_I]);
+    } }
+    TX_OFFSET=TX_OFFSET+TX_BYTES;
+    IF (TX_MORE!=0) { PRINT(/);EXIT; }
+    IF (TX_BYTES==0) { TX_STATUS=$9606;EXIT; }
+   }
+   IF (TX_STATUS!=0) { EXIT; }TX_INDEX=TX_INDEX+1;
+  }
+  IF (TX_STATUS==0) { PRINT(TX_PRINTED," transaction(s)",/); }
+ } ELSE {
+  TX_QUERY=13;TX_STATUS=TX_IO();
+  IF (TX_STATUS==0) {
+   TX_PRINT_KEY();TX_VIEW=$EC10;PRINT(" state ",TX_VIEW[0]," (1=reserved 2=writing 3=publishing 4=done 5=aborted 6=failed 7=uncertain)",/);
+  }
+ }
+ IF ((TX_STATUS==0) OR (TX_STATUS==130) OR ((TX_STATUS AND $FF00)==$9700) OR ((TX_STATUS AND $FF00)==$9600 AND (TX_STATUS!=$9604) AND (TX_STATUS!=$9605) AND (TX_STATUS!=$9606))) {
+  TX_QUERY=12;TX_I=TX_IO();IF (TX_STATUS==0) { TX_STATUS=TX_I; }
+ }
+ IF (TX_STATUS==0) { RETURN 0; }RETURN TX_ERROR();
+}
+TX_HELP()
+{
+ PRINT("filetx [list | status KEY | recover KEY | abort KEY | release KEY | drain | pending]",/);
+ PRINT("KEY=32 hex digits. recover inspects; release forgets a terminal receipt.",/);
+ PRINT("drain closes old handles and aborts uncommitted writes; never resets transport.",/);
+ RETURN 0;
+}
+TX_ERROR()
+{
+ IF (TX_STATUS==130) { PRINT("filetx: interrupted",/); } ELSE { SLERR_DIAG(1,"filetx",TX_STATUS); }TX_VIEW=$E894;
+ IF (TX_VIEW[0]!=0) { PRINT("FILE retained; try filetx drain",/); }
+ IF (TX_STATUS==130) { RETURN 130; }RETURN 1;
+}
+TX_PRINT_KEY()
+{
+ TX_VIEW=$E8B8;FOR TX_I=0 TO 15 { PRINT(HEX2$(TX_VIEW[TX_I])); }
+}
+TX_PARSE_KEY()
+{
+ #ASM
+ LD HL,(_V_TX_ARG)
+ LD DE,FW_KEY
+ LD B,16
+TX_KEY_BYTE:
+ CALL TX_NIBBLE
+ JR C,TX_KEY_BAD
+ RLCA
+ RLCA
+ RLCA
+ RLCA
+ LD C,A
+ CALL TX_NIBBLE
+ JR C,TX_KEY_BAD
+ OR C
+ LD (DE),A
+ INC DE
+ DJNZ TX_KEY_BYTE
+ LD A,(HL)
+ OR A
+ JR NZ,TX_KEY_BAD
+ LD HL,0
+ JR TX_KEY_DONE
+TX_NIBBLE:
+ LD A,(HL)
+ INC HL
+ SUB '0'
+ CP 10
+ JR C,TX_KEY_OK
+ SUB 7
+ CP 10
+ JR C,TX_KEY_INVALID
+ CP 16
+ JR C,TX_KEY_OK
+ SUB 32
+ CP 10
+ JR C,TX_KEY_INVALID
+ CP 16
+ JR NC,TX_KEY_INVALID
+TX_KEY_OK:
+ OR A
+ RET
+TX_KEY_INVALID:
+ SCF
+ RET
+TX_KEY_BAD:
+ LD HL,1
+TX_KEY_DONE:
+ LD (_HL),HL
+ #END
+ RETURN ^HL;
+}
+TX_IO()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD HL,TX_YIELD
+ LD (FI_YIELD_TARGET),HL
+ LD A,(_V_TX_QUERY)
+ CP 6
+ JR NZ,TX_NOT_PENDING
+ CALL FTX_CONNECT
+ JR C,TX_PENDING_DONE
+ CALL FTX_VIEW
+TX_PENDING_DONE:
+ JP TX_IO_DONE
+TX_NOT_PENDING:
+ CP 5
+ JR NZ,TX_NOT_DRAIN
+ CALL FX_DRAIN
+ JP TX_IO_DONE
+TX_NOT_DRAIN:
+ CP 10
+ JR NZ,TX_NOT_BEGIN
+ CALL FR_BEGIN
+ JR C,TX_IO_DONE
+ LD A,2
+ LD (FW_MODE),A
+ JR TX_IO_DONE
+TX_NOT_BEGIN:
+ CP 11
+ JR NZ,TX_NOT_LIST
+ CALL FX_LIST
+ JR TX_IO_DONE
+TX_NOT_LIST:
+ CP 12
+ JR NZ,TX_KEYED
+ CALL FR_FINISH
+ JR TX_IO_DONE
+TX_KEYED:
+ LD A,(_V_TX_OP)
+ CP 2
+ JR NZ,TX_NOT_RECOVER
+ CALL FX_RECOVER
+ JR TX_IO_DONE
+TX_NOT_RECOVER:
+ CP 3
+ JR NZ,TX_STATUS_OR_RELEASE
+ CALL FW_ABORT
+ JR TX_IO_DONE
+TX_STATUS_OR_RELEASE:
+ CALL FW_STATUS
+ JR C,TX_IO_DONE
+ LD A,(_V_TX_OP)
+ CP 4
+ JR NZ,TX_IO_DONE
+ CALL FW_RELEASE
+TX_IO_DONE:
+ POP IY
+ POP IX
+ LD (_HL),HL
+ JP TX_CODE_END
+ INCLUDE "FILE_CLIENT.INC"
+ INCLUDE "FILE_QUERY.INC"
+ INCLUDE "FILE_SYNC.INC"
+ INCLUDE "FILE_READ.INC"
+ INCLUDE "FILE_TRANSACTION.INC"
+ INCLUDE "FILE_RECOVERY.INC"
+ INCLUDE "FILEINFO.ASM"
+TX_YIELD:
+ RET
+TX_CODE_END:
+ #END
+ RETURN ^HL;
+}
+
+TX_COMPARE(BYTE LEFT[], BYTE RIGHT[])
+VAR WORD N;
+{
+ N=0;WHILE LEFT[N]==RIGHT[N] { IF (LEFT[N]==0) { RETURN 0; }N=N+1; }RETURN 1;
+}

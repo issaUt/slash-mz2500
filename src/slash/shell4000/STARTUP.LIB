@@ -1,0 +1,205 @@
+// RCの設定と制御情報はシェル側。C000h本文は各コマンドで破壊されてよい。
+VAR WORD CFG_SIZE, CFG_OWNED, CFG_STATUS, CFG_ERROR, CFG_AT, CFG_ROW, CFG_BAD, CFG_DONE;
+VAR BYTE CFG_DATA[], BYTE RC_FILE[];
+VAR WORD RC_ACTIVE, RC_MODE, RC_OFFSET, RC_ROW, RC_LIMIT, RC_I, RC_LEN, RC_LEGACY;
+
+RC_START()
+{
+    #ASM
+    LD HL,RC_PATH
+    LD (_V_RC_FILE),HL
+    LD A,(RC_ENTERED)
+    LD L,A
+    LD H,0
+    LD (_V_RC_MODE),HL
+    LD A,1
+    LD (RC_ENTERED),A
+    JP RC_START_DATA_END
+RC_ENTERED: DB 0
+RC_PATH: DS 64,0
+RC_START_DATA_END:
+    #END
+    IF (RC_FILE[0] == 0) { IF (RC_CAPTURE_PATH() != 0) { RETURN; } }
+    RC_RUN();
+}
+
+RC_CAPTURE_PATH()
+{
+    ^HL = ""; LOADER_BEGIN();
+    IF (^HL != 0) { PRINT("rc: unsupported memory layout",/); RETURN 1; }
+    PREPARE_PWD(); IOCS_TRY(); CFG_ERROR = ^HL;
+    LOADER_FINISH();
+    IF ((^HL != 0) OR (CFG_ERROR != 0)) { PRINT("rc: cannot resolve startup directory",/); RETURN 1; }
+    LOADER_LENGTH(); RC_LEN = ^HL; CFG_DATA = $C000;
+    IF ((RC_LEN == 0) OR (RC_LEN > 52)) { PRINT("rc: startup path too long",/); RETURN 1; }
+    FOR RC_I = 0 TO RC_LEN - 1 { RC_FILE[RC_I] = CFG_DATA[RC_I]; }
+    IF ((RC_FILE[RC_LEN-1] != $2F) AND (RC_FILE[RC_LEN-1] != $3A)) { RC_FILE[RC_LEN]=$2F;RC_LEN=RC_LEN+1; }
+    CFG_DATA="SLASH.RC";
+    FOR RC_I=0 TO 8 { RC_FILE[RC_LEN+RC_I]=CFG_DATA[RC_I]; }
+    RETURN 0;
+}
+
+RC_READ()
+{
+    ^HL = RC_FILE; LOADER_BEGIN();
+    IF (^HL != 0) { CFG_ERROR=$FFFF;RETURN 1; }
+    CFG_SIZE=0;CFG_OWNED=0;CFG_STATUS=0;
+    CFG_PREPARE_READ();IOCS_TRY();CFG_ERROR=^HL;
+    IF (CFG_OWNED != 0) {
+        CFG_PREPARE_CLOSE();IOCS_TRY();
+        IF (CFG_ERROR == 0) { CFG_ERROR=^HL; }
+    }
+    LOADER_FINISH();
+    IF (^HL != 0) { CFG_ERROR=$FFFF; }
+    IF ((CFG_ERROR != 0) OR (CFG_STATUS != 0)) { RETURN 1; }
+    CFG_DATA=$C000;RETURN 0;
+}
+
+RC_RUN()
+{
+    RC_ACTIVE=1;RC_OFFSET=0;RC_ROW=0;RC_LEGACY=0;
+    IF (RC_READ() != 0) {
+        IF (CFG_ERROR != $A8) { RC_REPORT();RC_ACTIVE=0;RETURN; }
+        RC_LEN=0;WHILE RC_FILE[RC_LEN]!=0 { RC_LEN=RC_LEN+1; }
+        // RCが無い場合だけ、旧CFGをSET専用で読む。
+        IF (RC_FILE[RC_LEN-1] == $43) {
+            RC_FILE[RC_LEN-2]=$43;RC_FILE[RC_LEN-1]=$46;RC_FILE[RC_LEN]=$47;RC_FILE[RC_LEN+1]=0;
+            RC_LEGACY=1;
+            IF (RC_READ()!=0) { IF (CFG_ERROR!=$A8) { RC_REPORT(); } RC_ACTIVE=0;RETURN; }
+        } ELSE { RC_ACTIVE=0;RETURN; }
+    }
+    RC_LIMIT=CFG_SIZE;
+    WHILE RC_OFFSET < RC_LIMIT {
+        // 外部コマンド・pwd等がC000hを使うため、閉じたファイルから毎回復元する。
+        IF (RC_OFFSET != 0) { IF (RC_READ()!=0) { RC_REPORT();EXIT; } }
+        IF (CFG_SIZE != RC_LIMIT) { PRINT("rc: startup file changed during execution",/);EXIT; }
+        CFG_AT=RC_OFFSET;RC_ROW=RC_ROW+1;LINE_LENGTH=0;CFG_BAD=0;
+        WHILE CFG_AT < CFG_SIZE {
+            CH=CFG_DATA[CFG_AT];CFG_AT=CFG_AT+1;
+            IF ((CH==$0D) OR (CH==$0A)) {
+                IF ((CH==$0D) AND (CFG_AT<CFG_SIZE)) { IF (CFG_DATA[CFG_AT]==$0A) { CFG_AT=CFG_AT+1; } }
+                EXIT;
+            }
+            IF ((LINE_LENGTH==LINE_LIMIT) OR ((CH<$20) AND (CH!=$09)) OR (CH==$7F)) { CFG_BAD=1; }
+            ELSE { LINEBUF[LINE_LENGTH]=CH;LINE_LENGTH=LINE_LENGTH+1; }
+        }
+        RC_OFFSET=CFG_AT;POS=0;
+        WHILE POS<LINE_LENGTH { IF ((LINEBUF[POS]!=$20) AND (LINEBUF[POS]!=$09)) { EXIT; } POS=POS+1; }
+        IF (CFG_BAD != 0) { PRINT("rc: rejected line ",RC_ROW,/); }
+        ELSE IF (POS<LINE_LENGTH) {
+            IF (LINEBUF[POS]!=$23) {
+                IF (PARSE_LINE()!=0) {
+                    IF ((RC_MODE!=0) OR (RC_LEGACY!=0)) {
+                        IF ((SHELL_ARGC==2) AND (MATCH_TOKEN(TOKEN_OFF[0],TOKEN_LEN[0],"set")!=0)) { SET_ENV(); }
+                    } ELSE {
+                        IF (MATCH_TOKEN(TOKEN_OFF[0],TOKEN_LEN[0],"exit")!=0) { PRINT("rc: exit ignored at line ",RC_ROW,/); }
+                        ELSE { EXECUTE_COMMAND(); }
+                    }
+                }
+            }
+        }
+    }
+    RC_ACTIVE=0;
+}
+RC_REPORT()
+{ PRINT("rc: read error ",HEX2$(CFG_ERROR),"/",CFG_STATUS,/); }
+
+CFG_PREPARE_READ()
+{
+    #ASM
+    LD HL,CF_READ_OP
+    LD (_HL),HL
+    JP CF_READ_END
+CF_READ_OP:
+    LD HL,(0596H)
+CF_FIND:
+    LD A,(HL)
+    OR A
+    JR Z,CF_OPEN
+    CP 1
+    JR Z,CF_BUSY
+    INC HL
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    ADD HL,DE
+    JR CF_FIND
+CF_BUSY:
+    LD HL,1
+    LD (_V_CFG_STATUS),HL
+    RET
+CF_OPEN:
+    LD DE,0A01H
+    LD HL,0A01H
+    LD B,0
+CF_NAME_LENGTH:
+    LD A,(HL)
+    OR A
+    JR Z,CF_NAME_READY
+    INC HL
+    INC B
+    JR CF_NAME_LENGTH
+CF_NAME_READY:
+    RST 18H
+    DB 2DH
+    LD HL,1
+    LD (_V_CFG_OWNED),HL
+    LD A,1
+    LD D,1
+    LD E,0
+    RST 18H
+    DB 33H
+    LD A,1
+    RST 18H
+    DB 2EH
+    LD A,(0800H)
+    CP 3
+    JR Z,CF_READ
+    LD HL,2
+    LD (_V_CFG_STATUS),HL
+    RET
+CF_READ:
+    LD HL,0C000H
+    LD BC,4096
+CF_BYTE:
+    RST 18H
+    DB 27H
+    JR C,CF_EOF
+    LD D,A
+    LD A,B
+    OR C
+    JR Z,CF_LARGE
+    LD (HL),D
+    INC HL
+    DEC BC
+    JR CF_BYTE
+CF_LARGE:
+    LD HL,3
+    LD (_V_CFG_STATUS),HL
+    RET
+CF_EOF:
+    LD DE,0C000H
+    OR A
+    SBC HL,DE
+    LD (_V_CFG_SIZE),HL
+    RET
+CF_READ_END:
+    #END
+}
+
+CFG_PREPARE_CLOSE()
+{
+    #ASM
+    LD HL,CF_CLOSE_OP
+    LD (_HL),HL
+    JP CF_CLOSE_END
+CF_CLOSE_OP:
+    LD A,1
+    LD B,1
+    RST 18H
+    DB 38H
+    RET
+CF_CLOSE_END:
+    #END
+}

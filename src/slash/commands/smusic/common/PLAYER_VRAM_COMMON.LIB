@@ -1,0 +1,23 @@
+// 標準slashCMDは自身で一時GFREEを確保する。専用slashAPPブートは不要。
+VAR WORD ALLOW_VRAM;
+VRAM_LAUNCH_OK()
+{
+ IF (ALLOW_VRAM == 0) { RETURN 1; }
+ VRAM_HIDE_PREPARE(); IOCS_TRY(); RETURN (^HL == 0);
+}
+VRAM_HIDE_PREPARE()
+{
+ #ASM
+ LD HL,VH_OP
+ LD (_HL),HL
+ JP VH_END
+VH_OP:
+ LD A,1
+ LD HL,0
+ OR A
+ RST 18H
+ DB 53H
+ RET
+VH_END:
+ #END
+}

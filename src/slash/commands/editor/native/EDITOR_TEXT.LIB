@@ -1,0 +1,210 @@
+// slash用：本文の論理位置・ギャップ・選択範囲・クリップボードの編集操作。
+// POS/LO/HI/SIZE/CUTLEN/REGION_*を更新し、描画要求はMARK_EDITで状態として通知する。
+// 物理ページの操作はSTORAGE、文字境界はJP_EDITORへ委譲し、ここでは画面を描かない。
+// I/J/K/N/Cなどの共有scratchは前景処理専用。従来の呼出し順と生存期間を維持する。
+
+MOVE_PAGE(DOWN)
+{
+    FOR I = 0 TO 19 { MOVE_LINE(DOWN); }
+}
+
+GET(P)
+{
+    IF (P >= LO) { P = P + HI - LO; }
+    RETURN PHYS_GET(P);
+}
+
+GOTO_POS(P)
+{
+    POS = CHAR_ALIGN(P);
+}
+
+SEEK_GAP()
+VAR WORD S, D, AMOUNT;
+{
+    REGION_VALID = 0;
+    IF (POS < LO) {
+        AMOUNT = LO - POS; S = POS; D = HI - AMOUNT;
+        PHYS_MOVE(S,D,AMOUNT); HI = HI - AMOUNT;
+    } ELSE IF (POS > LO) {
+        AMOUNT = POS - LO; S = HI; D = LO;
+        PHYS_MOVE(S,D,AMOUNT); HI = HI + AMOUNT;
+    }
+    LO = POS;
+}
+
+INSERT(CH)
+{
+    IF (STORAGE_ENSURE(1) != 0) { MSG = 1; RETURN; }
+    SEEK_GAP(); MARK_EDIT(CH == 13);
+    PHYS_PUT(LO,CH); LO = LO + 1; POS = LO; SIZE = SIZE + 1; DIRTY = 1;
+}
+LINE_START(P)
+{
+    ^HL = P;
+    #ASM
+    LD DE,(_HL)
+LS_NEXT:
+    LD A,D
+    OR E
+    JR Z,LS_DONE
+    DEC DE
+    CALL ED_GET_BYTE
+    CP 13
+    JR NZ,LS_NEXT
+    INC DE
+LS_DONE:
+    LD (_HL),DE
+    #END
+    RETURN ^HL;
+}
+LINE_END(P)
+{
+    ^HL = P;
+    #ASM
+    LD DE,(_HL)
+LE_NEXT:
+    LD HL,(_V_SIZE)
+    OR A
+    SBC HL,DE
+    JR Z,LE_DONE
+    CALL ED_GET_BYTE
+    CP 13
+    JR Z,LE_DONE
+    INC DE
+    JR LE_NEXT
+LE_DONE:
+    LD (_HL),DE
+    JP LE_EXIT
+ED_GET_BYTE:
+    LD HL,(_V_LO)
+    OR A
+    SBC HL,DE
+    LD H,D
+    LD L,E
+    JR NC,EG_EQUAL
+EG_RIGHT:
+    LD BC,(_V_HI)
+    ADD HL,BC
+    LD BC,(_V_LO)
+    OR A
+    SBC HL,BC
+    JR EG_READ
+EG_EQUAL:
+    JR Z,EG_RIGHT
+EG_READ:
+    CALL BK_READ_HL
+    RET
+LE_EXIT:
+    #END
+    RETURN ^HL;
+}
+MOVE_LINE(DOWN)
+VAR WORD LS, GOAL, P, ENDPOS;
+{
+    LS = LINE_START(POS); GOAL = POS - LS;
+    IF (DOWN != 0) {
+        P = LINE_END(POS); IF (P == SIZE) { RETURN; } P = P + 1;
+    } ELSE {
+        IF (LS == 0) { RETURN; } P = LINE_START(LS - 1);
+    }
+    ENDPOS = LINE_END(P); IF (GOAL > ENDPOS - P) { P = ENDPOS; } ELSE { P = P + GOAL; }
+    GOTO_POS(P);
+}
+// 選択範囲を論理位置で読む。本文・ギャップ・カーソルは変更しない。
+COPY_REGION()
+{
+    #ASM
+    LD HL,(_V_REGION_VALID)
+    LD A,H
+    OR L
+    LD HL,14
+    JR Z,RC_MESSAGE
+    LD HL,(_V_REGION_START)
+    LD DE,(_V_POS)
+    OR A
+    SBC HL,DE
+    JR NC,RC_LENGTH
+    LD HL,(_V_POS)
+    LD DE,(_V_REGION_START)
+    OR A
+    SBC HL,DE
+RC_LENGTH:
+    LD A,H
+    CP 8
+    JR C,RC_FITS
+    JR NZ,RC_LIMIT
+    LD A,L
+    OR A
+    JR NZ,RC_LIMIT
+RC_FITS:
+    LD (_V_CUTLEN),HL
+    LD B,H
+    LD C,L
+    LD HL,0E800H
+RC_NEXT:
+    LD A,B
+    OR C
+    JR Z,RC_DONE
+    PUSH BC
+    PUSH HL
+    CALL ED_GET_BYTE
+    POP HL
+    POP BC
+    LD (HL),A
+    INC HL
+    INC DE
+    DEC BC
+    JR RC_NEXT
+RC_DONE:
+    LD HL,0
+    LD (_V_REGION_VALID),HL
+    LD HL,15
+    JR RC_MESSAGE
+RC_LIMIT:
+    LD HL,2
+RC_MESSAGE:
+    LD (_V_MSG),HL
+    #END
+}
+KILL_LINE()
+{
+    TARGET = LINE_END(POS);
+    IF ((TARGET == POS) AND (TARGET < SIZE)) { TARGET = CHAR_NEXT(TARGET); }
+    N = TARGET - POS;
+    IF (N > 2048) { MSG = 2; RETURN; }
+    CUTLEN = N;
+    IF (N != 0) {
+        SEEK_GAP();
+        FOR J = 0 TO N - 1 { CUT[J] = PHYS_GET(HI + J); }
+        HI = HI + N; SIZE = SIZE - N; DIRTY = 1; TEXT_CHANGED = 1;
+    }
+}
+
+YANK()
+{
+    IF (STORAGE_ENSURE(CUTLEN) != 0) { MSG = 1; RETURN; }
+    IF (CUTLEN != 0) {
+        SEEK_GAP();
+        FOR J = 0 TO CUTLEN - 1 { PHYS_PUT(LO + J,CUT[J]); }
+        LO = LO + CUTLEN; POS = LO; SIZE = SIZE + CUTLEN; DIRTY = 1; TEXT_CHANGED = 1;
+    }
+}
+
+MARK_EDIT(NEWLINE)
+VAR WORD P, COUNT;
+{
+    DAMAGE_ROW = CURROW; TEXT_CHANGED = 1;
+    IF (NEWLINE != 0) { RETURN; }
+    P = POS; COUNT = 0;
+    WHILE P != 0 {
+        P = P - 1; IF (GET(P) == 13) { EXIT; }
+        COUNT = COUNT + 1; IF (COUNT >= 77) { RETURN; }
+    }
+    P = POS;
+    WHILE P < SIZE {
+        IF (GET(P) == 13) { EXIT; }
+        COUNT = COUNT + 1; IF (COUNT >= 77) { RETURN; } P = P + 1;
+    }
+    TEXT_CHANGED = 2;
+}

@@ -1,0 +1,673 @@
+// slash用：行の組立て・TVRAM出力・文字モード・表示キャッシュを扱うedit専用部品。
+// TOP/ROW/COL/ATとLAST_*/STATUS_*/DAMAGE_*等を管理し、本文はGETを通じて参照する。
+// JP_EDITORの文字幅情報を使う。INIT_VRAMだけが初期化中のclipboardを一時比較に使う。
+// 本文の内容・保存トランザクションは変更せず、TVRAMの窓と割込み状態の復元を維持する。
+
+// 78桁で折り返し、末尾2行を操作案内とミニバッファに使う。
+DRAW()
+{
+    IF (TOP > POS) {
+        START = WRAP_START(POS);
+        AT = START; FAST_ROW();
+        IF ((TEXT_CHANGED == 0) AND (SCROLL_MODE == 0) AND (AT == TOP)) {
+            TOP = START; SCROLL_MODE = 2; SCROLL_SCREEN();
+            IF (^HL != 0) { LAST_TOP = TOP; } ELSE { SCROLL_MODE = 0; }
+        } ELSE { TOP = START; }
+    }
+    IF (QUICK_CURSOR() == 0) {
+    VISIBLE = 0; EOF_ROW = 0; AT = TOP;
+    FOR ROW = 1 TO 21 {
+        ROW_START[ROW - 1] = AT;
+        FAST_ROW();
+        IF ((TEXT_CHANGED == 1) OR ((TEXT_CHANGED == 2) AND (ROW == DAMAGE_ROW)) OR (LAST_TOP != TOP) OR ((SCROLL_MODE == 1) AND (ROW == 21)) OR ((SCROLL_MODE == 2) AND (ROW == 1))) { PUT_ROW(); }
+    }
+    ROW_START[21] = AT;
+    }
+    IF (VISIBLE == 0) {
+        IF ((TEXT_CHANGED == 0) AND (SCROLL_MODE == 0)) {
+            TOP = ROW_START[1]; SCROLL_MODE = 1; SCROLL_SCREEN();
+            IF (^HL != 0) { LAST_TOP = TOP; } ELSE { SCROLL_MODE = 0; TEXT_CHANGED = 1; }
+        } ELSE { TOP = WRAP_START(POS); TEXT_CHANGED = 1; SCROLL_MODE = 0; }
+        DRAW(); RETURN;
+    }
+    TEXT_CHANGED = 0; LAST_TOP = TOP; SCROLL_MODE = 0;
+    IF ((STATUS_VALID == 0) OR (LAST_SIZE != SIZE) OR (LAST_LO != POS)) {
+    FAST_HEADER();
+    STATUS_VALID = 1; LAST_SIZE = SIZE; LAST_LO = POS;
+    }
+    IF (HINT_VALID == 0) {
+    ED_LOCATE(0,22); PRINT("HELP/ESC ? Keys | C-x C-s Save | C-x C-c Exit");
+    HINT_VALID = 1;
+    }
+    IF ((MINI_VALID == 0) OR (LAST_MSG != MSG) OR (LAST_PREFIX != PREFIX) OR (LAST_META != META)) {
+    ED_LOCATE(0,23); PRINT("                                                                              ");
+    ED_LOCATE(0,23);
+    IF (PREFIX != 0) { PRINT("C-x "); }
+    ELSE IF (META != 0) { PRINT("ESC "); }
+    ELSE IF (MSG == 1) { PRINT("No free memory / 65535-byte limit"); }
+    ELSE IF (MSG == 2) { PRINT("Limit: 2KB"); }
+    ELSE IF (MSG == 3) { PRINT("Not found"); }
+    ELSE IF (MSG == 5) { PRINT("Save failed; IOCS ",HEX4$(ERR)); }
+    ELSE IF (MSG == 6) { PRINT("Non-ASCII: read only"); }
+    ELSE IF (MSG == 7) { PRINT("Invalid command/name"); }
+    ELSE IF (MSG == 8) { PRINT("Saved (CR newlines)"); }
+    ELSE IF (MSG == 10) { PRINT("Save recovery: "); PRINT_SAVE_BACKUP(); }
+    ELSE IF (MSG == 11) { PRINT("Saved; backup: "); PRINT_SAVE_BACKUP(); }
+    ELSE IF (MSG == 12) { PRINT("New file"); }
+    ELSE IF (MSG == 13) { PRINT("Mark set"); }
+    ELSE IF (MSG == 14) { PRINT("No mark: C-SPC"); }
+    ELSE IF (MSG == 15) { PRINT("Copied; C-y pastes"); }
+    MINI_VALID = 1; LAST_MSG = MSG; LAST_PREFIX = PREFIX; LAST_META = META;
+    }
+    COLOR_BANDS(); ED_LOCATE(CURCOL,CURROW);
+}
+ED_LOCATE(X,Y)
+{
+    ^HL = Y * 256 + X;
+    #ASM
+    LD HL,(_HL)
+    RST 18H
+    DB 6FH
+    #END
+}
+// 一時的に4000h窓へTVRAMを割当て、文字・属性・拡張文字を行単位で転送する。
+PUT_ASCII_ROW()
+{
+    ED_LOCATE(0,ROW);
+    #ASM
+    PUSH IX
+    PUSH IY
+    CALL TV_MAP
+    LD HL,(_V_ROW)
+    LD DE,80
+    CALL MULHLDE
+    LD DE,(TV_BASE)
+    ADD HL,DE
+    LD A,H
+    AND 7
+    OR 40H
+    LD H,A
+    EX DE,HL
+    LD IX,_V_ROWBUF
+    LD B,78
+    CALL MZ_ASCII_ROW
+    CALL TV_UNMAP
+    POP IY
+    POP IX
+    #END
+}
+
+CLEAR()
+{
+    JP_CACHE_RESET();
+    #ASM
+    PUSH IX
+    PUSH IY
+    XOR A
+    RST 18H
+    DB 70H
+    POP IY
+    POP IX
+    #END
+}
+INIT_SCREEN()
+{
+    #ASM
+    CALL MZ_SCREEN_SAVE
+    PUSH IX
+    PUSH IY
+    LD A,8
+    OR A
+    RST 18H
+    DB 64H
+    POP IY
+    POP IX
+    CALL MZ_SCREEN_KANJI
+    #END
+    CLEAR();
+}
+
+// TINITで解除した起動前のKMODEを復帰。変換行を最下段へ確保する。
+RESTORE_KMODE()
+{
+    #ASM
+    CALL MZ_SCREEN_RESTORE
+    #END
+}
+
+EMIT(CH)
+{
+    ^HL = CH;
+    #ASM
+    LD HL,(_HL)
+    LD A,L
+    RST 18H
+    DB 03H
+    #END
+}
+
+// 本文の1表示行を組み立てる。カーソル移動だけなら出力はせず位置だけ更新する。
+FAST_ROW()
+{
+    JP_START = AT;
+    #ASM
+    LD DE,(_V_AT)
+    LD HL,_V_ROWBUF
+    LD B,78
+    CALL MZ_TEXT_ROW
+    #END
+    AT = JP_END;
+    IF ((VISIBLE == 0) AND (POS >= JP_START) AND
+        ((POS < JP_CONTENT) OR ((POS == JP_CONTENT) AND (JP_BREAK != 2)))) {
+        CURROW = ROW; CURCOL = POS - JP_START; VISIBLE = 1;
+    }
+    IF ((JP_BREAK == 0) AND (EOF_ROW == 0)) { EOF_ROW = ROW; EOF_COL = JP_USED; }
+}
+
+INIT_VRAM()
+{
+    #ASM
+    CALL TV_MAP
+    LD HL,4000H
+    LD DE,0E800H
+    LD BC,2048
+    LDIR
+    CALL TV_UNMAP
+    #END
+    ED_LOCATE(0,0); EMIT(65);
+    #ASM
+    CALL TV_MAP
+    LD HL,4000H
+    LD DE,0E800H
+    LD BC,2048
+TV_FIND:
+    LD A,(DE)
+    CP (HL)
+    JR NZ,TV_FOUND
+    INC HL
+    INC DE
+    DEC BC
+    LD A,B
+    OR C
+    JR NZ,TV_FIND
+TV_FOUND:
+    LD A,H
+    AND 7
+    LD H,A
+    LD (TV_BASE),HL
+    CALL TV_UNMAP
+    #END
+    FOR I = 32 TO 126 {
+        ED_LOCATE(0,0); EMIT(I);
+        ^HL = I;
+        #ASM
+        CALL TV_MAP
+        LD HL,(TV_BASE)
+        LD A,H
+        OR 40H
+        LD H,A
+        LD A,(_HL)
+        SUB 32
+        LD E,A
+        LD D,0
+        PUSH HL
+        LD HL,TV_CHAR
+        ADD HL,DE
+        EX DE,HL
+        POP HL
+        LD A,(HL)
+        LD (DE),A
+        PUSH DE
+        LD DE,0800H
+        ADD HL,DE
+        POP DE
+        LD A,(HL)
+        AND 38H
+        OR 7
+        PUSH HL
+        LD HL,95
+        ADD HL,DE
+        EX DE,HL
+        POP HL
+        LD (DE),A
+        PUSH DE
+        LD DE,0800H
+        ADD HL,DE
+        POP DE
+        LD A,(HL)
+        EX DE,HL
+        LD DE,95
+        ADD HL,DE
+        LD (HL),A
+        CALL TV_UNMAP
+        #END
+    }
+    CLEAR();
+}
+FAST_HEADER()
+{
+    CACHED_POSITION();
+    #ASM
+    PUSH IX
+    LD HL,_V_ROWBUF
+    LD DE,_V_ROWBUF+1
+    LD BC,77
+    LD (HL),32
+    LDIR
+    LD HL,TV_TITLE
+    LD DE,_V_ROWBUF
+    LD BC,19
+    LDIR
+    LD A,(_V_DIRTY)
+    OR A
+    LD A,'-'
+    JR Z,TV_HEADER_MARK
+    LD A,'*'
+TV_HEADER_MARK:
+    LD C,A
+    LD A,(_V_READONLY)
+    OR A
+    LD A,C
+    JR Z,TV_HEADER_WRITABLE
+    LD A,'R'
+TV_HEADER_WRITABLE:
+    LD (DE),A
+    INC DE
+    INC DE
+    LD HL,(_V_SIZE)
+    LD A,H
+    CALL TV_HEADER_HEX
+    LD A,L
+    CALL TV_HEADER_HEX
+    LD A,'h'
+    LD (DE),A
+    INC DE
+    INC DE
+    LD HL,_V_NAME
+    LD A,24
+    CALL MZ_Z_PREFIX
+    LD B,A
+    OR A
+    JR Z,TV_HEADER_END
+TV_HEADER_NAME:
+    LD A,(HL)
+    OR A
+    JR Z,TV_HEADER_END
+    CP 32
+    JR C,TV_HEADER_BAD
+    JR TV_HEADER_GOOD
+TV_HEADER_BAD:
+    LD A,'.'
+TV_HEADER_GOOD:
+    LD (DE),A
+    INC HL
+    INC DE
+    DJNZ TV_HEADER_NAME
+TV_HEADER_END:
+    LD HL,(_V_BENCH_COL)
+    PUSH HL
+    LD HL,(_V_BENCH_LINE)
+    LD DE,_V_ROWBUF+53
+    LD A,'L'
+    LD (DE),A
+    INC DE
+    CALL HP_DECIMAL
+    INC DE
+    LD A,'C'
+    LD (DE),A
+    INC DE
+    POP HL
+    CALL HP_DECIMAL
+    POP IX
+    LD HL,0
+    LD (_V_ROW),HL
+    #END
+    PUT_ROW();
+    #ASM
+    JP TV_DATA_END
+HP_DECIMAL:
+    LD A,H
+    OR L
+    JR NZ,HP_NORMAL
+    LD HL,HP_65536
+    LD BC,5
+    LDIR
+    RET
+HP_65536: DB '65536'
+HP_NORMAL:
+    LD IX,HP_DIVISORS
+    LD B,5
+HP_DIGIT:
+    LD C,(IX+0)
+    PUSH BC
+    LD B,(IX+1)
+    LD A,'0'-1
+HP_SUB:
+    INC A
+    OR A
+    SBC HL,BC
+    JR NC,HP_SUB
+    ADD HL,BC
+    LD (DE),A
+    INC DE
+    INC IX
+    INC IX
+    POP BC
+    DJNZ HP_DIGIT
+    RET
+HP_DIVISORS: DW 10000,1000,100,10,1
+TV_HEADER_HEX:
+    PUSH AF
+    RRCA
+    RRCA
+    RRCA
+    RRCA
+    CALL TV_HEADER_NIB
+    POP AF
+TV_HEADER_NIB:
+    AND 15
+    ADD A,'0'
+    CP ':'
+    JR C,TV_HEADER_OUT
+    ADD A,7
+TV_HEADER_OUT:
+    LD (DE),A
+    INC DE
+    RET
+TV_MAP:
+    PUSH HL
+    CALL MZ_TV_MAP
+    POP HL
+    RET
+TV_UNMAP:
+    PUSH HL
+    CALL MZ_TV_UNMAP
+    POP HL
+    RET
+TV_OLD_PAGE: DB 0
+TV_OLD_INDEX: DB 0
+TV_OLD_IFF: DW 0
+MZ_TV_SLOT EQU 2
+MZ_TV_PAGE EQU TV_OLD_PAGE
+MZ_TV_INDEX EQU TV_OLD_INDEX
+MZ_TV_IFF EQU TV_OLD_IFF
+    INCLUDE "TEXT_VRAM_MAP.inc"
+TV_BASE: DW 0
+TV_TITLE: DB 'slash editor 0.14   '
+TV_CHAR EQU _V_GLYPHS
+TV_DATA_END:
+    #END
+}
+
+// GETLは画面上の既存文字も拾うので、案内行を消してから入力する。
+PROMPT_LINE()
+{
+    ED_LOCATE(0,23);
+    PRINT("                                                                              ");
+    ED_LOCATE(0,23);
+}
+
+// 通常の1行スクロールは本文21行を3プレーンのブロック転送で移す。
+// VRAM環状端を跨ぐ配置は、全体描画へ安全にフォールバックする。
+SCROLL_SCREEN()
+{
+    #ASM
+    LD HL,(TV_BASE)
+    LD DE,209
+    OR A
+    SBC HL,DE
+    LD HL,0
+    LD (_HL),HL
+    RET NC
+    LD HL,(TV_BASE)
+    LD DE,80
+    ADD HL,DE
+    LD DE,4000H
+    ADD HL,DE
+    LD A,(_V_SCROLL_MODE)
+    CP 1
+    JR Z,TS_FORWARD
+    LD DE,1599
+    ADD HL,DE
+    PUSH HL
+    LD DE,80
+    ADD HL,DE
+    EX DE,HL
+    POP HL
+    JR TS_READY
+TS_FORWARD:
+    PUSH HL
+    LD DE,80
+    ADD HL,DE
+    POP DE
+TS_READY:
+    LD A,3
+TS_PLANE:
+    PUSH AF
+    PUSH HL
+    PUSH DE
+    CALL TV_MAP
+    LD BC,1600
+    LD A,(_V_SCROLL_MODE)
+    CP 1
+    JR NZ,TS_BACKWARD
+    LDIR
+    JR TS_COPIED
+TS_BACKWARD:
+    LDDR
+TS_COPIED:
+    CALL TV_UNMAP
+    POP DE
+    POP HL
+    LD BC,0800H
+    ADD HL,BC
+    EX DE,HL
+    ADD HL,BC
+    EX DE,HL
+    POP AF
+    DEC A
+    JR NZ,TS_PLANE
+    LD HL,1
+    LD (_HL),HL
+    #END
+}
+
+// 0/23行目は緑、24行目はシアン。文字種属性の上位ビットは保存する。
+COLOR_BANDS()
+{
+    #ASM
+    CALL TV_MAP
+    LD HL,(TV_BASE)
+    LD DE,4800H
+    ADD HL,DE
+    LD C,4
+    LD B,53
+    CALL CB_CELL
+    LD C,6
+    LD B,13
+    CALL CB_CELL
+    LD C,4
+    LD B,14
+    CALL CB_CELL
+    LD HL,(TV_BASE)
+    LD DE,1760
+    ADD HL,DE
+    LD A,H
+    AND 7
+    OR 48H
+    LD H,A
+    LD C,4
+    CALL CB_ROW
+    LD C,5
+    CALL CB_ROW
+    CALL TV_UNMAP
+    JP CB_END
+CB_ROW:
+    LD B,80
+CB_CELL:
+    LD A,(HL)
+    AND 0F8H
+    OR C
+    LD (HL),A
+    INC HL
+    LD A,H
+    AND 7
+    OR 48H
+    LD H,A
+    DJNZ CB_CELL
+    RET
+CB_END:
+    #END
+}
+
+// 計測専用: 文書もTOPも変わらない移動は、行開始表から候補1行だけ読む。
+QUICK_CURSOR()
+{
+    #ASM
+    LD HL,0
+    LD (_HL),HL
+    LD A,(_V_TEXT_CHANGED)
+    OR A
+    RET NZ
+    LD A,(_V_SCROLL_MODE)
+    OR A
+    RET NZ
+    LD HL,(_V_TOP)
+    LD DE,(_V_LAST_TOP)
+    OR A
+    SBC HL,DE
+    LD HL,0
+    RET NZ
+    LD HL,(_V_POS)
+    LD DE,(_V_TOP)
+    OR A
+    SBC HL,DE
+    LD HL,0
+    RET C
+    LD HL,_V_ROW_START
+    LD BC,1501H
+QC_NEXT:
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    INC HL
+    PUSH HL
+    LD HL,(_V_POS)
+    OR A
+    SBC HL,DE
+    POP HL
+    JR C,QC_FOUND
+    LD (_V_AT),DE
+    LD A,C
+    LD (_V_ROW),A
+    JR Z,QC_FOUND
+    INC C
+    DJNZ QC_NEXT
+QC_FOUND:
+    LD HL,(_V_POS)
+    LD DE,(_V_SIZE)
+    OR A
+    SBC HL,DE
+    JR NZ,QC_NORMAL
+    LD A,(_V_EOF_ROW)
+    OR A
+    JR Z,QC_NORMAL
+    LD (_V_CURROW),A
+    LD A,(_V_EOF_COL)
+    LD (_V_CURCOL),A
+    JR QC_SUCCESS
+QC_NORMAL:
+    LD HL,(_V_POS)
+    LD DE,(_V_ROW_START+42)
+    OR A
+    SBC HL,DE
+    LD HL,0
+    JR C,QC_COLUMN
+    RET NZ
+QC_COLUMN:
+    LD HL,(_V_POS)
+    LD DE,(_V_AT)
+    OR A
+    SBC HL,DE
+    LD A,H
+    OR A
+    JR NZ,QC_MISS
+    LD A,L
+    CP 78
+    JR NC,QC_MISS
+    LD (_V_CURCOL),HL
+    LD HL,(_V_ROW)
+    LD (_V_CURROW),HL
+QC_SUCCESS:
+    LD HL,1
+    LD (_V_VISIBLE),HL
+    LD (_HL),HL
+    RET
+QC_MISS:
+    LD HL,0
+    LD (_HL),HL
+    #END
+}
+
+CACHED_POSITION()
+VAR WORD P;
+{
+    IF (STATUS_VALID != 0) {
+        IF (POS == LAST_LO) { RETURN; }
+        IF ((SIZE == LAST_SIZE) OR
+            ((SIZE > LAST_SIZE) AND (POS > LAST_LO) AND (SIZE - LAST_SIZE == POS - LAST_LO))) {
+            IF (POS > LAST_LO) {
+                P = LAST_LO;
+                WHILE P < POS {
+                    IF (GET(P) == 13) { BENCH_LINE = BENCH_LINE + 1; BENCH_COL = 1; }
+                    ELSE { BENCH_COL = BENCH_COL + 1; } P = P + 1;
+                }
+                RETURN;
+            } ELSE {
+                IF ((POS + 1 == LAST_LO) AND (GET(POS) != 13)) { BENCH_COL = BENCH_COL - 1; RETURN; }
+                P = POS;
+                WHILE P < LAST_LO { IF (GET(P) == 13) { BENCH_LINE = BENCH_LINE - 1; } P = P + 1; }
+            }
+            BENCH_COL = POS - LINE_START(POS) + 1; RETURN;
+        }
+        IF ((SIZE + 1 == LAST_SIZE) AND (POS + 1 == LAST_LO)) {
+            IF (PHYS_GET(LO) == 13) { BENCH_LINE = BENCH_LINE - 1; }
+            ELSE { BENCH_COL = BENCH_COL - 1; RETURN; }
+            BENCH_COL = POS - LINE_START(POS) + 1; RETURN;
+        }
+    }
+    BENCH_LINE = 1; BENCH_COL = 1; P = 0;
+    WHILE P < POS {
+        IF (GET(P) == 13) { BENCH_LINE = BENCH_LINE + 1; BENCH_COL = 1; }
+        ELSE { BENCH_COL = BENCH_COL + 1; }
+        P = P + 1;
+    }
+}
+
+WRAP_START(P)
+VAR WORD R, E;
+{
+    R = LINE_START(P);
+    WHILE R < P {
+        #ASM
+        LD DE,(_V_WRAP_START_R)
+        LD HL,_V_ROWBUF
+        LD B,78
+        CALL MZ_TEXT_ROW
+        #END
+        E = JP_END;
+        IF ((E > P) OR (E <= R) OR ((E == P) AND (JP_BREAK != 2))) { RETURN R; }
+        R = E;
+    }
+    RETURN R;
+}
+
+
+
+SHARED_ASCII()
+{
+ #ASM
+MZ_ASCII_GLYPHS EQU TV_CHAR
+ INCLUDE "TEXT_ASCII_ROW.inc"
+ #END
+}

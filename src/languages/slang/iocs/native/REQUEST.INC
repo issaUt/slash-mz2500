@@ -1,0 +1,33 @@
+; HL points to an application request. IX retains the request across N_TRY.
+ PUSH IY
+ PUSH IX
+ PUSH DE
+ PUSH BC
+ PUSH HL
+ POP IX
+ LD (APP_SP),SP
+ LD HL,(APP_SP)
+ LD A,H
+ AND 0E0H
+ JR Z,APP_CALL
+ LD L,(IX+6)
+ LD H,(IX+7)
+ LD BC,29
+ ADD HL,BC
+ LD C,(HL)
+ INC HL
+ LD B,(HL)
+ LD H,B
+ LD L,C
+ LD SP,HL
+APP_CALL:
+ CALL APP_SERVICE
+ LD H,0
+ LD L,A
+ LD SP,(APP_SP)
+ POP BC
+ POP DE
+ POP IX
+ POP IY
+ RET
+APP_SP: DW 0

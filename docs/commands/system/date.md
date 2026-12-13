@@ -1,0 +1,31 @@
+# date　日付を照会・設定する
+
+~~~text
+date [YY-MM-DD]
+~~~
+
+値なしで読み取ります。設定例は date 26-12-13 です。年は2000～2099年として扱います。
+
+## 操作例
+
+~~~text
+date
+~~~
+
+## 注意点
+
+書込み前に日付を合わせるとディスクの更新履歴を追いやすくなります。設定は他の処理にも影響します。
+
+## 利用条件
+
+`bin/date`　追加・6000　slashCMD 6　6000h　4,586 バイト
+
+標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
+
+実装の入口　`src/slash/commands/clock/DATE.SL`
+
+[関連する解説](../../hardware/MEMORY.md)　[args](args.md) ・ [mem](mem.md) ・ [drivers](drivers.md) ・ [error](error.md) ・ [time](time.md) ・ [format](format.md) ・ [sys](sys.md) ・ [sl](sl.md)
+
+---
+
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)

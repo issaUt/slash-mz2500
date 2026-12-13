@@ -1,0 +1,33 @@
+# mkdir　作業用ディレクトリを作る
+
+~~~text
+mkdir path
+~~~
+
+現在地に子ディレクトリを作成します。親を先に用意し、一段ずつ作成すると既存ファイルとの衝突を確認できます。
+
+## 操作例
+
+~~~text
+mkdir WORK
+cd WORK
+pwd
+~~~
+
+## 注意点
+
+作成後の移動は cd で行います。媒体の空きと書込み保護を確認してください。
+
+## 利用条件
+
+`bin/mkdir`　追加・6000　slashCMD 6　6000h　5,736 バイト
+
+標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
+
+実装の入口　`src/slash/commands/file-tools/common/MKDIR.SL`
+
+[関連する解説](../../shell/FILESYSTEM.md)　[ls](ls.md) ・ [cat](cat.md) ・ [less](less.md) ・ [cp](cp.md) ・ [mv](mv.md) ・ [rm](rm.md) ・ [rmdir](rmdir.md) ・ [tree](tree.md) ・ [attr](attr.md) ・ [df](df.md) ・ [dump](dump.md) ・ [filetx](filetx.md)
+
+---
+
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)

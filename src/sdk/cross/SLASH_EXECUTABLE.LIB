@@ -1,0 +1,15 @@
+// Pure ABI footer decoder, shared with the low-page HOST execution loader.
+SLEX_ORIGIN(BYTE T[],SIZE)
+{
+ ^HL=T;^BC=SIZE;
+ #ASM
+ LD HL,(_HL)
+ LD BC,(_BC)
+ CALL SLEX_NATIVE_ORIGIN
+ LD (_HL),HL
+ JP SLEX_CODE_END
+ INCLUDE "EXECUTABLE_FOOTER.INC"
+SLEX_CODE_END:
+ #END
+ RETURN ^HL;
+}

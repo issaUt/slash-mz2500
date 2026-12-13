@@ -1,0 +1,184 @@
+// slash用：低位領域に必要なヘッダーアクセスを配置する。
+#include "PLAYER_MSQ_HEADER.LIB"
+
+// slash用：曲データの検証・音源API・バンク窓を扱う低位コード。転送中は8000H以上を呼ばない。
+
+// slash用：表示や診断へ移る前にバンクを戻し、コードが曲データに隠れないようにする。
+// ファイル名・操作・音源APIの契約は従来どおり維持する。
+REPORT_ERROR() { SONG_BUFFER_RELEASE(); STDERR_ON(); SLERR_API_DIAG(5,"sndmon",ERROR); STDERR_OFF(); }
+
+// slash用：MSQの検証条件を維持し、数値取得はバンク内で完結する専用窓口へ任せる。
+VALID_MSQ()
+{
+ IF ((DATA_LENGTH < 18) OR (BUFFER[0] != $4D) OR (BUFFER[1] != $53) OR (BUFFER[2] != $51) OR (BUFFER[3] != 0)) { RETURN 0; }
+ IF ((PLAYER_MSQ_LENGTH() != DATA_LENGTH) OR (BUFFER[14] != 50) OR (BUFFER[15] != 0)) { RETURN 0; }
+ PACKED=1; FORMAT_FEATURES=BUFFER[5]; FORMAT_CHANNELS=PLAYER_MSQ_CHANNEL_COUNT(); FORMAT=3+(BUFFER[4] AND 1); RETURN 1;
+}
+SOUND_CALL()
+{
+    #ASM
+    LD HL,0
+    ADD HL,SP
+    LD A,H
+    CP 20H
+    JR C,SF_STACK_OK
+    CP 40H
+    JR C,SF_STACK_BAD
+    CP 80H
+    JR C,SF_CODE_STACK
+    CP 0E0H
+    JR C,SF_STACK_BAD
+    ; The SLANG command has a high stack. A4 must use window4, not
+    ; window7. Its buffers are C000h or the embedded demo below8000h.
+    LD A,(_V_SOUND_OP)
+    CP 4
+    JR NZ,SF_STACK_OK
+    LD BC,(_V_DATA_LENGTH)
+    LD A,B
+    CP 20H
+    JR C,SF_SMALL_SOURCE
+    JR NZ,SF_LARGE_SOURCE
+    LD A,C
+    OR A
+    JR Z,SF_SMALL_SOURCE
+SF_LARGE_SOURCE:
+    LD HL,(_V_DATA_ADDRESS)
+    LD DE,8000H
+    OR A
+    SBC HL,DE
+    JR NZ,SF_STACK_BAD
+    JR SF_STACK_OK
+SF_SMALL_SOURCE:
+    LD HL,(_V_DATA_ADDRESS)
+    LD A,H
+    CP 0A0H
+    JR NC,SF_STACK_OK
+    LD BC,(_V_DATA_LENGTH)
+    ADD HL,BC
+    JR C,SF_STACK_BAD
+    LD DE,8000H
+    OR A
+    SBC HL,DE
+    JR C,SF_STACK_OK
+    JR Z,SF_STACK_OK
+    JR SF_STACK_BAD
+    JR SF_STACK_OK
+SF_CODE_STACK:
+    ; Large uploads temporarily map4000h..7FFFh: never hide the stack.
+    LD A,(_V_SOUND_OP)
+    CP 4
+    JR NZ,SF_STACK_OK
+    LD HL,(_V_DATA_LENGTH)
+    LD DE,2001H
+    OR A
+    SBC HL,DE
+    JR NC,SF_STACK_BAD
+SF_STACK_OK:
+    LD DE,(_V_DATA_ADDRESS)
+    LD BC,(_V_DATA_LENGTH)
+    LD A,(_V_SOUND_OP)
+    CALL SOUND_API
+    LD (_HL),HL
+    LD HL,0
+    JR NC,SF_SAVE_RESULT
+    ; API error is already saved in _HL. Do not replace it with zero.
+    INC HL
+    JR SF_SAVE_RESULT
+SF_STACK_BAD:
+    LD HL,$9001
+    LD (_HL),HL
+    LD HL,1
+SF_SAVE_RESULT:
+    LD (_V_SOUND_FAILED),HL
+    #END
+    RETURN ^HL;
+}
+
+STAGE_NAME(BYTE NAME[])
+{
+    ^HL = NAME;
+    #ASM
+    LD HL,(_HL)
+    LD DE,0A01H
+    LD B,64
+DP_STAGE:
+    LD A,(HL)
+    LD (DE),A
+    INC HL
+    INC DE
+    OR A
+    JR Z,DP_STAGED
+    DJNZ DP_STAGE
+DP_STAGED:
+    #END
+}
+
+CHECK_BUFFER() { IF (ALLOW_VRAM != 0) { SONG_VRAM_ACQUIRE(); } ELSE { ^HL = 6; SLASH_BUFFER_WINDOW(); } }
+CHECK_BUFFER4() { IF (ALLOW_VRAM != 0) { ^HL=1; } ELSE { SONG_BUFFER_ACQUIRE(); } }
+CHECK_BUFFER5() { IF (ALLOW_VRAM != 0) { ^HL=1; } ELSE { ^HL = 5; SLASH_BUFFER_WINDOW(); } }
+CHECK_BUFFER6() { IF (ALLOW_VRAM != 0) { ^HL=1; } ELSE { ^HL = 6; SLASH_BUFFER_WINDOW(); } }
+
+
+PREPARE_INFO()
+{
+    #ASM
+    LD HL,DP_INFO_OP
+    LD (_HL),HL
+    JP DP_INFO_END
+DP_INFO_OP:
+    CALL DP_DIR
+    LD HL,(_V_COUNT)
+    LD A,H
+    OR A
+    JR NZ,DP_INFO_CLEAN
+    LD A,L
+    CP 1
+    JR NZ,DP_INFO_CLEAN
+    LD HL,(_V_DIR_ENTRY)
+    LD DE,_V_META
+    LD BC,32
+    LDIR
+DP_INFO_CLEAN:
+    RST 18H
+    DB 43H
+    RET
+DP_DIR:
+    CALL DP_NAME_LEN
+    RST 18H
+    DB 2CH
+    XOR A
+    RST 18H
+    DB 39H
+    LD HL,1000H
+    LD DE,32
+    LD B,64
+    LD C,0
+DP_DIR_COUNT:
+    LD A,(HL)
+    OR A
+    JR Z,DP_DIR_NEXT
+    LD (_V_DIR_ENTRY),HL
+    INC C
+DP_DIR_NEXT:
+    ADD HL,DE
+    DJNZ DP_DIR_COUNT
+    LD L,C
+    LD H,0
+    LD (_V_COUNT),HL
+    RET
+DP_NAME_LEN:
+    LD HL,0A01H
+    LD DE,0A01H
+    LD B,0
+DP_LEN_LOOP:
+    LD A,(HL)
+    OR A
+    RET Z
+    INC HL
+    INC B
+    JR DP_LEN_LOOP
+DP_INFO_END:
+    #END
+}
+
+

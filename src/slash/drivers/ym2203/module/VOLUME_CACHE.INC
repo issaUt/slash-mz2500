@@ -1,0 +1,4 @@
+V_RAW: DS 15,$FF
+V_ALG: DS 3,$FF
+V_PSG: DS 3,$FF
+V_CACHE_END:

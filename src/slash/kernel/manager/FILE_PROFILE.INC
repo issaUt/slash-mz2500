@@ -1,0 +1,224 @@
+; Private FILE endpoint ownership profile. 0 idle,1 call,2 old poison,
+; 3 FILE continuation,4 FILE quarantine. Tags: slot,generation16,epoch32.
+ORG UM_END
+FM_ENTER:
+ LD A,(GATE_KIND)
+ CP 3
+ RET Z
+ LD A,(GATE_DEVICE)
+ LD E,A
+ LD D,0
+ LD HL,M_PORT_LEASE
+ ADD HL,DE
+ LD (M_LEASE_PTR),HL
+ LD A,(HL)
+ LD (FM_PREVIOUS),A
+ CP 3
+ JR NC,FM_EXISTING
+ LD A,(M_SERVICE)
+ OR A
+ RET NZ
+ LD A,(HL)
+ OR A
+ JR NZ,FM_BUSY
+ INC (HL)
+ LD A,(GATE_KIND)
+ CP 4
+ JR Z,FM_NEW_FILE
+ OR A
+ RET
+FM_NEW_FILE:
+ CALL FM_TAG
+ LD A,(M_SLOT)
+ LD (HL),A
+ INC HL
+ LD DE,(M_TOKEN)
+ LD (HL),E
+ INC HL
+ LD (HL),D
+ INC HL
+ PUSH HL
+ CALL FM_REQUEST
+ POP DE
+ RET C
+ LD BC,4
+ LDIR
+ OR A
+ RET
+FM_EXISTING:
+ LD A,(GATE_KIND)
+ CP 4
+ JR NZ,FM_BUSY
+ CALL FM_TAG_MATCH
+ RET C
+ LD A,(M_SERVICE)
+ CP 1
+ JR Z,FM_DIAG_READ
+ OR A
+ JR NZ,FM_BUSY
+ LD A,(FM_PREVIOUS)
+ CP 4
+ JR Z,FM_BUSY
+ CALL FM_REQUEST
+ RET C
+ LD DE,(FM_EPOCH_PTR)
+ LD B,4
+FM_EPOCH_LOOP:
+ LD A,(DE)
+ CP (HL)
+ JR NZ,FM_BUSY
+ INC HL
+ INC DE
+ DJNZ FM_EPOCH_LOOP
+ LD HL,(M_CALL_HL)
+ LD A,(HL)
+ CP 2
+ RET Z
+ JR FM_BUSY
+FM_DIAG_READ:
+ OR A
+ RET
+FM_BUSY:
+ SCF
+ RET
+; Validate five bytes before observing caller-owned epoch.
+FM_REQUEST:
+ LD A,(M_CALL_BC+1)
+ CP 5
+ JR C,FM_REQUEST_BAD
+ LD HL,(M_CALL_HL)
+ LD BC,5
+ CALL GATE_RANGE
+ JR C,FM_REQUEST_BAD
+ LD HL,(M_CALL_HL)
+ INC HL
+ OR A
+ RET
+FM_REQUEST_BAD:
+ LD HL,(M_LEASE_PTR)
+ ; Only clear a lease newly acquired in this call.
+ LD A,(HL)
+ CP 1
+ JR NZ,FM_BUSY
+ LD (HL),0
+ JR FM_BUSY
+FM_TAG:
+ LD A,(GATE_DEVICE)
+ LD L,A
+ LD H,0
+ LD E,L
+ LD D,H
+ ADD HL,HL
+ ADD HL,HL
+ ADD HL,HL
+ OR A
+ SBC HL,DE
+ LD DE,FM_TAGS
+ ADD HL,DE
+ RET
+FM_TAG_MATCH:
+ CALL FM_TAG
+ LD A,(M_SLOT)
+ CP (HL)
+ JR NZ,FM_BUSY
+ INC HL
+ LD DE,(M_TOKEN)
+ LD A,E
+ CP (HL)
+ JR NZ,FM_BUSY
+ INC HL
+ LD A,D
+ CP (HL)
+ JR NZ,FM_BUSY
+ INC HL
+ LD (FM_EPOCH_PTR),HL
+ OR A
+ RET
+FM_REMOVE:
+ LD A,(IX+5)
+ CP 4
+ JR Z,FM_REMOVE_FILE
+ OR A
+ RET
+FM_REMOVE_FILE:
+ LD A,(IX+4)
+ LD (GATE_DEVICE),A
+ LD E,A
+ LD D,0
+ LD HL,M_PORT_LEASE
+ ADD HL,DE
+ LD A,(HL)
+ CP 3
+ JR NC,FM_REMOVE_HELD
+ OR A
+ RET
+FM_REMOVE_HELD:
+ CALL FM_TAG_MATCH
+ ; A different slot may be removed; an owner cannot.
+ CCF
+ RET
+FM_PREVIOUS: DB 0
+FM_EPOCH_PTR: DW 0
+FM_TAGS: DS 14,0
+FM_END:
+
+; Separate free area between packet and SOUND gates.
+ORG $4950
+FM_LEAVE:
+ LD A,(GATE_KIND)
+ CP 3
+ RET Z
+ LD A,(M_SERVICE)
+ OR A
+ RET NZ
+ LD A,(GATE_KIND)
+ CP 4
+ JR NZ,FM_OLD_RESULT
+ LD A,H
+ CP $96
+ JR NZ,FM_FILE_OTHER
+ LD A,L
+ CP 1
+ LD A,3
+ JR Z,FM_SAVE
+ LD A,L
+ CP 4
+ LD A,4
+ JR Z,FM_SAVE
+FM_FILE_OTHER:
+ LD A,(FM_PREVIOUS)
+ CP 3
+ JR NZ,FM_FREE
+ ; Only explicit completion or an ACKed outer error may release a hold.
+ LD A,H
+ OR L
+ JR Z,FM_FREE
+ LD A,H
+ CP $91
+ JR Z,FM_FREE
+ CP $90
+ JR NZ,FM_POISON
+ LD A,L
+ CP 1
+ LD A,3
+ JR Z,FM_SAVE
+FM_POISON:
+ LD A,4
+ JR FM_SAVE
+FM_OLD_RESULT:
+ LD A,H
+ CP $90
+ JR NZ,FM_FREE
+ LD A,L
+ CP 4
+ LD A,2
+ JR Z,FM_SAVE
+FM_FREE:
+ XOR A
+FM_SAVE:
+ PUSH HL
+ LD HL,(M_LEASE_PTR)
+ LD (HL),A
+ POP HL
+ RET
+FM_LEAVE_END:

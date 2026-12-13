@@ -1,0 +1,654 @@
+; Persistent ring: 16 slots of 128 bytes, outside SLANG's low WORK.
+HR_HEAD EQU HR_BASE+00H
+HR_COUNT EQU HR_BASE+01H
+HR_AGE EQU HR_BASE+02H
+HR_LEN EQU HR_BASE+03H
+HR_POS EQU HR_BASE+04H
+HR_DRAW EQU HR_BASE+05H
+HR_X EQU HR_BASE+06H
+HR_Y EQU HR_BASE+07H
+HR_WIDTH EQU HR_BASE+08H
+HR_PTR EQU HR_BASE+0AH
+HR_KEY EQU HR_BASE+0CH
+HR_OVERFLOW EQU HR_BASE+0EH
+HR_LISTAGE EQU HR_BASE+0FH
+HR_PENDING EQU HR_BASE+010H
+HR_MODE EQU HR_BASE+011H
+HR_SECOND EQU HR_BASE+012H
+HR_STEP EQU HR_BASE+013H
+HR_TARGET EQU HR_BASE+014H
+HR_DRAFT EQU HR_BASE+020H
+HR_LINE:
+    LD (HR_PTR),HL
+    LD (HL),0
+    XOR A
+    LD (HR_AGE),A
+    LD (HR_LEN),A
+    LD (HR_POS),A
+    LD (HR_DRAW),A
+    LD (HR_OVERFLOW),A
+    LD (HR_PENDING),A
+    LD A,(060CH)
+    LD (HR_MODE),A
+    XOR A
+    LD (CT_ARMED),A
+    LD HL,(05E2H)
+    LD (HR_X),HL
+    LD A,(05E8H)
+    INC A
+    LD (HR_WIDTH),A
+HR_WAIT:
+    LD A,0DH
+    RST 18H
+    DB 0DH
+    LD A,B
+    CP 9
+    JR Z,HR_KEEP_COMPLETION
+    XOR A
+    LD (CT_ARMED),A
+HR_KEEP_COMPLETION:
+    LD A,B
+    BIT 7,C
+    JP Z,HR_ASCII
+    XOR A
+    LD (HR_PENDING),A
+    LD A,B
+    CP 93H
+    JP Z,HR_CANCEL
+    CP 95H
+    JP Z,HR_CANCEL
+    CP 8EH
+    JP Z,HR_UP
+    CP 8FH
+    JP Z,HR_DOWN
+    CP 91H
+    JP Z,HR_DELETE
+    JR HR_WAIT
+HR_ASCII:
+    ; 確定文字を2バイト揃えてから挿入・再描画する。片側だけを表示しない。
+    LD (HR_KEY),A
+    LD A,(HR_MODE)
+    OR A
+    JR Z,HR_SINGLE_KEY
+    CALL MZ_INPUT_ACCEPT
+    JP NC,HR_WAIT
+    LD A,L
+    LD (HR_KEY),A
+    LD A,H
+    OR A
+    JR Z,HR_SINGLE_KEY
+    LD (HR_SECOND),A
+    JP HR_INSERT_PAIR
+HR_SINGLE_KEY:
+    LD A,(HR_KEY)
+    CP 13
+    JP Z,HR_ENTER
+    CP 27
+    JP Z,HR_CANCEL
+    CP 3
+    JP Z,HR_CANCEL
+    CP 30
+    JP Z,HR_UP
+    CP 16
+    JP Z,HR_UP
+    CP 31
+    JP Z,HR_DOWN
+    CP 14
+    JP Z,HR_DOWN
+    CP 28
+    JP Z,HR_RIGHT
+    CP 6
+    JP Z,HR_RIGHT
+    CP 29
+    JP Z,HR_LEFT
+    CP 2
+    JP Z,HR_LEFT
+    CP 1
+    JP Z,HR_HOME
+    CP 5
+    JP Z,HR_END
+    CP 8
+    JP Z,HR_BACK
+    CP 127
+    JP Z,HR_DELETE
+    CP 4
+    JP Z,HR_DELETE
+    CP 21
+    JP Z,HR_CLEAR
+    CP 9
+    JP Z,CT_COMPLETE
+HR_NOT_TAB:
+    CP 32
+    JP C,HR_WAIT
+    LD (HR_KEY),A
+    LD A,(HR_LEN)
+    CP 127
+    JR C,HR_INSERT
+    LD A,1
+    LD (HR_OVERFLOW),A
+    JP HR_WAIT
+HR_CLEAR:
+    XOR A
+    LD (HR_LEN),A
+    LD (HR_POS),A
+    LD HL,(HR_PTR)
+    LD (HL),A
+    JP HR_REDRAW
+HR_INSERT_PAIR:
+    LD A,(HR_LEN)
+    CP 126
+    JR C,HR_PAIR_FITS
+    LD A,1
+    LD (HR_OVERFLOW),A
+    JP HR_WAIT
+HR_PAIR_FITS:
+    CALL HR_INSERT_BYTE
+    LD A,(HR_SECOND)
+    LD (HR_KEY),A
+    CALL HR_INSERT_BYTE
+    JP HR_REDRAW
+HR_INSERT:
+    CALL HR_INSERT_BYTE
+    JP HR_REDRAW
+HR_INSERT_BYTE:
+    LD A,(HR_LEN)
+    LD E,A
+    LD D,0
+    LD HL,(HR_PTR)
+    ADD HL,DE
+    PUSH HL
+    INC HL
+    EX DE,HL
+    POP HL
+    LD A,(HR_LEN)
+    LD B,A
+    LD A,(HR_POS)
+    LD C,A
+    LD A,B
+    SUB C
+    INC A
+    LD C,A
+    LD B,0
+    LDDR
+    LD A,(HR_POS)
+    CALL HR_OFFSET
+    LD A,(HR_KEY)
+    LD (HL),A
+    LD A,(HR_POS)
+    INC A
+    LD (HR_POS),A
+    LD A,(HR_LEN)
+    INC A
+    LD (HR_LEN),A
+    RET
+HR_BACK:
+    LD A,(HR_POS)
+    OR A
+    JP Z,HR_WAIT
+    CALL HR_PREVIOUS
+    LD (HR_POS),A
+HR_DELETE:
+    LD A,(HR_LEN)
+    LD B,A
+    LD A,(HR_POS)
+    CP B
+    JP NC,HR_WAIT
+    CALL HR_NEXT
+    LD B,A
+    LD A,(HR_POS)
+    LD C,A
+    LD A,B
+    SUB C
+    LD (HR_STEP),A
+    LD A,(HR_POS)
+    CALL HR_OFFSET
+    PUSH HL
+    LD A,(HR_STEP)
+    LD E,A
+    LD D,0
+    ADD HL,DE
+    POP DE
+    LD A,(HR_LEN)
+    SUB C
+    LD C,A
+    LD A,(HR_STEP)
+    LD B,A
+    LD A,C
+    SUB B
+    INC A
+    LD C,A
+    LD B,0
+    LDIR
+    LD A,(HR_STEP)
+    LD B,A
+    LD A,(HR_LEN)
+    SUB B
+    LD (HR_LEN),A
+    JP HR_REDRAW
+HR_HOME:
+    XOR A
+    JR HR_POSITION
+HR_END:
+    LD A,(HR_LEN)
+    JR HR_POSITION
+HR_LEFT:
+    LD A,(HR_POS)
+    OR A
+    JP Z,HR_WAIT
+    CALL HR_PREVIOUS
+    JR HR_POSITION
+HR_RIGHT:
+    LD A,(HR_LEN)
+    LD B,A
+    LD A,(HR_POS)
+    CP B
+    JP NC,HR_WAIT
+    CALL HR_NEXT
+HR_POSITION:
+    LD (HR_POS),A
+    CALL HR_COORD
+    CALL HR_MOVE
+    JP HR_WAIT
+HR_UP:
+    LD A,(HR_COUNT)
+    LD B,A
+    LD A,(HR_AGE)
+    CP B
+    JP NC,HR_WAIT
+    OR A
+    JR NZ,HR_OLDER
+    LD HL,(HR_PTR)
+    LD DE,HR_DRAFT
+    LD BC,128
+    LDIR
+HR_OLDER:
+    LD A,(HR_AGE)
+    INC A
+    LD (HR_AGE),A
+    JR HR_RECALL
+HR_DOWN:
+    LD A,(HR_AGE)
+    OR A
+    JP Z,HR_WAIT
+    DEC A
+    LD (HR_AGE),A
+    JR NZ,HR_RECALL
+    LD HL,HR_DRAFT
+    JR HR_RECALL_COPY
+HR_RECALL:
+    LD B,A
+    LD A,(HR_HEAD)
+    SUB B
+    AND 15
+    CALL HR_SLOT
+HR_RECALL_COPY:
+    LD DE,(HR_PTR)
+    LD BC,128
+    LDIR
+    LD HL,(HR_PTR)
+    LD B,0
+HR_RECALL_LENGTH:
+    LD A,(HL)
+    OR A
+    JR Z,HR_RECALLED
+    INC HL
+    INC B
+    LD A,B
+    CP 127
+    JR C,HR_RECALL_LENGTH
+    LD (HL),0
+HR_RECALLED:
+    LD A,B
+    LD (HR_LEN),A
+    LD (HR_POS),A
+    JP HR_REDRAW
+HR_REDRAW:
+    LD HL,(HR_X)
+    CALL HR_MOVE
+    LD HL,(HR_PTR)
+    CALL HR_STRING
+HR_ERASE:
+    LD A,(HR_LEN)
+    LD B,A
+    LD A,(HR_DRAW)
+    CP B
+    JR C,HR_DRAW_LENGTH
+    PUSH AF
+    SUB B
+    LD B,A
+    OR A
+    JR Z,HR_ERASE_DONE
+HR_ERASE_SPACE:
+    LD A,32
+    CALL HR_PUT
+    DJNZ HR_ERASE_SPACE
+HR_ERASE_DONE:
+    POP AF
+    JR HR_SCROLL
+HR_DRAW_LENGTH:
+    LD A,B
+HR_SCROLL:
+    CALL HR_COORD
+    LD A,(05E3H)
+    LD B,A
+    LD A,H
+    SUB B
+    JR Z,HR_CURSOR
+    JR C,HR_CURSOR
+    LD B,A
+    LD A,(HR_Y)
+    SUB B
+    LD (HR_Y),A
+HR_CURSOR:
+    LD A,(HR_LEN)
+    LD (HR_DRAW),A
+    LD A,(HR_POS)
+    CALL HR_COORD
+    CALL HR_MOVE
+    JP HR_WAIT
+HR_COORD:
+    ; 全角文字が右端1桁にかかる場合、IOCSの折返し用の空き1桁も数える。
+    LD (HR_TARGET),A
+    LD A,(HR_MODE)
+    OR A
+    LD A,(HR_TARGET)
+    JR Z,HR_COORD_BYTES
+    LD D,A
+    LD BC,0
+HR_COORD_SCAN:
+    LD A,B
+    CP D
+    JR NC,HR_COORD_SCANNED
+    CALL HR_NEXT
+    LD E,A
+    SUB B
+    CP 2
+    JR NZ,HR_COORD_ADVANCE
+    LD A,(HR_X)
+    ADD A,B
+    ADD A,C
+    PUSH DE
+    LD E,A
+    LD A,(HR_WIDTH)
+    LD D,A
+    LD A,E
+HR_COORD_REMAINDER:
+    CP D
+    JR C,HR_COORD_REMAINDER_DONE
+    SUB D
+    JR HR_COORD_REMAINDER
+HR_COORD_REMAINDER_DONE:
+    INC A
+    CP D
+    POP DE
+    JR NZ,HR_COORD_ADVANCE
+    INC C
+HR_COORD_ADVANCE:
+    LD B,E
+    JR HR_COORD_SCAN
+HR_COORD_SCANNED:
+    LD A,(HR_TARGET)
+    ADD A,C
+HR_COORD_BYTES:
+    LD B,A
+    LD A,(HR_WIDTH)
+    LD C,A
+    LD A,(HR_X)
+    ADD A,B
+    LD B,0
+HR_COORD_ROW:
+    CP C
+    JR C,HR_COORD_END
+    SUB C
+    INC B
+    JR HR_COORD_ROW
+HR_COORD_END:
+    LD L,A
+    LD A,(HR_Y)
+    ADD A,B
+    LD H,A
+    RET
+HR_OFFSET:
+    LD E,A
+    LD D,0
+    LD HL,(HR_PTR)
+    ADD HL,DE
+    RET
+HR_SLOT:
+    LD L,A
+    LD H,0
+    ADD HL,HL
+    ADD HL,HL
+    ADD HL,HL
+    ADD HL,HL
+    ADD HL,HL
+    ADD HL,HL
+    ADD HL,HL
+    LD DE,HR_BASE+0100H
+    ADD HL,DE
+    RET
+HR_ENTER:
+    LD A,(HR_LEN)
+    LD (HR_POS),A
+    CALL HR_COORD
+    CALL HR_MOVE
+    LD A,13
+    CALL HR_PUT
+    LD A,(HR_OVERFLOW)
+    OR A
+    JR NZ,HR_TOO_LONG
+    CALL HR_STORE
+    LD A,(HR_LEN)
+    LD L,A
+    LD H,0
+    RET
+HR_TOO_LONG:
+    LD HL,128
+    RET
+HR_CANCEL:
+    LD HL,0FFFFH
+    RET
+HR_STORE:
+    LD HL,(HR_PTR)
+HR_BLANK:
+    LD A,(HL)
+    OR A
+    RET Z
+    CP 32
+    INC HL
+    JR Z,HR_BLANK
+    LD A,(HR_COUNT)
+    OR A
+    JR Z,HR_STORE_NEW
+    LD A,(HR_HEAD)
+    DEC A
+    AND 15
+    CALL HR_SLOT
+    LD DE,(HR_PTR)
+HR_COMPARE:
+    LD A,(DE)
+    CP (HL)
+    JR NZ,HR_STORE_NEW
+    OR A
+    RET Z
+    INC DE
+    INC HL
+    JR HR_COMPARE
+HR_STORE_NEW:
+    LD A,(HR_HEAD)
+    CALL HR_SLOT
+    EX DE,HL
+    LD HL,(HR_PTR)
+    LD BC,128
+    LDIR
+    LD A,(HR_HEAD)
+    INC A
+    AND 15
+    LD (HR_HEAD),A
+    LD A,(HR_COUNT)
+    CP 16
+    RET NC
+    INC A
+    LD (HR_COUNT),A
+    RET
+HR_SHOW:
+    LD A,(HR_COUNT)
+    LD (HR_LISTAGE),A
+HR_SHOW_NEXT:
+    LD A,(HR_LISTAGE)
+    OR A
+    RET Z
+    LD B,A
+    LD A,(HR_HEAD)
+    SUB B
+    AND 15
+    CALL HR_SLOT
+HR_SHOW_CHAR:
+    CALL HR_STRING
+HR_SHOW_CR:
+    LD A,13
+    CALL HR_PUT
+    LD A,(HR_LISTAGE)
+    DEC A
+    LD (HR_LISTAGE),A
+    JR HR_SHOW_NEXT
+HR_PUT:
+    PUSH AF
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    PUSH IX
+    PUSH IY
+    RST 18H
+    DB 03H
+    POP IY
+    POP IX
+    POP HL
+    POP DE
+    POP BC
+    POP AF
+    RET
+HR_MOVE:
+    PUSH AF
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    PUSH IX
+    PUSH IY
+    RST 18H
+    DB 6FH
+    POP IY
+    POP IX
+    POP HL
+    POP DE
+    POP BC
+    POP AF
+    RET
+
+; KMODE1ではSJISの先行/後続を対として扱う。KMODE0は従来の1バイト操作。
+HR_IS_LEAD EQU MZ_SJIS_LEAD
+HR_IS_TRAIL EQU MZ_SJIS_TRAIL
+    INCLUDE "TEXT_SJIS.inc"
+MZ_INPUT_PENDING EQU HR_PENDING
+    INCLUDE "TEXT_INPUT.inc"
+; A=バイト位置 -> 次の文字のバイト位置。BC/DE/HLを保存する。
+HR_NEXT:
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    LD C,A
+    LD A,(HR_MODE)
+    OR A
+    JR Z,HR_NEXT_SINGLE
+    LD A,(HR_LEN)
+    SUB C
+    CP 2
+    JR C,HR_NEXT_SINGLE
+    LD A,C
+    CALL HR_OFFSET
+    LD A,(HL)
+    CALL HR_IS_LEAD
+    JR NC,HR_NEXT_SINGLE
+    INC HL
+    LD A,(HL)
+    CALL HR_IS_TRAIL
+    JR NC,HR_NEXT_SINGLE
+    INC C
+HR_NEXT_SINGLE:
+    LD A,C
+    INC A
+    POP HL
+    POP DE
+    POP BC
+    RET
+; A=現在位置 -> 前の文字の先頭。後半バイトも先行バイト範囲になり得るので前から辿る。
+HR_PREVIOUS:
+    PUSH BC
+    LD B,A
+    LD C,0
+HR_PREVIOUS_LOOP:
+    LD A,C
+    PUSH AF
+    CALL HR_NEXT
+    CP B
+    JR NC,HR_PREVIOUS_FOUND
+    LD C,A
+    POP AF
+    JR HR_PREVIOUS_LOOP
+HR_PREVIOUS_FOUND:
+    POP AF
+    POP BC
+    RET
+; HL=文字列、A=共通接頭辞のバイト長 -> 末尾の未完了SJIS先行バイトを除いた長さ。
+HR_TRIM:
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    LD E,A
+    LD A,(HR_MODE)
+    OR A
+    JR Z,HR_TRIM_DONE
+    LD C,0
+HR_TRIM_SCAN:
+    LD A,C
+    CP E
+    JR NC,HR_TRIM_DONE
+    LD A,(HL)
+    CALL HR_IS_LEAD
+    INC HL
+    INC C
+    JR NC,HR_TRIM_SCAN
+    LD A,C
+    CP E
+    JR Z,HR_TRIM_SHORT
+    LD A,(HL)
+    CALL HR_IS_TRAIL
+    JR NC,HR_TRIM_SCAN
+    INC HL
+    INC C
+    JR HR_TRIM_SCAN
+HR_TRIM_SHORT:
+    DEC E
+HR_TRIM_DONE:
+    LD A,E
+    POP HL
+    POP DE
+    POP BC
+    RET
+HR_STRING:
+    PUSH AF
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    PUSH IX
+    PUSH IY
+    EX DE,HL
+    RST 18H
+    DB 05H
+    POP IY
+    POP IX
+    POP HL
+    POP DE
+    POP BC
+    POP AF
+    RET

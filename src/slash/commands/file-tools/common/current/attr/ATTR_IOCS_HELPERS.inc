@@ -1,0 +1,82 @@
+STAGE_NAME(BYTE NAME[])
+{
+    ^HL = NAME;
+    #ASM
+    LD HL,(_HL)
+    LD DE,0A01H
+    LD B,64
+CP_STAGE:
+    LD A,(HL)
+    LD (DE),A
+    INC HL
+    INC DE
+    OR A
+    JR Z,CP_STAGED
+    DJNZ CP_STAGE
+CP_STAGED:
+    #END
+}
+
+PREPARE_INFO()
+{
+    #ASM
+    LD HL,CP_INFO_OP
+    LD (_HL),HL
+    JP CP_INFO_END
+CP_INFO_OP:
+    CALL CP_DIR
+    LD HL,(_V_COUNT)
+    LD A,H
+    OR A
+    JR NZ,CP_INFO_CLEAN
+    LD A,L
+    CP 1
+    JR NZ,CP_INFO_CLEAN
+    LD HL,(_V_DIR_ENTRY)
+    LD DE,_V_META
+    LD BC,32
+    LDIR
+CP_INFO_CLEAN:
+    RST 18H
+    DB 43H
+    RET
+CP_DIR:
+    CALL CP_NAME_LEN
+    RST 18H
+    DB 2CH
+    XOR A
+    RST 18H
+    DB 39H
+    LD HL,1000H
+    LD DE,32
+    LD B,64
+    LD C,0
+CP_DIR_COUNT:
+    LD A,(HL)
+    OR A
+    JR Z,CP_DIR_NEXT
+    LD (_V_DIR_ENTRY),HL
+    INC C
+CP_DIR_NEXT:
+    ADD HL,DE
+    DJNZ CP_DIR_COUNT
+    LD L,C
+    LD H,0
+    LD (_V_COUNT),HL
+    RET
+CP_NAME_LEN:
+    LD HL,0A01H
+    LD DE,0A01H
+    LD B,0
+CP_LEN_LOOP:
+    LD A,(HL)
+    OR A
+    RET Z
+    INC HL
+    INC B
+    JR CP_LEN_LOOP
+CP_INFO_END:
+    #END
+}
+
+CHECK_BUFFER() { ^HL=6;SLASH_BUFFER_WINDOW(); }

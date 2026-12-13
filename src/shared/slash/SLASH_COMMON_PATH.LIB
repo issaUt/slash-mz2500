@@ -1,0 +1,28 @@
+// Common resident path parser. FLAGS bit0 permits wildcard; output capacity includes NUL.
+// Result backend: 0 IOCS, 1 HOST, 2 unavailable SD; SLCP_FLAGS is normalized path flags.
+VAR WORD SLCP_BACKEND,SLCP_FLAGS;
+SLCP_RESOLVE(BYTE INPUT[],BYTE OUTPUT[],CAPACITY,OPTIONS)
+{
+ ^HL=INPUT;^DE=OUTPUT;^BC=CAPACITY+(OPTIONS AND 1)*256;
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD HL,(_HL)
+ LD DE,(_DE)
+ LD BC,(_BC)
+ RST $38
+ DB SLFS_PATH
+ JR C,SLCP_DONE
+ LD L,A
+ LD H,0
+ LD (_V_SLCP_BACKEND),HL
+ LD L,B
+ LD (_V_SLCP_FLAGS),HL
+ LD HL,0
+SLCP_DONE:
+ LD (_HL),HL
+ POP IY
+ POP IX
+ #END
+ RETURN ^HL;
+}

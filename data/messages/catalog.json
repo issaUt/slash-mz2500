@@ -1,0 +1,1334 @@
+{
+  "schema": 1,
+  "status": "draft; domains are not a public SDK ABI yet",
+  "encoding": "Windows-31J",
+  "max_message_bytes": 160,
+  "domains": [
+    {
+      "id": 0,
+      "name": "iocs"
+    },
+    {
+      "id": 1,
+      "name": "file"
+    },
+    {
+      "id": 2,
+      "name": "driver"
+    },
+    {
+      "id": 3,
+      "name": "device"
+    },
+    {
+      "id": 4,
+      "name": "midi"
+    },
+    {
+      "id": 5,
+      "name": "sound"
+    },
+    {
+      "id": 6,
+      "name": "smi"
+    },
+    {
+      "id": 7,
+      "name": "grload"
+    },
+    {
+      "id": 8,
+      "name": "mmlc_io"
+    },
+    {
+      "id": 9,
+      "name": "mmlc_compile"
+    },
+    {
+      "id": 10,
+      "name": "rm"
+    },
+    {
+      "id": 11,
+      "name": "cp"
+    },
+    {
+      "id": 12,
+      "name": "application"
+    },
+    {
+      "id": 13,
+      "name": "float"
+    },
+    {
+      "id": 15,
+      "name": "modem"
+    },
+    {
+      "id": 14,
+      "name": "format"
+    },
+    {
+      "id": 17,
+      "name": "file-config"
+    },
+    {
+      "id": 16,
+      "name": "serial"
+    }
+  ],
+  "messages": [
+    {
+      "domain": "midi",
+      "code": "9101",
+      "message": "MIDI not connected",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "MIDI not connected"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9102",
+      "message": "MIDI queue full",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "MIDI queue full"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9104",
+      "message": "MIDI session changed",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "MIDI session changed"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "device",
+      "code": "9002",
+      "message": "Device unavailable",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Device unavailable"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "device",
+      "code": "9003",
+      "message": "Device busy",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Device busy"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "device",
+      "code": "9004",
+      "message": "Protocol error",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Protocol error"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "device",
+      "code": "9005",
+      "message": "Device timeout",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Device timeout"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "driver",
+      "code": "9201",
+      "message": "Driver slots full",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Driver slots full"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "driver",
+      "code": "9202",
+      "message": "Not enough RAM",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Not enough RAM"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "driver",
+      "code": "9203",
+      "message": "Driver busy",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Driver busy"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "driver",
+      "code": "9204",
+      "message": "Driver not loaded",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Driver not loaded"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "sound",
+      "code": "9301",
+      "message": "Invalid sequence",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Invalid sequence"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "sound",
+      "code": "9302",
+      "message": "Playback clock error",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "Clock error"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "smi",
+      "code": "9401",
+      "message": "Invalid SMI format",
+      "evidence": [
+        {
+          "path": "src/slash/commands/smi/STREAM_READER.INC",
+          "contains": "; Errors: HL=9401 format,9402 source,9403 CRC,9404 API state."
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "smi",
+      "code": "9402",
+      "message": "Cannot read SMI source",
+      "evidence": [
+        {
+          "path": "src/slash/commands/smi/STREAM_READER.INC",
+          "contains": "; Errors: HL=9401 format,9402 source,9403 CRC,9404 API state."
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "smi",
+      "code": "9403",
+      "message": "SMI CRC mismatch",
+      "evidence": [
+        {
+          "path": "src/slash/commands/smi/STREAM_READER.INC",
+          "contains": "; Errors: HL=9401 format,9402 source,9403 CRC,9404 API state."
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "smi",
+      "code": "9404",
+      "message": "Invalid SMI reader API state",
+      "evidence": [
+        {
+          "path": "src/slash/commands/smi/STREAM_READER.INC",
+          "contains": "; Errors: HL=9401 format,9402 source,9403 CRC,9404 API state."
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "grload",
+      "code": "9401",
+      "message": "Invalid image format or mode",
+      "evidence": [
+        {
+          "path": "src/slash/commands/graphics/GRLOAD.SL",
+          "contains": "RETURN $9401"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "grload",
+      "code": "9402",
+      "message": "Unexpected image length",
+      "evidence": [
+        {
+          "path": "src/slash/commands/graphics/GRLOAD.SL",
+          "contains": "RETURN $9402"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "grload",
+      "code": "9403",
+      "message": "Image checksum mismatch",
+      "evidence": [
+        {
+          "path": "src/slash/commands/graphics/GRLOAD.SL",
+          "contains": "RETURN $9403"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "grload",
+      "code": "9404",
+      "message": "Invalid IOCS stack area",
+      "evidence": [
+        {
+          "path": "src/slash/commands/graphics/BRD_GFX.LIB",
+          "contains": "RETURN $9404"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "grload",
+      "code": "9405",
+      "message": "Image load interrupted",
+      "evidence": [
+        {
+          "path": "src/slash/commands/graphics/GRLOAD.SL",
+          "contains": "ERR=$9405"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "grload",
+      "code": "9406",
+      "message": "Invalid image loading stage",
+      "evidence": [
+        {
+          "path": "src/slash/commands/graphics/GRLOAD.SL",
+          "contains": "RETURN $9406"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "9A02",
+      "message": "Invalid file service request",
+      "evidence": [
+        {
+          "path": "src/slash/kernel/file/FIO_READER.INC",
+          "contains": "FIO_BAD:"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "9A04",
+      "message": "File service operation unavailable",
+      "evidence": [
+        {
+          "path": "src/slash/kernel/file/FIO_READER.INC",
+          "contains": "FIO_UNAVAILABLE:"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "9A05",
+      "message": "Invalid file service state",
+      "evidence": [
+        {
+          "path": "src/slash/kernel/file/FIO_READER.INC",
+          "contains": "FIO_STATE:"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "iocs",
+      "code": "00A8",
+      "message": "File not found",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "IOCS A8"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_io",
+      "code": "0104",
+      "message": "Unexpected file information or read length",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|0104|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_io",
+      "code": "0105",
+      "message": "Unsupported input type or size",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|0105|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_io",
+      "code": "0106",
+      "message": "Destination already exists",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|0106|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_io",
+      "code": "0107",
+      "message": "Cannot allocate input or output buffer",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|0107|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0001",
+      "message": "Invalid syntax or unsupported command",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|1|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0002",
+      "message": "Value out of range or tempo conflict",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|2|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0003",
+      "message": "Input or event limit exceeded",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|3|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0004",
+      "message": "Unsupported or inconsistent loop",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|4|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0005",
+      "message": "Undefined voice or unsupported voice change",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|5|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0006",
+      "message": "Invalid track settings or unsupported feature",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|6|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0007",
+      "message": "Time overflow or note too short",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|7|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "0008",
+      "message": "Too many simultaneous events",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|8|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "mmlc_compile",
+      "code": "000B",
+      "message": "Compile output buffer full",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "|11|"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "00A8",
+      "message": "File not found",
+      "evidence": [
+        {
+          "path": "src/slash/kernel/file/FIO_RAW_READ.INC",
+          "contains": "LD HL,$00A8"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "0106",
+      "message": "Destination already exists",
+      "evidence": [
+        {
+          "path": "src/slash/kernel/file/FIO_RAW_WRITE.INC",
+          "contains": "LD HL,$0106"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "rm",
+      "code": "0001",
+      "message": "No matching files",
+      "evidence": [
+        {
+          "path": "src/slash/kernel/RM_COMMON.SL",
+          "contains": "IF (RM_MATCHES==0)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "0101",
+      "message": "Unexpected file type",
+      "evidence": [
+        {
+          "path": "src/shared/slash/SLASH_COMMON_READER_BODY.LIB",
+          "contains": "RETURN $101"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "0102",
+      "message": "Reader is not open",
+      "evidence": [
+        {
+          "path": "src/shared/slash/SLASH_COMMON_READER_BODY.LIB",
+          "contains": "RETURN $102"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "device",
+      "code": "9001",
+      "message": "Invalid device request",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_FILE_READ.INC",
+          "contains": "SLFR_BAD:"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "sound",
+      "code": "9305",
+      "message": "MIDI timeout",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "SLPE_MSG_7: DB \"MIDI timeout\",0"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "smi",
+      "code": "9406",
+      "message": "Invalid SMI data",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "SLPE_MSG_8: DB \"Invalid SMI data\",0"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "smi",
+      "code": "9407",
+      "message": "Driver or EMM error",
+      "evidence": [
+        {
+          "path": "src/sdk/cross/SLASH_PLAY_ERROR.LIB",
+          "contains": "SLPE_MSG_9: DB \"Driver/EMM error\",0"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "cp",
+      "code": "0001",
+      "message": "No matching files",
+      "evidence": [
+        {
+          "path": "src/slash/commands/file-tools/common/CP.SL",
+          "contains": "IF (CC_MATCHES==0)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "rm",
+      "code": "0002",
+      "message": "Directories not removed",
+      "evidence": [
+        {
+          "path": "src/slash/kernel/RM_COMMON.SL",
+          "contains": "IF (RM_DIRS!=0)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "0001",
+      "message": "No matching files",
+      "evidence": [
+        {
+          "path": "src/slash/commands/file-tools/host/CAT.SL",
+          "contains": "SLERR_DIAG(12,\"cat\",1)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "0002",
+      "message": "No safe RAM buffer",
+      "evidence": [
+        {
+          "path": "src/slash/commands/core/DUMP.SL",
+          "contains": "IF (^HL == 0)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "0004",
+      "message": "Path too long",
+      "evidence": [
+        {
+          "path": "src/slash/commands/view/LESS.SL",
+          "contains": "IF (N>=63)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "0100",
+      "message": "Input file slot busy",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/file-tools/host/CAT.SL",
+          "contains": "CAT_STATUS==$100"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "9705",
+      "message": "File not found",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/file-tools/host/CAT.SL",
+          "contains": "CAT_STATUS==$9705"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "970B",
+      "message": "Host I/O error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/file-tools/host/CAT.SL",
+          "contains": "CAT_STATUS==$970B"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "9611",
+      "message": "Path too long",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/file-tools/host/CAT.SL",
+          "contains": "CAT_STATUS==$9611"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "970C",
+      "message": "Destination already exists",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/file-tools/common/DIRECTORY.SL",
+          "contains": "HM_STATUS==$970C"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "9715",
+      "message": "Directory not empty",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/file-tools/common/DIRECTORY.SL",
+          "contains": "HM_STATUS==$9715"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "float",
+      "code": "8208",
+      "message": "Math domain error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "FPQ_STATUS==$8208"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0100",
+      "message": "Protocol error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "PRINT(\"protocol error\")"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0101",
+      "message": "Local cancel",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==1"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0102",
+      "message": "Peer cancelled",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==2"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0103",
+      "message": "Serial receive error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==3"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0104",
+      "message": "Timeout/retry limit",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==4"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0105",
+      "message": "Packet/CRC error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==5"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0106",
+      "message": "Unexpected block number",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==6"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0107",
+      "message": "File size mismatch",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==7"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0108",
+      "message": "Invalid name/size",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==8"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0109",
+      "message": "File read/write error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==9"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "010A",
+      "message": "File commit/abort error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==10"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "010B",
+      "message": "Cannot create file (possibly exists)",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==11"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "010C",
+      "message": "Input did not become quiet",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==12"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "010D",
+      "message": "Serial transmit timeout",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==13"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "010E",
+      "message": "Unsupported transfer mode",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==14"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "010F",
+      "message": "Source/destination open failed",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==15"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "modem",
+      "code": "0110",
+      "message": "Serial setup/close error",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/serial/MODEM_STATUS.LIB",
+          "contains": "WHY==16"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "000D",
+      "message": "Stop playback first",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/smusic/SNDPLAY.SL",
+          "contains": "stop current sound first"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "000E",
+      "message": "Required sound API unavailable",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/smusic/SNDPLAY.SL",
+          "contains": "sound API 1.2 required"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "000F",
+      "message": "Graphics setup unavailable",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/src/slash/commands/smusic/SNDPLAY.SL",
+          "contains": "--vram requires updated SLASH/SLASHBOOT"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "0010",
+      "message": "Sound data upload incomplete",
+      "evidence": [
+        {
+          "path": "src/slash/commands/smusic/SNDPLAY.SL",
+          "contains": "(ERROR != DATA_LENGTH)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "0003",
+      "message": "Invalid IOCS stack",
+      "evidence": [
+        {
+          "path": "src/slash/commands/graphics/INITCRT.SL",
+          "contains": "(^HL<$1000)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "0007",
+      "message": "Unsupported or damaged media geometry",
+      "evidence": [
+        {
+          "path": "src/slash/commands/core/FORMAT.SL",
+          "contains": "SLERR_DIAG(12,\"format\",7)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "format",
+      "code": "FF01",
+      "message": "Media verification mismatch",
+      "evidence": [
+        {
+          "path": "src/slash/commands/core/FORMAT.SL",
+          "contains": "FM_ERROR=$FF01"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "float",
+      "code": "8203",
+      "message": "Capability query unsupported; update device",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "FPQ_STATUS==$8203"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file-config",
+      "code": "9A0F",
+      "message": "Shared folder not found",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "DF_STATUS==$9A0F"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file-config",
+      "code": "9A10",
+      "message": "Shared folder access denied",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "DF_STATUS==$9A10"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file-config",
+      "code": "9A11",
+      "message": "Invalid shared folder path",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "DF_STATUS==$9A11"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file-config",
+      "code": "9A12",
+      "message": "Unsupported shared folder filesystem",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "DF_STATUS==$9A12"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file-config",
+      "code": "9A13",
+      "message": "Path cannot be converted to CP932",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "DF_STATUS==$9A13"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A02",
+      "message": "Device control unsupported",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A02,SLC_MESSAGE_4"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A03",
+      "message": "Invalid setting",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A03,SLC_MESSAGE_5"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A04",
+      "message": "MIDI busy; stop playback before changing settings",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A04,SLC_MESSAGE_6"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A08",
+      "message": "MIDI port unavailable",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A08,SLC_MESSAGE_7"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A09",
+      "message": "MIDI backend unavailable",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A09,SLC_MESSAGE_8"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A0B",
+      "message": "Result unknown; check device",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A0B,SLC_MESSAGE_9"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A0C",
+      "message": "Port list changed; retry -l",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A0C,SLC_MESSAGE_10"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A0D",
+      "message": "Log unavailable",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A0D,SLC_MESSAGE_11"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "midi",
+      "code": "9A0E",
+      "message": "Control IDs exhausted",
+      "evidence": [
+        {
+          "path": "src/sdk/native/SLASH_DEVICE_OPTIONS.INC",
+          "contains": "DW $9A0E,SLC_MESSAGE_12"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "serial",
+      "code": "0001",
+      "message": "Serial operation failed",
+      "evidence": [
+        {
+          "path": "src/slash/commands/serial/TERM.SL",
+          "contains": "TERM_FAILURE=1;TERM_FAILURE_DOMAIN=16;"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "application",
+      "code": "0011",
+      "message": "Editor storage initialization failed",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/compat.txt",
+          "contains": "EDIT_DIAG(12,17)"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file",
+      "code": "9712",
+      "message": "Shared folder is read-only; enable writes with drvfile -w",
+      "evidence": [
+        {
+          "path": "data/messages/evidence/native_file_readonly.md",
+          "contains": "NotWritable=18"
+        },
+        {
+          "path": "src/slash/drivers/file/current/FILE_RPC.INC",
+          "contains": "LD H,$97"
+        }
+      ],
+      "review": "source-confirmed"
+    }
+  ],
+  "unresolved": [
+    {
+      "domain": "iocs",
+      "code": "00A9",
+      "reason": "read-only reproduction alone does not establish the general IOCS meaning"
+    },
+    {
+      "domain": "iocs",
+      "code": "00AE",
+      "reason": "formal meaning not yet verified"
+    }
+  ]
+}

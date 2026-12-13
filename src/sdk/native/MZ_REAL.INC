@@ -1,0 +1,18 @@
+; Caller supplies a 17-byte FP pair in low memory. 2Ch takes DE instead.
+REAL_RUN:
+ LD DE,0CC8H
+ LD A,(REAL_FNC)
+ CP 2CH
+ JR NZ,REAL_PAIR
+ LD DE,(REAL_ARG)
+REAL_PAIR:
+ LD HL,0CD0H
+ LD C,(HL)
+ LD B,C
+ LD L,0C0H
+ RST 28H
+REAL_FNC: DB 0
+ LD (REAL_WORD),HL
+ RET
+REAL_ARG: DW 0
+REAL_WORD: DW 0

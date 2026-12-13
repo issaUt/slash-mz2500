@@ -1,0 +1,47 @@
+; Stage a relative name in the current device context. Upper bound 63 bytes.
+PATH_SET:
+ SVC SVC_PWDS
+ INC B
+ DEC B
+ JR Z,PATH_NAME
+ EX DE,HL
+ PUSH HL
+ LD C,B
+ LD B,0
+ ADD HL,BC
+ DEC HL
+ LD A,(HL)
+ INC HL
+ CP 2FH
+ JR Z,PATH_END
+ CP 3AH
+ JR Z,PATH_END
+ LD (HL),2FH
+ INC C
+ INC HL
+PATH_END:
+ LD (HL),0
+ POP DE
+ LD B,C
+ SVC SVC_DEVNM
+PATH_NAME:
+ LD HL,(APP_NAME)
+ LD DE,0A01H
+ LD BC,64
+PATH_BYTE:
+ LD A,(HL)
+ LDI
+ OR A
+ JR Z,PATH_READY
+ LD A,C
+ OR A
+ JR NZ,PATH_BYTE
+ LD A,0F2H
+ JP N_TRY_ERROR
+PATH_READY:
+ LD A,63
+ SUB C
+ LD B,A
+ LD DE,0A01H
+ RET
+APP_NAME: DW 0

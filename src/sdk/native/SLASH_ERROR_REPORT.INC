@@ -1,0 +1,56 @@
+; Optional terminal-error notification. HL=code, DE=domain (0..255).
+; A=1: the advertising shell owns display. A=0: print locally.
+; Preserves BC/DE/HL/IX/IY, does not change IFF, and never performs I/O.
+SLERR_NOTIFY:
+ PUSH BC
+ PUSH DE
+ PUSH HL
+ LD A,H
+ OR L
+ JR Z,SLERR_NOTIFY_BAD
+ LD A,D
+ OR A
+ JR NZ,SLERR_NOTIFY_BAD
+ LD A,($FE60)
+ CP $41
+ JR NZ,SLERR_NOTIFY_BAD
+ LD A,($FE61)
+ CP $32
+ JR Z,SLERR_NOTIFY_HEADER
+ CP $33
+ JR NZ,SLERR_NOTIFY_BAD
+SLERR_NOTIFY_HEADER:
+ PUSH HL
+ LD HL,($FE76)
+ LD BC,$5245
+ OR A
+ SBC HL,BC
+ POP HL
+ JR NZ,SLERR_NOTIFY_BAD
+ LD A,($FE78)
+ CP $52
+ JR NZ,SLERR_NOTIFY_BAD
+ LD A,($FE79)
+ AND $FE
+ CP $30
+ JR NZ,SLERR_NOTIFY_BAD
+ LD ($FE7B),HL
+ LD A,E
+ LD ($FE7A),A
+ XOR H
+ XOR L
+ XOR $A5
+ LD ($FE7D),A
+ LD HL,$5245
+ LD ($FE76),HL
+ LD HL,$3152
+ LD ($FE78),HL
+ LD A,1
+ JR SLERR_NOTIFY_DONE
+SLERR_NOTIFY_BAD:
+ XOR A
+SLERR_NOTIFY_DONE:
+ POP HL
+ POP DE
+ POP BC
+ RET

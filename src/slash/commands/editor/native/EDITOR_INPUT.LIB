@@ -1,0 +1,338 @@
+// slash用：キー読込み・PREFIX/META・特殊キー・編集指令の振分けを扱うedit専用部品。
+// KEY/MODS/PREFIX/METAを管理し、本文操作はEDITOR_TEXT、表示はEDITOR_VIEWへ依頼する。
+// 検索はQUERY、保存指令はSAVE_ASを設定して既存の保存処理を呼ぶ。
+// I/J/N等の共有scratchは前景処理内でのみ使用する。キー割当と操作仕様は変えない。
+
+
+
+// 通常キーを表引き。SLANG関数の第1引数は呼出側IY+70hへ置く。
+EDIT_KEY()
+{
+    #ASM
+    LD HL,0
+    LD (_V_MSG),HL
+    LD A,(_V_KEY+1)
+    OR A
+    JP NZ,JP_INSERT_PAIR
+    LD A,(_V_KEY)
+    LD HL,EK_NAV
+    LD B,15
+    CALL EK_FIND
+    JP NC,EK_GO
+    LD HL,(_V_READONLY)
+    LD A,H
+    OR L
+    JR Z,EK_WRITABLE
+    LD HL,6
+    LD (_V_MSG),HL
+    RET
+EK_WRITABLE:
+    LD A,(_V_KEY)
+    LD HL,EK_EDIT
+    LD B,5
+    CALL EK_FIND
+    JP NC,EK_GO
+    LD A,(_V_KEY)
+    CP 13
+    JR Z,EK_INSERT
+    CP 9
+    JR Z,EK_INSERT
+    CP 32
+    RET C
+    CP 127
+    RET Z
+EK_INSERT:
+    LD HL,(_V_KEY)
+    CALL EK_ARG
+    JP INSERT
+EK_GO:
+    JP (HL)
+EK_FIND:
+    CP (HL)
+    INC HL
+    JR Z,EK_FOUND
+    INC HL
+    INC HL
+    DJNZ EK_FIND
+    SCF
+    RET
+EK_FOUND:
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    EX DE,HL
+    OR A
+    RET
+EK_ARG:
+    LD (IY+70H),L
+    LD (IY+71H),H
+    RET
+EK_GOTO:
+    CALL EK_ARG
+    JP GOTO_POS
+EK_PREFIX:
+    LD HL,1
+    LD (_V_PREFIX),HL
+    RET
+EK_RIGHT:
+    LD HL,(_V_POS)
+    LD DE,(_V_SIZE)
+    OR A
+    SBC HL,DE
+    RET Z
+    LD HL,(_V_POS)
+    EX DE,HL
+    CALL MZ_CHAR_NEXT
+    EX DE,HL
+    JR EK_GOTO
+EK_LEFT:
+    LD HL,(_V_POS)
+    LD A,H
+    OR L
+    RET Z
+    CALL EK_ARG
+    CALL CHAR_PREV
+    JR EK_GOTO
+EK_DOWN:
+    LD HL,1
+    JR EK_MOVE
+EK_UP:
+    LD HL,0
+EK_MOVE:
+    CALL EK_ARG
+    JP MOVE_LINE
+EK_PAGE:
+    LD HL,1
+    JR EK_PAGE_GO
+EK_PREV_PAGE:
+    LD HL,0
+EK_PAGE_GO:
+    CALL EK_ARG
+    JP MOVE_PAGE
+EK_HOME:
+    LD HL,(_V_POS)
+    CALL EK_ARG
+    CALL LINE_START
+    JR EK_GOTO
+EK_END:
+    LD HL,(_V_POS)
+    CALL EK_ARG
+    CALL LINE_END
+    JR EK_GOTO
+EK_REDRAW:
+    LD HL,(_V_POS)
+    CALL EK_ARG
+    CALL LINE_START
+    LD (_V_TOP),HL
+    RET
+EK_BACKSPACE:
+    JP JP_DELETE_PREV
+EK_DELETE:
+    JP JP_DELETE_NEXT
+EK_NAV:
+    ; Cursor keys share the existing character-aware navigation.
+    DB 28
+    DW EK_RIGHT
+    DB 29
+    DW EK_LEFT
+    DB 30
+    DW EK_UP
+    DB 31
+    DW EK_DOWN
+    DB 24
+    DW EK_PREFIX
+    DB 6
+    DW EK_RIGHT
+    DB 2
+    DW EK_LEFT
+    DB 14
+    DW EK_DOWN
+    DB 16
+    DW EK_UP
+    DB 1
+    DW EK_HOME
+    DB 5
+    DW EK_END
+    DB 22
+    DW EK_PAGE
+    DB 26
+    DW EK_PREV_PAGE
+    DB 19
+    DW SEARCH
+    DB 12
+    DW EK_REDRAW
+EK_EDIT:
+    DB 8
+    DW EK_BACKSPACE
+    DB 127
+    DW EK_BACKSPACE
+    DB 4
+    DW EK_DELETE
+    DB 11
+    DW KILL_LINE
+    DB 25
+    DW YANK
+    #END
+}
+SHOW_HELP()
+{
+    CLEAR();
+    #ASM
+    LD HL,HELP_TEXT
+HELP_PRINT:
+    LD A,(HL)
+    INC HL
+    OR A
+    JP Z,HELP_PRINT_END
+    CALL PRT
+    JR HELP_PRINT
+HELP_TEXT:
+    DB 'C-=Ctrl; ESC prefix',13
+    DB 13
+    DB 'C-f/b  Right/left',13
+    DB 'C-n/p  Next/prev line',13
+    DB 'C-a/e  Line start/end',13
+    DB 'C-v/C-z Page down/up',13
+    DB 'ESC </>  Buffer start/end',13
+    DB 'C-l  Redraw',13
+    DB 'Enter/TAB Newline/tab',13
+    DB 'BS/DEL  Backspace',13
+    DB 'C-d  Delete next',13
+    DB 'C-k  Cut to line end',13
+    DB 'C-SPC Mark; ESC w Copy (2KB)',13
+    DB 'C-y  Yank (paste)',13
+    DB 'C-s  Search (wrap)',13
+    DB 'C-x C-s  Save',13
+    DB 'C-x C-w  Save as',13
+    DB 'C-x C-c  Exit',13
+    DB 'C-g/BREAK Cancel mark/prefix',13
+    DB 'HELP/ESC ? Key list',0
+HELP_PRINT_END:
+    #END
+    ED_LOCATE(0,23); PRINT("Any key: edit");
+    COLOR_BANDS(); READ_KEY(); CLEAR();
+    PREFIX = 0; META = 0; TEXT_CHANGED = 1;
+    STATUS_VALID = 0; HINT_VALID = 0; MINI_VALID = 0;
+}
+
+SEARCH()
+{
+    MINI_VALID = 0; HINT_VALID = 0;
+    PROMPT_LINE(); PRINT("Search: "); N = LINPUT(QUERY,64);
+    IF ((N == $FFFF) OR (N == 0)) { RETURN; }
+    IF (N > 63) { MSG = 7; RETURN; }
+    TARGET = JP_SEARCH_FIND();
+    IF (TARGET == $FFFF) { MSG = 3; } ELSE { GOTO_POS(TARGET); }
+}
+
+// Ctrl-SpaceのNULはIOCSの文字キューに入らないため、PIOの組合せだけ補う。
+// E8hの桁数・VRAM選択を含む元値と割込み状態を保存して短時間だけ走査する。
+READ_KEY()
+{
+    #ASM
+    PUSH IX
+    PUSH IY
+    ; 非待機INKEYではCURBLが呼ばれないため、待機中の表示を明示する。
+    LD A,1
+    RST 18H
+    DB 76H
+RK_POLL:
+    CALL RK_CTRLSPACE
+    JR C,RK_MARK
+    LD A,4
+    RST 18H
+    DB 0DH
+    JR NZ,RK_GOT
+    HALT
+    JR RK_POLL
+RK_MARK:
+    LD BC,0010H
+RK_GOT:
+    CALL MZ_INPUT_ACCEPT
+    JP NC,RK_POLL
+    LD (_V_KEY),HL
+    LD H,0
+    LD L,C
+    LD (_V_MODS),HL
+    ; キー情報を退避してから入力待ち前のカーソル状態へ戻す。
+    LD A,3
+    RST 18H
+    DB 76H
+    POP IY
+    POP IX
+    RET
+RK_CTRLSPACE:
+    LD A,I
+    PUSH AF
+    DI
+    IN A,(0E8H)
+    LD D,A
+    AND 0E0H
+    OR 1BH
+    OUT (0E8H),A
+    IN A,(0EAH)
+    LD B,A
+    LD A,D
+    AND 0E0H
+    OR 13H
+    OUT (0E8H),A
+    IN A,(0EAH)
+    LD C,A
+    LD A,D
+    OUT (0E8H),A
+    POP AF
+    JP PO,RK_IFF_DONE
+    EI
+RK_IFF_DONE:
+    BIT 4,B
+    JR NZ,RK_RELEASED
+    BIT 1,C
+    JR NZ,RK_RELEASED
+    LD A,(RK_HELD)
+    OR A
+    RET NZ
+    INC A
+    LD (RK_HELD),A
+    SCF
+    RET
+RK_RELEASED:
+    XOR A
+    LD (RK_HELD),A
+    RET
+RK_HELD: DB 0
+    #END
+}
+
+// slash用：キーの状態機械を1回進める。RETURNは呼出し元の編集ループ継続に対応する。
+DISPATCH_KEY()
+{
+    IF (KEY == 0) {
+        REGION_START = POS; REGION_VALID = 1; MSG = 13; PREFIX = 0; META = 0; RETURN;
+    }
+    IF ((MODS AND $80) != 0) {
+        IF (KEY == $93) { PREFIX = 0; META = 0; MSG = 0; REGION_VALID = 0; }
+        ELSE IF (KEY == $95) { PREFIX = 0; META = 1; }
+        ELSE IF (KEY == $99) { SHOW_HELP(); }
+        RETURN;
+    }
+    IF (KEY == 27) { PREFIX = 0; META = 1; RETURN; }
+    IF (KEY == 7) { PREFIX = 0; META = 0; MSG = 0; REGION_VALID = 0; RETURN; }
+    IF (PREFIX != 0) {
+        PREFIX = 0;
+        IF (KEY == 19) { SAVE_AS = 0; SAVE_FILE(); }
+        ELSE IF (KEY == 23) { SAVE_AS = 1; SAVE_FILE(); }
+        ELSE IF (KEY == 3) { REQUEST_QUIT(); }
+        ELSE { MSG = 7; }
+        RETURN;
+    }
+    IF (META != 0) {
+        META = 0;
+        IF ((KEY == $77) OR (KEY == $57)) {
+            COPY_REGION();
+        } ELSE IF (KEY == $3C) { GOTO_POS(0); }
+        ELSE IF (KEY == $3E) { GOTO_POS(SIZE); }
+        ELSE IF (KEY == $3F) { SHOW_HELP(); }
+        RETURN;
+    }
+    EDIT_KEY();
+}

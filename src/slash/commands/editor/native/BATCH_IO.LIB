@@ -1,0 +1,131 @@
+#include "SLASH_BSD_READ.LIB"
+// IOCS選択と例外捕捉を256バイト単位へまとめる。本文ページをマップ中には呼ばない。
+VAR BYTE IO_BUF[];
+VAR WORD IO_COUNT, IO_EOF, IO_PTR, IO_LEFT, IO_VALUE, IO_INDEX;
+
+READ_BATCH()
+{
+    IO_BUF=$A000; IO_PTR=$A000;
+    IO_INDEX=BSR_READ(IO_BUF,256);IO_COUNT=BSR_COUNT;IO_EOF=BSR_EOF;
+    RETURN IO_INDEX;
+}
+
+PREP_WRITE_BATCH()
+{
+    #ASM
+    LD HL,IO_WRITE_OP
+    LD (_HL),HL
+    JP IO_WRITE_READY
+IO_WRITE_OP:
+    LD A,2
+    RST 18H
+    DB 2EH
+    LD HL,(_V_IO_COUNT)
+    LD B,L
+    LD HL,0A000H
+IO_WRITE_NEXT:
+    LD A,(HL)
+    RST 18H
+    DB 26H
+    INC HL
+    DJNZ IO_WRITE_NEXT
+    RET
+IO_WRITE_READY:
+    #END
+}
+
+// 論理KからIO_COUNTバイトをA000hへ組み立てる。GETの引数処理を繰返さない。
+PREP_SAVE_BUFFER()
+{
+    #ASM
+    LD HL,0A000H
+    LD (_V_IO_PTR),HL
+    LD DE,(_V_K)
+    LD BC,(_V_IO_COUNT)
+IO_SAVE_NEXT:
+    PUSH BC
+    CALL ED_GET_BYTE
+    POP BC
+    LD HL,(_V_IO_PTR)
+    LD (HL),A
+    INC HL
+    LD (_V_IO_PTR),HL
+    INC DE
+    DEC BC
+    LD A,B
+    OR C
+    JR NZ,IO_SAVE_NEXT
+    #END
+}
+
+// CR/LFを同じバッファ内で正規化。PREVCRはバッチ境界でも保持する。
+NORMALIZE_BATCH()
+{
+    #ASM
+    PUSH IX
+    LD IX,(_V_SIZE)
+    LD HL,0A000H
+    LD DE,0A000H
+    LD BC,(_V_IO_COUNT)
+IO_NORM_NEXT:
+    LD A,B
+    OR C
+    JR Z,IO_NORM_DONE
+    LD A,(HL)
+    INC HL
+    DEC BC
+    OR A
+    JR Z,IO_NORM_ZERO
+    CP 10
+    JR NZ,IO_NORM_OTHER
+    LD A,(_V_PREVCR)
+    OR A
+    JR Z,IO_NORM_LF
+    XOR A
+    LD (_V_PREVCR),A
+    JR IO_NORM_NEXT
+IO_NORM_LF:
+    LD A,13
+    JR IO_NORM_RESET
+IO_NORM_OTHER:
+    CP 13
+    JR NZ,IO_NORM_RESET
+    PUSH AF
+    LD A,1
+    LD (_V_PREVCR),A
+    POP AF
+    JR IO_NORM_EMIT
+IO_NORM_RESET:
+    PUSH AF
+    XOR A
+    LD (_V_PREVCR),A
+    POP AF
+IO_NORM_EMIT:
+    PUSH AF
+    LD A,IXH
+    AND IXL
+    INC A
+    JR Z,IO_NORM_FULL
+    POP AF
+    LD (DE),A
+    INC DE
+    INC IX
+    JR IO_NORM_NEXT
+IO_NORM_FULL:
+    POP AF
+    LD BC,0111H
+    JR IO_NORM_ERROR
+IO_NORM_ZERO:
+    LD BC,0110H
+IO_NORM_ERROR:
+    LD (_V_ERR),BC
+IO_NORM_DONE:
+    LD (_V_SIZE),IX
+    EX DE,HL
+    LD DE,0A000H
+    OR A
+    SBC HL,DE
+    LD (_V_IO_VALUE),HL
+    POP IX
+    #END
+}

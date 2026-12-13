@@ -1,0 +1,56 @@
+; 調査用ALGO呼出し。IOCSを低位スタックで呼び、共通エラーもここへ戻す。
+ORG 06000H
+    LD (APP_SP),SP
+    DI
+    LD HL,(059EH)
+    LD (OLD_HOOK),HL
+    LD HL,CPU_SAVE
+    LD BC,08B5H
+    XOR A
+    OUT (0B4H),A
+    INIR
+    LD HL,0570H
+    LD DE,SOFT_SAVE
+    LD BC,24
+    LDIR
+    LD HL,CPU_SAVE
+    LD DE,0570H
+    LD BC,8
+    LDIR
+    LD HL,ALGO_ERROR
+    LD (059EH),HL
+    LD SP,(0FE04H)
+    EI
+    LD A,2
+    RST 18H
+    DB 1AH
+    XOR A
+    JR ALGO_FINISH
+ALGO_ERROR:
+ALGO_FINISH:
+    DI
+    LD (ERROR_CODE),A
+    LD HL,(OLD_HOOK)
+    LD (059EH),HL
+    LD HL,SOFT_SAVE
+    LD DE,0570H
+    LD BC,24
+    LDIR
+    LD HL,CPU_SAVE
+    LD BC,08B5H
+    XOR A
+    OUT (0B4H),A
+    OTIR
+    LD SP,(APP_SP)
+    LD A,(ERROR_CODE)
+    LD L,A
+    LD H,0
+    EI
+    RET
+APP_SP: DW 0
+OLD_HOOK: DW 0
+ERROR_CODE: DB 0
+CPU_SAVE: DS 8
+SOFT_SAVE: DS 24
+    DB 'slashCMD',6,0
+    DW 0E000H,1,992

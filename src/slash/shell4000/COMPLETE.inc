@@ -1,0 +1,502 @@
+; slash用：補完ワークは各シェルの配置に従う。
+; Directory snapshot survives ERCVR. The guard is independent of app bridges.
+CT_ENTRIES EQU CT_BASE_ADDR+00H
+CT_PATH EQU CT_BASE_ADDR+0800H
+CT_LEAF EQU CT_BASE_ADDR+0840H
+CT_COMMON EQU CT_BASE_ADDR+0880H
+CT_NAME EQU CT_BASE_ADDR+0900H
+CT_START EQU CT_BASE_ADDR+0920H
+CT_BASE EQU CT_BASE_ADDR+0921H
+CT_QUOTE EQU CT_BASE_ADDR+0922H
+CT_LEAFLEN EQU CT_BASE_ADDR+0923H
+CT_COUNT EQU CT_BASE_ADDR+0924H
+CT_COMMONLEN EQU CT_BASE_ADDR+0925H
+CT_INDEX EQU CT_BASE_ADDR+0926H
+CT_ENTRY EQU CT_BASE_ADDR+0927H
+CT_NAMELEN EQU CT_BASE_ADDR+0929H
+CT_ARMED EQU CT_BASE_ADDR+092AH
+CT_ARG EQU CT_BASE_ADDR+092BH
+CT_WORD EQU CT_BASE_ADDR+092CH
+CT_TRY_OP EQU CT_BASE_ADDR+0930H
+CT_TRY_SP EQU CT_BASE_ADDR+0932H
+CT_TRY_VECTOR EQU CT_BASE_ADDR+0934H
+CT_TRY_IFF EQU CT_BASE_ADDR+0936H
+CT_TRY_CODE EQU CT_BASE_ADDR+0938H
+CT_TRY_CPU EQU CT_BASE_ADDR+0939H
+CT_TRY_MAPS EQU CT_BASE_ADDR+0941H
+CT_COMPLETE:
+    LD A,(HR_OVERFLOW)
+    OR A
+    JP NZ,HR_WAIT
+    LD A,(HR_LEN)
+    LD B,A
+    LD A,(HR_POS)
+    CP B
+    JP NZ,HR_WAIT
+    XOR A
+    LD (CT_START),A
+    LD (CT_QUOTE),A
+    LD (CT_ARG),A
+    LD (CT_WORD),A
+    LD HL,(HR_PTR)
+    LD C,0
+CT_SCAN:
+    LD A,(HL)
+    OR A
+    JR Z,CT_SCANNED
+    CP ' '
+    JR Z,CT_SCAN_SPACE
+    LD A,1
+    LD (CT_WORD),A
+    LD A,(HL)
+    CP '"'
+    JR NZ,CT_SCAN_SPACE
+    LD A,(CT_QUOTE)
+    XOR 1
+    LD (CT_QUOTE),A
+    OR A
+    JR Z,CT_SCAN_NEXT
+    LD A,(CT_START)
+    CP C
+    JR NZ,CT_SCAN_NEXT
+    INC A
+    LD (CT_START),A
+    JR CT_SCAN_NEXT
+CT_SCAN_SPACE:
+    CP ' '
+    JR NZ,CT_SCAN_NEXT
+    LD A,(CT_QUOTE)
+    OR A
+    JR NZ,CT_SCAN_NEXT
+    LD A,(CT_WORD)
+    OR A
+    JR Z,CT_SCAN_NEXT
+    LD (CT_ARG),A
+    LD A,C
+    INC A
+    LD (CT_START),A
+CT_SCAN_NEXT:
+    INC HL
+    INC C
+    JR CT_SCAN
+CT_SCANNED:
+    LD A,(CT_ARG)
+    OR A
+    JR NZ,CT_ARGUMENT
+    ; Only explicit ./ at the first token: no bare-command or PATH search.
+    LD A,(CT_START)
+    CALL HR_OFFSET
+    LD A,(HL)
+    CP '.'
+    JP NZ,HR_WAIT
+    INC HL
+    LD A,(HL)
+    CP '/'
+    JP NZ,HR_WAIT
+    JR CT_TOKEN_READY
+CT_ARGUMENT:
+    LD A,(CT_START)
+    OR A
+    JP Z,HR_WAIT
+CT_TOKEN_READY:
+    LD A,(CT_START)
+    LD B,A
+    LD A,(HR_LEN)
+    SUB B
+    CP 64
+    JP NC,HR_WAIT
+    LD A,B
+    LD (CT_BASE),A
+    CALL HR_OFFSET
+    LD C,B
+CT_FIND_BASE:
+    LD A,(HL)
+    OR A
+    JR Z,CT_BASE_FOUND
+    CP '*'
+    JP Z,HR_WAIT
+    CP '?'
+    JP Z,HR_WAIT
+    CP '"'
+    JP Z,HR_WAIT
+    CP ':'
+    JR Z,CT_SEPARATOR
+    CP '/'
+    JR NZ,CT_FIND_NEXT
+CT_SEPARATOR:
+    LD A,C
+    INC A
+    LD (CT_BASE),A
+CT_FIND_NEXT:
+    INC HL
+    INC C
+    JR CT_FIND_BASE
+CT_BASE_FOUND:
+    LD A,(CT_START)
+    CALL HR_OFFSET
+    LD A,(CT_START)
+    LD B,A
+    LD A,(CT_BASE)
+    SUB B
+    LD B,A
+    LD DE,CT_PATH
+    OR A
+    JR Z,CT_PATH_END
+CT_COPY_PATH:
+    LD A,(HL)
+    LD (DE),A
+    INC HL
+    INC DE
+    DJNZ CT_COPY_PATH
+CT_PATH_END:
+    XOR A
+    LD (DE),A
+    LD DE,CT_LEAF
+    LD B,0
+CT_COPY_LEAF:
+    LD A,(HL)
+    LD (DE),A
+    OR A
+    JR Z,CT_LEAF_END
+    INC B
+    INC HL
+    INC DE
+    JR CT_COPY_LEAF
+CT_LEAF_END:
+    LD A,B
+    LD (CT_LEAFLEN),A
+    LD HL,CT_READ_DIR
+    CALL CT_TRY
+    JP NZ,HR_WAIT
+    LD HL,1000H
+    LD DE,CT_ENTRIES
+    LD BC,2048
+    LDIR
+    LD HL,CT_RECOVER
+    CALL CT_TRY
+    JP NZ,HR_WAIT
+    XOR A
+    LD (CT_COUNT),A
+    CALL CT_RESET_SCAN
+CT_MATCH_LOOP:
+    CALL CT_MATCH
+    JR NC,CT_MATCH_NEXT
+    LD A,(CT_COUNT)
+    INC A
+    LD (CT_COUNT),A
+    CP 1
+    JR NZ,CT_SHRINK
+    LD HL,CT_NAME
+    LD DE,CT_COMMON
+    LD BC,20
+    LDIR
+    LD A,(CT_NAMELEN)
+    LD (CT_COMMONLEN),A
+    JR CT_MATCH_NEXT
+CT_SHRINK:
+    LD HL,CT_NAME
+    LD DE,CT_COMMON
+    LD A,(CT_COMMONLEN)
+    LD B,A
+    LD C,0
+    OR A
+    JR Z,CT_MATCH_NEXT
+CT_COMPARE_COMMON:
+    LD A,(DE)
+    CP (HL)
+    JR NZ,CT_SHRUNK
+    INC HL
+    INC DE
+    INC C
+    DJNZ CT_COMPARE_COMMON
+CT_SHRUNK:
+    LD A,C
+    LD HL,CT_COMMON
+    CALL HR_TRIM
+    LD (CT_COMMONLEN),A
+CT_MATCH_NEXT:
+    CALL CT_NEXT
+    JR NZ,CT_MATCH_LOOP
+    LD A,(CT_COUNT)
+    OR A
+    JP Z,HR_WAIT
+    CP 1
+    JR Z,CT_INSERT
+    LD A,(CT_ARMED)
+    OR A
+    JR NZ,CT_SHOW
+    LD A,1
+    LD (CT_ARMED),A
+CT_INSERT:
+    LD A,(CT_BASE)
+    LD B,A
+    LD A,(CT_COMMONLEN)
+    ADD A,B
+    CP 128
+    JP NC,HR_WAIT
+    LD (HR_LEN),A
+    LD (HR_POS),A
+    LD A,B
+    CALL HR_OFFSET
+    EX DE,HL
+    LD HL,CT_COMMON
+    LD A,(CT_COMMONLEN)
+    LD B,A
+    OR A
+    JR Z,CT_INSERT_END
+CT_INSERT_CHAR:
+    LD A,(HL)
+    LD (DE),A
+    INC HL
+    INC DE
+    DJNZ CT_INSERT_CHAR
+CT_INSERT_END:
+    XOR A
+    LD (DE),A
+    LD (HR_OVERFLOW),A
+    JP HR_REDRAW
+CT_SHOW:
+    LD A,13
+    CALL HR_PUT
+    CALL CT_RESET_SCAN
+CT_SHOW_NEXT:
+    CALL CT_MATCH
+    JR NC,CT_SHOW_SKIP
+    LD HL,CT_NAME
+CT_SHOW_CHAR:
+    CALL HR_STRING
+CT_SHOW_END:
+    LD A,' '
+    CALL HR_PUT
+    CALL HR_PUT
+CT_SHOW_SKIP:
+    CALL CT_NEXT
+    JR NZ,CT_SHOW_NEXT
+    LD A,13
+    CALL HR_PUT
+    PUSH IX
+    PUSH IY
+    CALL SHOW_PROMPT
+    POP IY
+    POP IX
+    LD HL,(05E2H)
+    LD (HR_X),HL
+    XOR A
+    LD (HR_DRAW),A
+    LD (CT_ARMED),A
+    JP HR_REDRAW
+CT_RESET_SCAN:
+    XOR A
+    LD (CT_INDEX),A
+    LD HL,CT_ENTRIES
+    LD (CT_ENTRY),HL
+    RET
+CT_NEXT:
+    LD HL,(CT_ENTRY)
+    LD DE,32
+    ADD HL,DE
+    LD (CT_ENTRY),HL
+    LD A,(CT_INDEX)
+    INC A
+    LD (CT_INDEX),A
+    CP 64
+    RET
+CT_MATCH:
+    LD HL,(CT_ENTRY)
+    LD A,(HL)
+    OR A
+    RET Z
+    BIT 7,A
+    JR NZ,CT_NO_MATCH
+    LD C,A
+    INC HL
+    LD DE,CT_NAME
+    LD B,17
+CT_NAME_CHAR:
+    LD A,(HL)
+    OR A
+    JR Z,CT_NAME_END
+    CP 13
+    JR Z,CT_NAME_END
+    CP ' '
+    JR NZ,CT_NAME_PUT
+    LD A,(CT_QUOTE)
+    OR A
+    JR Z,CT_NO_MATCH
+    LD A,' '
+CT_NAME_PUT:
+    LD (DE),A
+    INC HL
+    INC DE
+    DJNZ CT_NAME_CHAR
+CT_NAME_END:
+    LD A,C
+    CP 15
+    JR NZ,CT_NAME_TERMINATE
+    LD A,'/'
+    LD (DE),A
+    INC DE
+CT_NAME_TERMINATE:
+    XOR A
+    LD (DE),A
+    LD HL,CT_NAME
+    EX DE,HL
+    OR A
+    SBC HL,DE
+    LD A,L
+    LD (CT_NAMELEN),A
+    LD A,(CT_LEAFLEN)
+    LD B,A
+    OR A
+    JR Z,CT_YES_MATCH
+    LD HL,CT_LEAF
+    LD DE,CT_NAME
+CT_PREFIX:
+    LD A,(DE)
+    CP (HL)
+    JR NZ,CT_NO_MATCH
+    INC HL
+    INC DE
+    DJNZ CT_PREFIX
+CT_YES_MATCH:
+    SCF
+    RET
+CT_NO_MATCH:
+    OR A
+    RET
+CT_READ_DIR:
+    ; Explicitly establish the current directory before a relative lookup.
+    RST 18H
+    DB 2AH
+    LD A,B
+    OR A
+    JR Z,CT_CURRENT_READY
+    LD L,B
+    LD H,0
+    ADD HL,DE
+    DEC HL
+    LD A,(HL)
+    INC HL
+    CP ':'
+    JR Z,CT_CURRENT_NAME
+    CP '/'
+    JR Z,CT_CURRENT_NAME
+    LD (HL),'/'
+    INC HL
+    INC B
+CT_CURRENT_NAME:
+    LD (HL),0
+    RST 18H
+    DB 2CH
+CT_CURRENT_READY:
+    LD HL,CT_PATH
+    LD A,(HL)
+    OR A
+    JR Z,CT_ALL
+    LD DE,0A01H
+    LD B,0
+CT_STAGE:
+    LD A,(HL)
+    LD (DE),A
+    OR A
+    JR Z,CT_PATH_READY
+    INC HL
+    INC DE
+    INC B
+    JR CT_STAGE
+CT_PATH_READY:
+    LD DE,0A01H
+    RST 18H
+    DB 2CH
+    JR CT_DIR
+CT_ALL:
+    LD HL,002AH
+    LD (0A01H),HL
+    LD HL,0A01H
+CT_DIR:
+    XOR A
+    RST 18H
+    DB 39H
+    RET
+CT_RECOVER:
+    RST 18H
+    DB 43H
+    RET
+; Same self-contained map/error isolation used by native ZBASIC/Z80AS.
+CT_TRY:
+    LD (CT_TRY_OP),HL
+    PUSH IX
+    PUSH IY
+    EXX
+    PUSH BC
+    PUSH DE
+    PUSH HL
+    EXX
+    EX AF,AF'
+    PUSH AF
+    EX AF,AF'
+    LD A,I
+    PUSH AF
+    POP HL
+    LD (CT_TRY_IFF),HL
+    DI
+    LD (CT_TRY_SP),SP
+    LD HL,(059EH)
+    LD (CT_TRY_VECTOR),HL
+    LD HL,CT_TRY_CPU
+    LD BC,08B5H
+    XOR A
+    OUT (0B4H),A
+    INIR
+    LD HL,0570H
+    LD DE,CT_TRY_MAPS
+    LD BC,24
+    LDIR
+    LD HL,CT_TRY_CPU
+    LD DE,0570H
+    LD BC,8
+    LDIR
+    LD HL,CT_TRY_ERROR
+    LD (059EH),HL
+    XOR A
+    LD (CT_TRY_CODE),A
+    EI
+    CALL CT_TRY_CALL
+    JR CT_TRY_FINISH
+CT_TRY_ERROR:
+    LD (CT_TRY_CODE),A
+CT_TRY_FINISH:
+    DI
+    LD SP,(CT_TRY_SP)
+    LD HL,(CT_TRY_VECTOR)
+    LD (059EH),HL
+    LD HL,CT_TRY_MAPS
+    LD DE,0570H
+    LD BC,24
+    LDIR
+    LD HL,CT_TRY_CPU
+    LD BC,08B5H
+    XOR A
+    OUT (0B4H),A
+    OTIR
+    EX AF,AF'
+    POP AF
+    EX AF,AF'
+    EXX
+    POP HL
+    POP DE
+    POP BC
+    EXX
+    POP IY
+    POP IX
+    LD A,(CT_TRY_IFF)
+    AND 4
+    JR Z,CT_TRY_OFF
+    EI
+CT_TRY_OFF:
+    LD A,(CT_TRY_CODE)
+    OR A
+    RET
+CT_TRY_CALL:
+    LD HL,(CT_TRY_OP)
+    JP (HL)

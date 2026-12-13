@@ -1,0 +1,60 @@
+// slash用：オプション・ファイル名・資源変化の表示。引数とメッセージは維持する。
+
+PARSE_OPTIONS()
+VAR WORD N;
+VAR BYTE OPTION[];
+{
+    QUIET = 0; FILE_ARG = 0; ALLOW_VRAM = 0;
+    IF ((ARGC < 1) OR (ARGC > 4)) { RETURN 0; }
+    N = 1;
+    WHILE N < ARGC {
+        OPTION = ARGV[N];
+        IF ((OPTION[0] == $2D) AND (OPTION[1] == $71) AND (OPTION[2] == 0)) {
+            IF (QUIET != 0) { RETURN 0; } QUIET = 1;
+        } ELSE IF ((OPTION[0] == $2D) AND (OPTION[1] == $2D) AND (OPTION[2] == $76) AND (OPTION[3] == $72) AND (OPTION[4] == $61) AND (OPTION[5] == $6D) AND (OPTION[6] == 0)) {
+            IF (ALLOW_VRAM != 0) { RETURN 0; } ALLOW_VRAM = 1;
+        } ELSE {
+            IF ((OPTION[0] == $2D) OR (FILE_ARG != 0)) { RETURN 0; }
+            FILE_ARG = N;
+        }
+        N = N + 1;
+    }
+    RETURN 1;
+}
+
+VALID_NAME(BYTE NAME[])
+VAR WORD N;
+{
+    N = 0;
+    WHILE NAME[N] != 0 {
+        IF ((NAME[N] == $2A) OR (NAME[N] == $3F)) { RETURN 0; }
+        N = N + 1;
+    }
+    IF (N == 0) { RETURN 0; }
+    RETURN ((NAME[N - 1] != $2F) AND (NAME[N - 1] != $3A));
+}
+
+
+REPORT_RESOURCE_CHANGE()
+{
+    REFRESH_RESOURCES();
+    IF ((QUIET != 0) OR (API_VERSION < $0109)) { RETURN; }
+    NEW_THIRD = 255; IF (API_VERSION >= $010A) { NEW_THIRD = RESOURCE_TAIL[0]; }
+    RESOURCE_CAPACITY = 8192;
+    IF (RESOURCE_INFO[15] != 255) { RESOURCE_CAPACITY = RESOURCE_CAPACITY + 8192; }
+    IF (NEW_THIRD != 255) { RESOURCE_CAPACITY = RESOURCE_CAPACITY + 8192; }
+    IF (OLD_EXTRA != RESOURCE_INFO[15]) {
+        IF (OLD_EXTRA != 255) { REPORT_PAGE(OLD_EXTRA, 1); }
+        IF (RESOURCE_INFO[15] != 255) { REPORT_PAGE(RESOURCE_INFO[15], 0); }
+    }
+    IF (OLD_THIRD != NEW_THIRD) {
+        IF (OLD_THIRD != 255) { REPORT_PAGE(OLD_THIRD, 1); }
+        IF (NEW_THIRD != 255) { REPORT_PAGE(NEW_THIRD, 0); }
+    }
+}
+REPORT_PAGE(BLOCK, RELEASED)
+{
+    PRINT("S-MUSIC: "); IF (RELEASED != 0) { PRINT("released "); }
+    PRINT("additional music block ",HEX2$(BLOCK),"h (capacity ",RESOURCE_CAPACITY," bytes)",/);
+}
+

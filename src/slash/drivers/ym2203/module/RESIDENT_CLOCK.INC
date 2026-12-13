@@ -1,0 +1,44 @@
+; 32bitの実行済み更新数。未処理IRQを壁時計から補完しない。
+; SOUND_PLAY受理時と予約曲切替時だけ新しいセッションになる。
+CLOCK_BEGIN:
+    LD HL,(CLOCK_SESSION)
+    INC HL
+    LD (CLOCK_SESSION),HL
+    LD HL,0
+    LD (CLOCK_UPDATES),HL
+    LD (CLOCK_UPDATES+2),HL
+    XOR A
+    LD (CLOCK_FLAGS),A
+    RET
+CLOCK_TICK:
+    LD HL,CLOCK_IRQS
+    JP CLOCK_INC32
+CLOCK_BGM_TICK:
+    LD A,(SONG_MODE)
+    OR A
+    RET Z
+    LD A,(S_ACTIVE)
+    OR A
+    RET Z
+    LD A,2
+    LD (CLOCK_FLAGS),A
+    LD HL,CLOCK_UPDATES
+CLOCK_INC32:
+    INC (HL)
+    RET NZ
+    INC HL
+    INC (HL)
+    RET NZ
+    INC HL
+    INC (HL)
+    RET NZ
+    INC HL
+    INC (HL)
+    RET
+CLOCK_SNAPSHOT:
+    DB 1
+CLOCK_FLAGS: DB 0
+CLOCK_SESSION: DW 0
+CLOCK_UPDATES: DW 0,0
+CLOCK_IRQS: DW 0,0
+    DB 0,0,0,0

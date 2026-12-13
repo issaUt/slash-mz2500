@@ -1,0 +1,440 @@
+    JP F_TICK
+    JP F_START
+    JP F_STOP
+F_ACTIVE: DB 0
+F_ERROR_CODE: DB 0
+F_TICKF_SEEN: DW 0
+F_POINTER: DW 0
+F_LEFT: DW 0
+F_WAIT_LEFT: DW 0
+F_FORMAT: DB 0
+F_FRACTIONAL: DB 0
+F_PHASE: DW 0
+F_LOOP_POINTER: DW 0
+F_LOOP_LEFT: DW 0
+F_START:
+    LD A,(F_ACTIVE)
+    OR A
+    JP NZ,F_BUSY
+    XOR A
+    LD (F_ERROR_CODE),A
+    LD HL,0
+    LD (F_TICKF_SEEN),HL
+    LD HL,F_SEQUENCE
+    LD DE,F_MAGIC
+    LD B,3
+F_CHECK_MAGIC:
+    LD A,(DE)
+    CP (HL)
+    JP NZ,F_FAILED
+    INC DE
+    INC HL
+    DJNZ F_CHECK_MAGIC
+    LD A,(HL)
+    OR A
+    JP NZ,F_FAILED
+    XOR A
+F_FORMAT_SET:
+    LD (F_FORMAT),A
+    PUSH HL
+    LD HL,F_SINGLE_REGISTER
+    CP 2
+    JR C,F_REGISTER_SELECTED
+    LD HL,F_MULTI_REGISTER
+F_REGISTER_SELECTED:
+    LD (F_REGISTER_TARGET+1),HL
+    AND 1
+    LD (F_FRACTIONAL),A
+    POP HL
+    INC HL
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    LD A,D
+    OR E
+    JP Z,F_FAILED
+    LD (F_LEFT),DE
+    LD HL,(F_RECORDS)
+    OR A
+    SBC HL,DE
+    JP NZ,F_FAILED
+    LD HL,(F_SEQUENCE+6)
+    LD DE,50
+    OR A
+    SBC HL,DE
+    JP NZ,F_FAILED
+    LD HL,312
+    LD (F_PHASE),HL
+    LD HL,F_SEQUENCE+8
+    LD A,(F_FRACTIONAL)
+    OR A
+    JR Z,F_HEADER_DONE
+    LD HL,(F_SEQUENCE+10)
+    LD DE,625
+    OR A
+    SBC HL,DE
+    JP NZ,F_FAILED
+    LD HL,(F_SEQUENCE+8)
+    LD A,H
+    OR L
+    JP Z,F_FAILED
+    PUSH HL
+    LD DE,(F_RECORDS)
+    OR A
+    SBC HL,DE
+    POP HL
+    JP NC,F_FAILED
+    PUSH HL
+    LD DE,(F_RECORDS)
+    EX DE,HL
+    OR A
+    SBC HL,DE
+    LD (F_LOOP_LEFT),HL
+    POP HL
+    ADD HL,HL
+    LD D,H
+    LD E,L
+    ADD HL,HL
+    ADD HL,DE
+    LD DE,F_SEQUENCE+12
+    ADD HL,DE
+    LD (F_LOOP_POINTER),HL
+    DEC HL
+    LD A,(HL)
+    OR A
+    JP NZ,F_FAILED
+    DEC HL
+    LD A,(HL)
+    CP $FD
+    JP NZ,F_FAILED
+    LD HL,F_SEQUENCE+12
+F_HEADER_DONE:
+    LD (F_POINTER),HL
+    LD A,1
+    LD (F_ACTIVE),A
+    CALL F_LOAD_WAIT
+    RET C
+    ; Begin on the next IRQ so all note intervals share its phase.
+    OR A
+    RET
+F_BUSY:
+    SCF
+    RET
+F_TICK:
+    LD HL,(F_TICKF_SEEN)
+    INC HL
+    LD (F_TICKF_SEEN),HL
+    LD A,(F_ACTIVE)
+    OR A
+    RET Z
+    LD HL,(F_WAIT_LEFT)
+    LD A,H
+    OR L
+    JR Z,F_PROCESS
+    DEC HL
+    LD (F_WAIT_LEFT),HL
+    LD A,H
+    OR L
+    RET NZ
+F_PROCESS:
+    LD B,64
+    LD A,(F_FORMAT)
+    OR A
+    JR Z,F_NEXT_RECORD
+    BIT 1,A
+    LD B,48
+    JR Z,F_NEXT_RECORD
+    LD B,40
+F_NEXT_RECORD:
+    LD HL,(F_WAIT_LEFT)
+    LD A,H
+    OR L
+    JP NZ,F_FINISH_IRQ
+    LD HL,(F_LEFT)
+    LD A,H
+    OR L
+    JP Z,F_FAILED
+    DEC HL
+    LD (F_LEFT),HL
+F_RECORD_FETCH:
+    LD HL,(F_POINTER)
+    INC HL
+    INC HL
+    LD A,(F_FRACTIONAL)
+    OR A
+    JR Z,F_RECORD_POSITION
+    INC HL
+    INC HL
+F_RECORD_POSITION:
+    LD A,(HL)
+    INC HL
+    LD E,(HL)
+    INC HL
+    LD (F_POINTER),HL
+F_RECORD_DISPATCH:
+    CP $FD
+    JP Z,F_LOOP_MARKER
+    CP $FE
+    JP Z,F_LOOP_END
+    CP $FF
+    JP Z,F_END_RECORD
+F_REGISTER_TARGET:
+    JP F_SINGLE_REGISTER
+F_SINGLE_REGISTER:
+    CP $28
+    JR Z,F_KEY_RECORD
+    CP $B0
+    JR Z,F_ALGORITHM_RECORD
+    CP $A0
+    JR Z,F_WRITE_RECORD
+    CP $A4
+    JR Z,F_WRITE_RECORD
+    CP $30
+    JP C,F_FAILED
+    CP $9D
+    JP NC,F_FAILED
+    LD D,A
+    AND 3
+    JP NZ,F_FAILED
+    LD A,D
+    JR F_WRITE_RECORD
+F_KEY_RECORD:
+    LD D,A
+    LD A,E
+    OR A
+    JR Z,F_KEY_OK
+    AND $0F
+    JP NZ,F_FAILED
+F_KEY_OK:
+    LD A,D
+    JR F_WRITE_RECORD
+; AL/FBは下位6bit。タイマー・モード等の禁止レジスタは従来どおり拒否する。
+F_ALGORITHM_RECORD:
+    LD A,E
+    CP 64
+    JP NC,F_FAILED
+    LD A,$B0
+F_MULTI_REGISTER:
+    LD D,A
+    CP $28
+    JR Z,F_MULTI_KEY
+    CP $A0
+    JR C,F_MULTI_OPERATOR
+    CP $A3
+    JR C,F_WRITE_RECORD
+    CP $A4
+    JP C,F_FAILED
+    CP $A7
+    JR C,F_WRITE_RECORD
+    CP $B0
+    JP C,F_FAILED
+    CP $B3
+    JP NC,F_FAILED
+    LD A,E
+    CP 64
+    JP NC,F_FAILED
+    LD A,D
+    JR F_WRITE_RECORD
+F_MULTI_OPERATOR:
+    CP $30
+    JP C,F_FAILED
+    CP $9F
+    JP NC,F_FAILED
+    AND 3
+    CP 3
+    JP Z,F_FAILED
+    LD A,D
+    JR F_WRITE_RECORD
+; キーオンは4スロットの任意マスクを許可。下位はFM1～3の指定だけ。
+F_MULTI_KEY:
+    LD A,E
+    AND $0F
+    CP 3
+    JP NC,F_FAILED
+    LD A,E
+    AND $0C
+    JP NZ,F_FAILED
+F_MULTI_KEY_OK:
+    LD A,$28
+    JR F_WRITE_RECORD
+F_WRITE_RECORD:
+    CALL EFFECT_FRAME_WRITE
+    JP C,F_FAILED
+F_AFTER_WRITE:
+    LD HL,(F_LEFT)
+    LD A,H
+    OR L
+    JP Z,F_FAILED
+    CALL F_LOAD_WAIT
+    RET C
+F_RECORD_DONE:
+    DEC B
+    JP NZ,F_NEXT_RECORD
+    ; A positive wait is safe after the maximum group; another immediate
+    ; record would exceed the per-update work budget.
+    LD HL,(F_WAIT_LEFT)
+    LD A,H
+    OR L
+    JP Z,F_FAILED
+F_FINISH_IRQ:
+    CALL OPN_IRQ_FINISH
+    JP C,F_FAILED
+    OR A
+    RET
+F_LOOP_MARKER:
+    LD A,(F_FRACTIONAL)
+    OR A
+    JP Z,F_FAILED
+    LD A,E
+    OR A
+    JP NZ,F_FAILED
+    LD HL,(F_POINTER)
+    LD DE,(F_LOOP_POINTER)
+    OR A
+    SBC HL,DE
+    JP NZ,F_FAILED
+    CALL F_LOAD_WAIT
+    RET C
+    JP F_RECORD_DONE
+F_LOOP_END:
+    LD A,(F_FRACTIONAL)
+    OR A
+    JP Z,F_FAILED
+    LD A,E
+    OR A
+    JP NZ,F_FAILED
+    LD HL,(F_LEFT)
+    LD A,H
+    OR L
+    JP NZ,F_FAILED
+    CALL F_BOUNDARY
+    RET C
+    RET NZ
+    LD HL,(F_LOOP_POINTER)
+    LD (F_POINTER),HL
+    LD HL,(F_LOOP_LEFT)
+    LD (F_LEFT),HL
+    CALL F_LOAD_WAIT
+    RET C
+    JP F_RECORD_DONE
+F_END_RECORD:
+    LD A,(F_FRACTIONAL)
+    OR A
+    JP NZ,F_FAILED
+    LD A,E
+    OR A
+    JP NZ,F_FAILED
+    LD HL,(F_LEFT)
+    LD A,H
+    OR L
+    JP NZ,F_FAILED
+    CALL F_BOUNDARY
+    RET C
+    RET NZ
+F_STOP:
+    XOR A
+    LD (F_ACTIVE),A
+    CALL F_KEYOFF
+    JP C,F_FAILED
+    JP F_FINISH_IRQ
+F_LOAD_WAIT:
+    LD HL,(F_POINTER)
+    LD E,(HL)
+    INC HL
+    LD D,(HL)
+    LD (F_WAIT_LEFT),DE
+    LD A,(F_FRACTIONAL)
+    OR A
+    RET Z
+    PUSH BC
+    INC HL
+    LD C,(HL)
+    INC HL
+    LD B,(HL)
+F_WAIT_CHECK:
+    LD H,B
+    LD L,C
+    LD DE,625
+    OR A
+    SBC HL,DE
+    JP NC,F_WAIT_INVALID
+    LD HL,(F_PHASE)
+    ADD HL,BC
+    OR A
+    SBC HL,DE
+    JR NC,F_WAIT_CARRY
+    ADD HL,DE
+    JR F_WAIT_PHASE
+F_WAIT_CARRY:
+    PUSH HL
+    LD HL,(F_WAIT_LEFT)
+    INC HL
+    LD (F_WAIT_LEFT),HL
+    LD A,H
+    OR L
+    POP HL
+    JR Z,F_WAIT_INVALID
+F_WAIT_PHASE:
+    LD (F_PHASE),HL
+    POP BC
+    OR A
+    RET
+F_WAIT_INVALID:
+    POP BC
+    JP F_FAILED
+F_FAILED:
+    LD A,1
+    LD (F_ERROR_CODE),A
+    XOR A
+    LD (F_ACTIVE),A
+    CALL F_KEYOFF
+    CALL OPN_IRQ_FINISH
+    SCF
+    RET
+F_KEYOFF:
+    LD A,(F_FORMAT)
+    CP 2
+    JR NC,F_MULTI_KEYOFF
+    LD A,$28
+    LD E,0
+    JP EFFECT_WRITE
+F_MULTI_KEYOFF:
+    PUSH BC
+    LD B,3
+    LD DE,0
+F_MULTI_KEYOFF_LOOP:
+    LD A,$28
+    CALL EFFECT_WRITE
+    JR NC,F_MULTI_KEYOFF_NEXT
+    LD D,1
+F_MULTI_KEYOFF_NEXT:
+    INC E
+    DJNZ F_MULTI_KEYOFF_LOOP
+    POP BC
+    LD A,D
+    OR A
+    RET Z
+    SCF
+    RET
+F_MAGIC: DB "SFX",0
+F_RECORDS: DW 0
+F_SEQUENCE EQU $8000
+
+F_BOUNDARY:
+    XOR A
+    RET
+
+EFFECT_FRAME_WRITE:
+    CALL RES_RESERVE_SLOT
+    RET C
+    JP EFFECT_WRITE
+EFFECT_WRITE:
+    CP $28
+    JR Z,EFFECT_KEY
+    INC A
+    JP OPN_WRITE
+EFFECT_KEY:
+    INC E
+    CALL OPN_WRITE
+    DEC E
+    RET

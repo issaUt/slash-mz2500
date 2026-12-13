@@ -1,0 +1,18 @@
+// True delegates the diagnostic; false requires the caller's local output.
+// Optional ERR0/ERR1 in existing A2/A3 reserved bytes. No I/O or new service.
+SLERR_REPORT(DOMAIN,ERROR_NUMBER)
+{
+ ^HL=ERROR_NUMBER;^DE=DOMAIN;
+ #ASM
+ LD HL,(_HL)
+ LD DE,(_DE)
+ CALL SLERR_NOTIFY
+ LD L,A
+ LD H,0
+ LD (_HL),HL
+ JP SLERR_NOTIFY_END
+ INCLUDE "slash/ERROR_REPORT.INC"
+SLERR_NOTIFY_END:
+ #END
+ RETURN ^HL;
+}

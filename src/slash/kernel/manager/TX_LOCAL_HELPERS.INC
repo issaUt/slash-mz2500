@@ -1,0 +1,23 @@
+TX_HELP_RETURN EQU $
+; Fits the gap before the fixed 5ADDh HOST buffer validator.
+ORG UM_BASE_END
+KFS_TX_REPLY:
+ PUSH DE
+ PUSH BC
+ PUSH HL
+ EX DE,HL
+ LD D,H
+ LD E,L
+ INC DE
+ LD (HL),0
+ LD BC,13
+ LDIR
+ POP DE
+ POP BC
+ POP HL
+ LD (HL),E
+ INC HL
+ LD (HL),D
+ JP TX_REPLY_TAIL
+TX_REPLY_SLOT_END:
+ORG TX_HELP_RETURN

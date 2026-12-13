@@ -1,0 +1,465 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "args",
+      "path": "bin/args",
+      "source": "src/slash/commands/core/ARGS.SL",
+      "abi": 6
+    },
+    {
+      "name": "cat",
+      "path": "bin/cat",
+      "source": "src/slash/commands/file-tools/host/CAT.SL",
+      "abi": 6
+    },
+    {
+      "name": "df",
+      "path": "bin/df",
+      "source": "src/slash/commands/core/DF.SL",
+      "abi": 6
+    },
+    {
+      "name": "dump",
+      "path": "bin/dump",
+      "source": "src/slash/commands/core/DUMP.SL",
+      "abi": 6
+    },
+    {
+      "name": "mem",
+      "path": "bin/mem",
+      "source": "src/slash/commands/core/MEM.SL",
+      "abi": 6
+    },
+    {
+      "name": "drivers",
+      "path": "bin/drivers",
+      "source": "src/slash/commands/drivers/DRIVERS.SL",
+      "abi": 6
+    },
+    {
+      "name": "error",
+      "path": "bin/error",
+      "source": "src/slash/commands/core/ERROR.SL",
+      "abi": 6
+    },
+    {
+      "name": "gcls",
+      "path": "bin/gcls",
+      "source": "src/slash/commands/core/GCLS.SL",
+      "abi": 6
+    },
+    {
+      "name": "grload",
+      "path": "bin/grload",
+      "source": "src/slash/commands/graphics/GRLOAD.SL",
+      "abi": 7
+    },
+    {
+      "name": "initcrt",
+      "path": "bin/initcrt",
+      "source": "src/slash/commands/graphics/INITCRT.SL",
+      "abi": 7
+    },
+    {
+      "name": "format",
+      "path": "bin/format",
+      "source": "src/slash/commands/core/FORMAT.SL",
+      "abi": 6
+    },
+    {
+      "name": "date",
+      "path": "bin/date",
+      "source": "src/slash/commands/clock/DATE.SL",
+      "abi": 6
+    },
+    {
+      "name": "time",
+      "path": "bin/time",
+      "source": "src/slash/commands/clock/TIME.SL",
+      "abi": 6
+    },
+    {
+      "name": "kmode",
+      "path": "bin/kmode",
+      "source": "src/slash/commands/clock/KMODE.SL",
+      "abi": 6
+    },
+    {
+      "name": "scroll",
+      "path": "bin/scroll",
+      "source": "src/slash/commands/clock/SCROLL.SL",
+      "abi": 6
+    },
+    {
+      "name": "less",
+      "path": "bin/less",
+      "source": "src/slash/commands/view/LESS.SL",
+      "abi": 7
+    },
+    {
+      "name": "sl",
+      "path": "bin/sl",
+      "source": "src/slash/commands/view/SL.SL",
+      "abi": 7
+    },
+    {
+      "name": "term",
+      "path": "bin/term",
+      "source": "src/slash/commands/serial/TERM.SL",
+      "abi": 6
+    },
+    {
+      "name": "xrecv",
+      "path": "bin/xrecv",
+      "source": "src/slash/commands/serial/XRECV.SL",
+      "abi": 7
+    },
+    {
+      "name": "xsend",
+      "path": "bin/xsend",
+      "source": "src/slash/commands/serial/XSEND.SL",
+      "abi": 7
+    },
+    {
+      "name": "yrecv",
+      "path": "bin/yrecv",
+      "source": "src/slash/commands/serial/YRECV.SL",
+      "abi": 7
+    },
+    {
+      "name": "ysend",
+      "path": "bin/ysend",
+      "source": "src/slash/commands/serial/YSEND.SL",
+      "abi": 7
+    },
+    {
+      "name": "midctl",
+      "path": "smusic/midctl",
+      "source": "src/slash/commands/midi/MIDCTL.SL",
+      "abi": 6
+    },
+    {
+      "name": "midplay",
+      "path": "smusic/midplay",
+      "source": "src/slash/commands/midi/MIDPLAY.SL",
+      "abi": 6
+    },
+    {
+      "name": "midstop",
+      "path": "smusic/midstop",
+      "source": "src/slash/commands/midi/MIDSTOP.SL",
+      "abi": 6
+    },
+    {
+      "name": "smiplay",
+      "path": "smusic/smiplay",
+      "source": "src/slash/commands/smi/player/SMIPLAY.SL",
+      "abi": 7,
+      "includes": [
+        "src/slash/commands/smi",
+        "src/slash/commands/midi",
+        "src/slash/drivers/emm"
+      ]
+    },
+    {
+      "name": "smiscan",
+      "path": "smusic/smiscan",
+      "source": "src/slash/commands/smi/SMISCAN.SL",
+      "abi": 6
+    },
+    {
+      "name": "smimon",
+      "path": "smusic/smimon",
+      "source": "src/slash/commands/smi/monitor/SMIMON.SL",
+      "abi": 7,
+      "includes": [
+        "src/slash/commands/smi",
+        "src/slash/commands/midi",
+        "src/slash/drivers/emm"
+      ]
+    },
+    {
+      "name": "cp",
+      "path": "bin/cp",
+      "source": "src/slash/commands/file-tools/common/CP.SL",
+      "abi": 7,
+      "includes": [
+        "src/slash/commands/file-tools/host"
+      ]
+    },
+    {
+      "name": "ls",
+      "path": "bin/ls",
+      "source": "src/slash/commands/file-tools/common/LS.SL",
+      "abi": 7
+    },
+    {
+      "name": "tree",
+      "path": "bin/tree",
+      "source": "src/slash/commands/file-tools/common/TREE.SL",
+      "abi": 6
+    },
+    {
+      "name": "mkdir",
+      "path": "bin/mkdir",
+      "source": "src/slash/commands/file-tools/common/MKDIR.SL",
+      "abi": 6
+    },
+    {
+      "name": "rmdir",
+      "path": "bin/rmdir",
+      "source": "src/slash/commands/file-tools/common/RMDIR.SL",
+      "abi": 6
+    },
+    {
+      "name": "rm",
+      "path": "bin/rm",
+      "source": "src/slash/commands/file-tools/common/current/rm/RM.SL",
+      "abi": 7,
+      "profile": "slash7-transaction"
+    },
+    {
+      "name": "attr",
+      "path": "bin/attr",
+      "source": "src/slash/commands/file-tools/common/current/attr/ATTR.SL",
+      "abi": 6,
+      "profile": "mz25slash6"
+    },
+    {
+      "name": "mv",
+      "path": "bin/mv",
+      "source": "src/slash/commands/file-tools/common/current/mv/MV.SL",
+      "abi": 7,
+      "profile": "slash7-transaction"
+    },
+    {
+      "name": "filetx",
+      "path": "bin/filetx",
+      "source": "src/slash/commands/file-tools/common/current/filetx/FILETX.SL",
+      "abi": 7,
+      "profile": "slash7-transaction"
+    },
+    {
+      "name": "sys",
+      "path": "bin/sys",
+      "source": "src/slash/commands/system/SYS.SL",
+      "abi": 7
+    },
+    {
+      "name": "drvsnd",
+      "path": "smusic/drvsnd",
+      "source": "src/slash/commands/smusic/native/DRVSND.ASM",
+      "kind": "asm",
+      "abi": 7,
+      "flags": 0
+    },
+    {
+      "name": "sndstat",
+      "path": "smusic/sndstat",
+      "source": "src/slash/commands/smusic/native/SNDSTAT.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndstop",
+      "path": "smusic/sndstop",
+      "source": "src/slash/commands/smusic/native/SNDSTOP.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndver",
+      "path": "smusic/sndver",
+      "source": "src/slash/commands/smusic/native/SNDVER.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndrepl",
+      "path": "smusic/sndrepl",
+      "source": "src/slash/commands/smusic/native/SNDREPL.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndrel",
+      "path": "smusic/sndrel",
+      "source": "src/slash/commands/smusic/native/SNDREL.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndfx",
+      "path": "smusic/sndfx",
+      "source": "src/slash/commands/smusic/native/SNDFX.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndfxoff",
+      "path": "smusic/sndfxoff",
+      "source": "src/slash/commands/smusic/native/SNDFXOFF.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "snddual",
+      "path": "smusic/snddual",
+      "source": "src/slash/commands/smusic/native/SNDDUAL.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndpsg",
+      "path": "smusic/sndpsg",
+      "source": "src/slash/commands/smusic/native/SNDPSG.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndnois",
+      "path": "smusic/sndnois",
+      "source": "src/slash/commands/smusic/native/SNDNOIS.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndpsoff",
+      "path": "smusic/sndpsoff",
+      "source": "src/slash/commands/smusic/native/SNDPSOFF.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "sndpsst",
+      "path": "smusic/sndpsst",
+      "source": "src/slash/commands/smusic/native/SNDPSST.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "drvmidi",
+      "path": "smusic/drvmidi",
+      "source": "src/slash/drivers/manager/commands/DRVMIDI.SL",
+      "abi": 6,
+      "profile": "slash6-early"
+    },
+    {
+      "name": "drvman",
+      "path": "bin/drvman",
+      "source": "src/slash/drivers/manager/commands/DRVMAN.SL",
+      "abi": 6,
+      "profile": "mz25slash6"
+    },
+    {
+      "name": "midtest",
+      "path": "smusic/midtest",
+      "source": "src/slash/drivers/manager/commands/MIDTEST.SL",
+      "abi": 6,
+      "profile": "mz25slash6"
+    },
+    {
+      "name": "emconf",
+      "path": "bin/emconf",
+      "source": "src/slash/drivers/emm/EMCONF.SL",
+      "abi": 6
+    },
+    {
+      "name": "emreset",
+      "path": "bin/emreset",
+      "source": "src/slash/drivers/emm/EMRESET.SL",
+      "abi": 6
+    },
+    {
+      "name": "emstat",
+      "path": "bin/emstat",
+      "source": "src/slash/drivers/emm/EMSTAT.SL",
+      "abi": 6
+    },
+    {
+      "name": "drvfile",
+      "path": "bin/drvfile",
+      "source": "src/slash/drivers/file/current/DRVFILE.SL",
+      "abi": 7
+    },
+    {
+      "name": "slang",
+      "path": "bin/slang",
+      "source": "src/languages/slang/port/SLANG.ASM",
+      "kind": "app",
+      "abi": 1,
+      "flags": 0
+    },
+    {
+      "name": "fuzzy",
+      "path": "bin/fuzzy",
+      "source": "src/languages/fuzzybasic/port/FUZZY.ASM",
+      "kind": "app",
+      "abi": 1,
+      "flags": 2
+    },
+    {
+      "name": "editor",
+      "path": "bin/editor",
+      "source": "src/slash/commands/editor/EDITOR.ASM",
+      "kind": "asm",
+      "abi": 6,
+      "flags": 0
+    },
+    {
+      "name": "edit",
+      "path": "bin/edit",
+      "source": "src/slash/commands/editor/native/EDIT.SL",
+      "abi": 7,
+      "profile": "slash7-editor",
+      "flags": 0
+    },
+    {
+      "name": "sndplay",
+      "path": "smusic/sndplay",
+      "source": "src/slash/commands/smusic/player/SNDPLAY.SL",
+      "abi": 7,
+      "includes": [
+        "src/slash/commands/smusic/common",
+        "src/slash/commands/smusic",
+        "src/slash/commands/smusic/native",
+        "src/sound"
+      ]
+    },
+    {
+      "name": "sndmon",
+      "path": "smusic/sndmon",
+      "source": "src/slash/commands/smusic/player/SNDMON.SL",
+      "abi": 7,
+      "includes": [
+        "src/slash/commands/smusic/common",
+        "src/slash/commands/smusic",
+        "src/slash/commands/smusic/native",
+        "src/sound"
+      ]
+    }
+  ],
+  "external_commands": [
+    {
+      "name": "mmlc",
+      "path": "smusic/mmlc",
+      "kind": "mmlc",
+      "abi": 1,
+      "flags": 2,
+      "source": "companion:src/compiler/MMLC.SL"
+    }
+  ]
+}
