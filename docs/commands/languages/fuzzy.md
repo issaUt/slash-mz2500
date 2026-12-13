@@ -6,6 +6,8 @@ fuzzy [source]
 
 行番号を付けて入力し、LIST で確認、RUN で実行します。MON でシェルへ戻ります。ソースを指定する手順は言語編を参照してください。
 
+[FUZZYBASIC 詳細マニュアル](../../../manuals/FUZZYBASIC.md)
+
 ## 操作例
 
 ~~~text

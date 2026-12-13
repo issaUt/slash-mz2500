@@ -20,6 +20,7 @@ Windowsでは `setup4000.cmd` と `setup6000.cmd` も使えます。4000h版の�
 配布版では `docs/index.html` を開きます。
 
 - [利用・開発マニュアル](docs/README.md)
+- [アプリケーション別マニュアル](manuals/README.md)
 - [手元のBASICから起動ディスクを作る／6000h版を起動する](docs/getting-started/INSTALL.md)
 - [コマンドを探す](docs/commands/README.md)
 - [ビルド手順](docs/development/BUILD.md)
@@ -29,7 +30,8 @@ Windowsでは `setup4000.cmd` と `setup6000.cmd` も使えます。4000h版の�
 
 |場所|内容|
 |---|---|
-|docs/|公開原稿。Markdownを直接編集します|
+|docs/|本体の解説とコマンドリファレンス|
+|manuals/|アプリケーション別の詳細マニュアル|
 |src/slash/|シェル、カーネル、ドライバ、外部コマンド|
 |src/sdk/、src/shared/|開発用の定義と共通処理|
 |src/sound/、src/languages/|音源・言語処理系|
@@ -46,7 +48,7 @@ Windowsでは `setup4000.cmd` と `setup6000.cmd` も使えます。4000h版の�
 make manual
 ~~~
 
-出力先は dist/manual/index.html です。各章の本文は docs/ 以下で修正し、目次は docs/README.md と docs/commands/README.md で管理します。既存の章フォルダに追加したMarkdownはHTMLにも含まれます。テンプレートは tools/manual.html です。
+出力先は dist/manual/index.html です。本文は docs/ と manuals/ 以下で修正します。目次は docs/README.md、docs/commands/README.md、manuals/README.md で管理します。既存の章フォルダに追加したMarkdownはHTMLにも含まれます。テンプレートは tools/manual.html です。
 
 ## ビルドと媒体
 

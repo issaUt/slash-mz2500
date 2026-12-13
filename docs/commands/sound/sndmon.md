@@ -6,6 +6,8 @@ sndmon [-q] [--vram] [file.msq/file.miq]
 
 あらかじめ drvsnd を登録します。動作確認には短い音階を選び、表示と発音を比べます。-q で付随表示を抑え、--vram で対応する作業領域の使用を許可します。
 
+[SNDMON 詳細マニュアル](../../../manuals/SNDMON.md)
+
 ## 操作例
 
 ~~~text

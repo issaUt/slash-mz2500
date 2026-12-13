@@ -6,6 +6,8 @@ edit [file]
 
 矢印または Ctrl+B/F/P/N で左・右・上・下、Ctrl+A/E で行頭・行末、Ctrl+V/Z でページ移動します。Ctrl+S は検索です。Ctrl+X に続けて Ctrl+S で保存、Ctrl+X Ctrl+W で別名保存、Ctrl+X Ctrl+C で終了します。
 
+[EDIT 詳細マニュアル](../../../manuals/EDIT.md)
+
 ## 操作例
 
 ~~~text

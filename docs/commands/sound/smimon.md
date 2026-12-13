@@ -6,6 +6,8 @@ smimon [-s / -d] [-emm / -emmex] file.smi
 
 MIDI出力を用意し、drvmidi の登録状態を確認します。-s は簡易、-d は詳細表示です。出力と画面の動きを比較します。先読みは -emm が標準側、-emmex が拡張側です。
 
+[SMIMON 詳細マニュアル](../../../manuals/SMIMON.md)
+
 ## 操作例
 
 ~~~text

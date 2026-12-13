@@ -2,8 +2,8 @@
 
 |やりたいこと|処理系|作業場所|
 |---|---|---|
-|短いプログラムを対話的に試す|[FuzzyBASIC](FUZZY.md)|4000h版のシェルから fuzzy|
-|S-OS時代のSLANGの書き方でOBJを作る|[元祖SLANG移植版](SLANG.md)|4000h版のシェルから slang|
+|短いプログラムを対話的に試す|[FuzzyBASIC](../../manuals/FUZZYBASIC.md)|4000h版のシェルから fuzzy|
+|S-OS時代のSLANGの書き方でOBJを作る|[元祖SLANG移植版](../../manuals/SLANG.md)|4000h版のシェルから slang|
 |PCでコンパイルし、MZへ送って実行する|[SLANGクロスコンパイラ](../development/SDK.md)|PCの slangbuild|
 |6000h版のシェルを起動する|BASIC-M25|手元のBASICから StartSlash.bas|
 
