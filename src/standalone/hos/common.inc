@@ -72,3 +72,42 @@ READ:
  RST 18H
  DB 42H
  RET
+
+; Accept exactly HD1:..HD4: or FD1:..FD4:. Do not accept paths here.
+DEVICE:
+ LD A,(HL)
+ AND 0DFH
+ CP 72
+ JR Z,DISK
+ CP 70
+ JP NZ,FAIL
+DISK:
+ LD (TARGET),A
+ INC HL
+ LD A,(HL)
+ AND 0DFH
+ CP 68
+ JP NZ,FAIL
+ INC HL
+ LD A,(HL)
+ SUB 49
+ CP 4
+ JP NC,FAIL
+ ADD A,49
+ LD (TARGET+2),A
+ INC HL
+ LD A,(HL)
+ CP 58
+ JP NZ,FAIL
+ INC HL
+ LD A,(HL)
+ OR A
+ JP NZ,FAIL
+ RET
+PATCHDEV:
+ LD HL,TARGET
+ LD BC,4
+ LDIR
+ RET
+ DB "DEV2"
+TARGET: DB "HD1:"
