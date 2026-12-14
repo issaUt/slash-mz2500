@@ -13,15 +13,16 @@ FD版は slash.d88 のコピーをFD1に挿入し、FD1から起動する。HDD�
 
 ## 新しい起動イメージの生成
 
-ZIPを展開したディレクトリで Python 3.9 以上を使用する。HD1～HD4のうち一つを選ぶ。指定した区画にIPL用の情報、カーネル、bin、起動設定を配置し、ほかの区画をデータ用にする。FD版はFD1起動用に生成する。既存のディスクへの追加インストールや上書きには対応しない。
+ZIPを展開したディレクトリで Ruby 3.2 以上を使用する。HD1～HD4のうち一つを選ぶ。指定した区画にIPL用の情報、カーネル、bin、起動設定を配置し、ほかの区画をデータ用にする。FD版はFD1起動用に生成する。既存のディスクへの追加インストールや上書きには対応しない。
 
-    python install4.py system.hdd --boot HD3
-    python install4.py system.d88 --boot FD1
+    ruby install4.rb system.hdd --boot HD3
+    ruby install4.rb system.d88 --boot FD1
 
 --boot を省略した場合はHD1。拡張子による自動判定は行わない。必ず出力形式に対応した指定を使う。
 
 ## 純正ALGOを使う場合
 
+algoinst と algo はHD版・FD版ともに bin/ に標準収録済み。初回の取り込みには algoinst、起動には algo calc などを使う。配布イメージをそのまま使う場合、Rubyは不要。
 純正マネージャとアプリは同梱していない。自分の純正システムFDの複製を書き込み禁止にする。HD起動時はFD1へ、FD1起動時はFD2へ挿入し、起動ドライブのルートで次を実行する。
 
     algoinst
@@ -81,9 +82,9 @@ drvfile は読取り専用。Windows側へ新規ファイルを作る場合は �
 
 ## 再生成と制約
 
-    python install4.py new.hdd
-    python install4.py buffer.hdd --profile buffer
-    python install4.py disk.hdd --profile disk
+    ruby install4.rb new.hdd
+    ruby install4.rb buffer.hdd --profile buffer
+    ruby install4.rb disk.hdd --profile disk
 
 標準は640 KiB。1 MiB搭載時だけbuffer（ディスク640 KiB）またはdisk（ディスク1 MiB）を選ぶ。EMMの容量変更は中身を移行しない。初期化は内容退避後に format emm: を使用する。
 
@@ -91,7 +92,7 @@ drvfile は読取り専用。Windows側へ新規ファイルを作る場合は �
 
 ## ビルドの補足
 
-同梱バイナリを使う場合はPython 3.9以上のみで再生成できる。生成先は新規ファイルを指定する。ソースからの再構築は slash の ff1df24 を元にした専用作業コピーで git apply standalone.patch を実行する。4000hシェルの復帰検査、ヘルプ、EMM管理、attrの変更を含む。通常版への直接適用は避ける。変更後のシェルとカーネル、外部コマンドを同じ版でそろえる。
+同梱バイナリを使う場合はRuby 3.2以上のみで再生成できる。生成先は新規ファイルを指定する。ソースからの再構築は slash の ff1df24 を元にした専用作業コピーで git apply standalone.patch を実行する。4000hシェルの復帰検査、ヘルプ、EMM管理、attrの変更を含む。通常版への直接適用は避ける。変更後のシェルとカーネル、外部コマンドを同じ版でそろえる。
 
 ZIPのルートで AILZ80ASM を用いて以下の4ファイルを組み立てられる。common.inc は両コマンドの共通処理。リポジトリ版の module.asm はSDKを相対パスで参照し、ZIP版は同階層の同一ファイルを参照する。
 
