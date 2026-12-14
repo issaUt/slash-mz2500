@@ -443,3 +443,139 @@
   CP 16
   JP NZ,M_INVALID
   JR MU_ARGS_OK
+--- a/src/slash/shell4000/SLASH.SL
++++ b/src/slash/shell4000/SLASH.SL
+@@ -91,26 +91,14 @@
+             IF (SHELL_ARGC != 1) {
+                 PRINT("usage: help",/);
+             } ELSE {
+-                PRINT("help  show commands",/);
+-                PRINT("history  last 16 input lines (Up/Down)",/);
+-                PRINT("run file  OBJ at 4000h/6000h",/);
+-                PRINT("run [demo]  built-in demo",/);
+-                PRINT("run40 file  max 48KB; restore shell",/);
+-                PRINT("ls [path]  list directory",/);
+-                PRINT("args [...]  show arguments",/);
+-                PRINT("cat file  show text",/);
+-                PRINT("dump file [offset [count]] hex",/);
+-                PRINT("cp src dst  copy file (no overwrite)",/);
+-                PRINT("rm pattern  remove files (* and ?)",/);
+-                PRINT("mkdir path  create directory",/);
+-                PRINT("rmdir path  remove empty directory",/);
+-                PRINT("path [list] show/set PATH (separator ;)",/);
+-                PRINT("set [NAME[=value]] environment",/);
+-                PRINT("rc  restore SET lines from startup file",/);
+-                PRINT("pwd  show current directory",/);
+-                PRINT("cd path  change current directory",/);
++                PRINT("help | history | run [file] | run40 file",/);
++                PRINT("ls [path] | cd path | pwd | cat file",/);
++                PRINT("cp src dst | mv src dst | rm pattern",/);
++                PRINT("mkdir path | rmdir path | attr | drvfile",/);
++                PRINT("set | path | rc | emconf | emstat | format",/);
++                PRINT("algoinst | algo calc|editor|calendar|directory",/);
+                 PRINT("cls | width 40/80 | cgen 0/1",/);
+-                PRINT("mem  memory block status",/);
++
+                 PRINT("exit  return to parent",/);
+             }
+         } ELSE IF (MATCH_TOKEN(CMD_START, CMD_LENGTH, "history")) {
+--- a/src/slash/shell4000/host_probe.inc
++++ b/src/slash/shell4000/host_probe.inc
+@@ -254,6 +254,13 @@
+     LD A,(BP_CPU+7)
+     OUT (0B5H),A
+ BP_COPIED:
++    LD HL,(BP_IMAGE_PTR)
++    INC HL
++    INC HL
++    INC HL
++    LD DE,BP_SIGNATURE
++    LD BC,4
++    LDIR
+     LD (BP_EXPECT_SP),SP
+     LD (BP_EXPECT_IY),IY
+     LD (BP_EXPECT_IX),IX
+@@ -345,7 +352,7 @@
+     LD DE,BP_BACKUP
+     LD BC,1024
+     CALL BP_COMPARE
+-    JR NZ,BP_BAD_RESTORE
++    JP NZ,BP_BAD_RESTORE
+     LD HL,(BP_ATTR_PTR)
+     LD A,(HL)
+     CP 0C0H
+@@ -374,6 +381,8 @@
+     LD BC,48
+     CALL BP_COMPARE
+     JR Z,BP_SOUND_CHECKED
++    CALL LX_ALGO_CHECK
++    JR Z,BP_DRIVER_CHECKED
+     LD HL,BP_TABLE
+     LD DE,BP_SOUND
+     CALL SG_ALLOWED
+@@ -527,6 +536,65 @@
+     OR A
+     SBC HL,DE
+     RET
++; Standalone ALGO registration. Match the command signature and only
++; accept free -> ALGO for 1E/1F. Compare all remaining attributes.
++LX_ALGO_CHECK:
++    LD HL,(BP_SIGNATURE)
++    LD DE,4C41H
++    OR A
++    SBC HL,DE
++    RET NZ
++    LD HL,(BP_SIGNATURE+2)
++    LD DE,3147H
++    OR A
++    SBC HL,DE
++    RET NZ
++    LD A,(BP_TABLE+27)
++    LD HL,055BH
++    CP (HL)
++    JR Z,LX_NO_EDITOR
++    LD B,3
++    LD DE,BP_TABLE+27
++LX_EDITOR:
++    LD A,(DE)
++    CP 40H
++    RET NZ
++    LD A,(HL)
++    CP 0C0H
++    RET NZ
++    INC HL
++    INC DE
++    DJNZ LX_EDITOR
++    LD BC,27
++    JR LX_LOW
++LX_NO_EDITOR:
++    LD BC,30
++LX_LOW:
++    LD HL,0540H
++    LD DE,BP_TABLE
++    CALL BP_COMPARE
++    RET NZ
++    LD HL,(055EH)
++    LD DE,0D2D2H
++    OR A
++    SBC HL,DE
++    RET NZ
++    LD HL,(BP_TABLE+30)
++    LD DE,0D2D2H
++    OR A
++    SBC HL,DE
++    JR Z,LX_HIGH
++    LD HL,(BP_TABLE+30)
++    LD DE,4040H
++    OR A
++    SBC HL,DE
++    RET NZ
++LX_HIGH:
++    LD HL,0560H
++    LD DE,BP_TABLE+32
++    LD BC,16
++    JP BP_COMPARE
++BP_SIGNATURE: DS 4
+ BP_COMPARE:
+     LD A,(DE)
+     CP (HL)

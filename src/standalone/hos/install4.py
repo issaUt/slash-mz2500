@@ -39,10 +39,10 @@ def volume(h,unit,mod=None,high=False):
             put(256,i,15 if i else 128,name,2048,r,0,129)
         used+=1
         add(16,3,3,'SLASH.RC',b'set PATH=HD1:bin/\rset PROMPT="$P> "\r')
-        for i,n in enumerate(('ls','cat','mkdir','cp','mv','rm','rmdir','emconf','emstat','format','drvfile','attr'),3):
+        for i,n in enumerate(('ls','cat','mkdir','cp','mv','rm','rmdir','emconf','emstat','format','drvfile','attr','algoinst','algo'),3):
             add(256,i,1,n,(ROOT/'caller'/(n+'.obj')).read_bytes())
         add(16,4,3,'sample',b'hello slash\r')
-        if used!=16:raise ValueError('unexpected protected layout')
+        if used!=18:raise ValueError('unexpected protected layout')
     else:
         add(16,1,3,'label',unit.encode()+b' volume\r')
     count=total-first-1 if high else used
