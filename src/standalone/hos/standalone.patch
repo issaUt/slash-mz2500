@@ -445,7 +445,7 @@
   JR MU_ARGS_OK
 --- a/src/slash/shell4000/SLASH.SL
 +++ b/src/slash/shell4000/SLASH.SL
-@@ -91,26 +91,14 @@
+@@ -91,26 +91,15 @@
              IF (SHELL_ARGC != 1) {
                  PRINT("usage: help",/);
              } ELSE {
@@ -472,13 +472,81 @@
 +                PRINT("cp src dst | mv src dst | rm pattern",/);
 +                PRINT("mkdir path | rmdir path | attr | drvfile",/);
 +                PRINT("set | path | rc | emconf | emstat | format",/);
-+                PRINT("algoinst | algo calc|editor|calendar|directory",/);
++                PRINT("algoinst | algo calc|editor|calendar|directory (register)",/);
                  PRINT("cls | width 40/80 | cgen 0/1",/);
 -                PRINT("mem  memory block status",/);
 +
++                PRINT("ALGO key  select registered app",/);
                  PRINT("exit  return to parent",/);
              }
          } ELSE IF (MATCH_TOKEN(CMD_START, CMD_LENGTH, "history")) {
+@@ -670,11 +659,65 @@
+  PUSH IX
+  PUSH IY
+  LD HL,(_HL)
+- CALL HR_LINE
++ CALL HR_ALGO_LINE
+  POP IY
+  POP IX
+  LD (_HL),HL
+  JP HR_CODE_END
++ ; Offer the IOCS ALGO menu only while reading a shell command.
++ ; The staging area is idle until the next command. Save once per line:
++ ; the calculator uses 1800h, which belongs to the resident kernel.
++HR_ALGO_LINE:
++ PUSH HL
++ LD HL,(0EE5H)
++ LD DE,1E1FH
++ OR A
++ SBC HL,DE
++ JR NZ,HR_PLAIN
++ LD HL,(055EH)
++ LD DE,0D2D2H
++ OR A
++ SBC HL,DE
++ JR NZ,HR_PLAIN
++ LD HL,1000H
++ LD DE,0C000H
++ LD BC,0D00H
++ LDIR
++ POP HL
++ CALL HR_LINE
++ PUSH HL
++ LD HL,0C000H
++ LD DE,1000H
++ LD BC,0D00H
++ LDIR
++ POP HL
++ RET
++HR_PLAIN:
++ POP HL
++ JP HR_LINE
++HR_GET:
++ LD HL,(0EE5H)
++ LD DE,1E1FH
++ OR A
++ SBC HL,DE
++ JR NZ,HR_NORMAL
++ LD HL,(055EH)
++ LD DE,0D2D2H
++ OR A
++ SBC HL,DE
++ JR NZ,HR_NORMAL
++ LD HL,0ED0H
++ SET 7,(HL)
++ CALL HR_NORMAL
++ LD HL,0ED0H
++ RES 7,(HL)
++ RET
++HR_NORMAL:
++ LD A,0DH
++ RST 18H
++ DB 0DH
++ RET
++
+ SLASH_PRE_HISTORY_END:
+  HR_BASE EQU 09700H
+  CT_BASE_ADDR EQU 0A000H
 --- a/src/slash/shell4000/host_probe.inc
 +++ b/src/slash/shell4000/host_probe.inc
 @@ -254,6 +254,13 @@
@@ -579,3 +647,16 @@
  BP_COMPARE:
      LD A,(DE)
      CP (HL)
+--- a/src/slash/shell4000/HISTORY.inc
++++ b/src/slash/shell4000/HISTORY.inc
+@@ -38,9 +38,7 @@
+     INC A
+     LD (HR_WIDTH),A
+ HR_WAIT:
+-    LD A,0DH
+-    RST 18H
+-    DB 0DH
++    CALL HR_GET
+     LD A,B
+     CP 9
+     JR Z,HR_KEEP_COMPLETION
