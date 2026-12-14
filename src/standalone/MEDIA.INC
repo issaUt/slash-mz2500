@@ -1,0 +1,138 @@
+; 0=FD1, 1=FD2. Open handles retain their device and volume independently.
+DRIVE: DB 0
+CWD_UNIT: DB 0
+CWD_ID: DS 4,0
+RD_UNIT: DB 0
+RD_ID: DS 4,0
+WR_UNIT: DB 0
+WR_ID: DS 4,0
+PROBE_ID EQU 2ECCH
+
+; Record 15: preserve native app flag at 2EFFh. Never use the directory,
+; allocation, input, output or BRD buffers as media check scratch.
+PROBE:
+ LD A,(2EFFH)
+ PUSH AF
+ LD HL,15
+ LD DE,2E00H
+ CALL READ_RECORD
+ LD C,A
+ POP AF
+ LD (2EFFH),A
+ LD A,C
+ OR A
+ RET
+MATCH_ID:
+ PUSH HL
+ CALL PROBE
+ POP HL
+ RET NZ
+ LD DE,PROBE_ID
+ LD B,4
+COMPARE_ID:
+ LD A,(DE)
+ CP (HL)
+ RET NZ
+ INC HL
+ INC DE
+ DJNZ COMPARE_ID
+ RET
+
+; Revalidate subdirectories before resolving relative names, even when
+; a replacement disk happens to use the same directory record number.
+CURRENT_PATH:
+ LD A,(CWD_UNIT)
+ LD (DRIVE),A
+ LD A,(CWD_LEN)
+ CP 4
+ JR Z,CURRENT_READY
+ PUSH BC
+ PUSH DE
+ LD A,I
+ PUSH AF
+ DI
+ LD HL,CWD_ID
+ CALL MATCH_ID
+ JR Z,CURRENT_OK
+ LD HL,16
+ LD (CWD),HL
+ LD A,4
+ LD (CWD_LEN),A
+CURRENT_OK:
+ POP AF
+ JP PO,CURRENT_DI
+ EI
+CURRENT_DI:
+ POP DE
+ POP BC
+CURRENT_READY:
+ LD HL,(CWD)
+ LD (SEARCH_DIR),HL
+ RET
+EXPLICIT_FD:
+ SUB '1'
+ CP 2
+ JP NC,API_BAD_NAME
+ INC DE
+ LD (DRIVE),A
+ RET
+CD_VOLUME:
+ PUSH AF
+ LD A,I
+ PUSH AF
+ DI
+ CALL PROBE
+ JP NZ,API_DISK_ERROR
+ LD HL,PROBE_ID
+ LD DE,CWD_ID
+ LD BC,4
+ LDIR
+ LD A,(DRIVE)
+ LD (CWD_UNIT),A
+ ADD A,'1'
+ LD (ROOT_NAME+2),A
+ POP AF
+ JP PO,CD_DI
+ EI
+CD_DI:
+ POP AF
+ RET
+RD_OPEN:
+ LD A,(DRIVE)
+ LD (RD_UNIT),A
+ CALL PROBE
+ JP NZ,API_DISK_ERROR
+ LD HL,PROBE_ID
+ LD DE,RD_ID
+ LD BC,4
+ LDIR
+ RET
+RD_CHECK:
+ LD A,(RD_UNIT)
+ LD (DRIVE),A
+ LD HL,RD_ID
+ CALL MATCH_ID
+ JP NZ,API_DISK_ERROR
+ RET
+WR_CAPTURE:
+ LD A,(DRIVE)
+ LD (WR_UNIT),A
+ LD HL,MAP_BUF+204
+ LD DE,WR_ID
+ LD BC,4
+ LDIR
+ RET
+WR_DEVICE:
+ LD A,(WR_UNIT)
+ LD (DRIVE),A
+ RET
+WR_CHECK:
+ PUSH HL
+ PUSH DE
+ CALL WR_DEVICE
+ LD HL,WR_ID
+ CALL MATCH_ID
+ JP NZ,API_DISK_ERROR
+ POP DE
+ POP HL
+ RET
