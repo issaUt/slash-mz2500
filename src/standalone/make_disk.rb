@@ -8,7 +8,7 @@ output = File.expand_path(ARGV.first)
 abort "already exists: #{output}" if File.exist?(output)
 base = File.join(root, '.build/modern')
 
-Dir.mktmpdir('slash-fd-') do |dir|
+Dir.mktmpdir('slash-fd-', ENV['TMPDIR']) do |dir|
   Dir.chdir(dir) do
     FileUtils.cp(Dir[File.join(__dir__, '*.{ASM,INC}')], '.')
     %w[BOOT_SLASH ERRX_LOW REGTEST].each do |name|
@@ -39,6 +39,7 @@ Dir.mktmpdir('slash-fd-') do |dir|
     File.binwrite('long.obj', "\xC9".b)
     files = {
       'SLASH' => "#{base}/shell4000/SLASH.obj", 'slashkrn' => "#{base}/kernel/SLASHKRN.obj",
+      'cp' => "#{base}/bin/cp.obj", 'rm' => "#{base}/bin/rm.obj",
       'cat' => "#{base}/bin/cat.obj", 'ls' => "#{base}/bin/ls.obj",
       'regtest' => 'REGTEST.bin', 'hello' => 'hello.obj', 'ABCDEFGHIJKLMNOP' => 'long.obj'
     }
@@ -53,6 +54,13 @@ Dir.mktmpdir('slash-fd-') do |dir|
     end
     File.binwrite('rc', "set PATH=FD1:\r")
     disk.add_file('rc', disk_name: 'SLASH.RC', mode: 3, load_addr: 0, exec_addr: 0)
+    File.binwrite("picture", (0..255).to_a.pack("C*") * 17 + "BRD")
+    disk.add_file("picture", disk_name: "picture", mode: 4, load_addr: 0, exec_addr: 0)
+
+    # 生成した試験媒体に限り、管理表の未使用域に書込み用の識別子を置く。
+    bitmap = disk.read_record(15)
+    bitmap[200, 4] = "SFD5"
+    disk.write_record(15, bitmap)
     disk.save('disk.d88')
     File.open(output, 'wbx') { |out| IO.copy_stream('disk.d88', out) }
   end
