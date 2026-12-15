@@ -11,7 +11,7 @@ MIDI出力を用意し、drvmidi の登録状態を確認します。-s は簡�
 ## 操作例
 
 ~~~text
-smimon -s FD1:smusic/testdata/BWV846.SMI
+smimon -s FD2:smusic/testdata/BWV846.SMI
 ~~~
 
 ## 注意点

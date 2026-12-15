@@ -185,19 +185,7 @@ RW_SLOT_BUSY:
  LD (RW_CLEAN_ERROR),HL
  RET
 RW_OPEN_SLOT_OK:
- CALL FI_CURRENT
- CALL FR_STAGE_PATH
- LD HL,$0A01
- LD DE,$0A01
- LD B,0
-RW_NAME_LEN:
- LD A,(HL)
- OR A
- JP Z,RW_NAME_READY
- INC HL
- INC B
- JP RW_NAME_LEN
-RW_NAME_READY:
+ CALL FI_NAME_SETUP
  RST $18
  DB $2D
  LD A,(RW_KIND)
@@ -213,6 +201,16 @@ RW_NAME_READY:
  LD DE,$0816
  LD BC,4
  LDIR
+ ; CREATE only: context byte 28 requests a packed MZ date at 20..23.
+ ; The reader uses these offsets separately for size-known and seek.
+ LD A,(HL)
+ CP 1
+ JR NZ,RW_NO_DATE
+ LD BC,-8
+ ADD HL,BC
+ LD BC,4
+ LDIR
+RW_NO_DATE:
  LD A,(RW_KIND)
  CP 3
  JP NC,RW_STREAM_OPEN

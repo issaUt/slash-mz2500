@@ -91,26 +91,16 @@ EXECUTE_COMMAND()
             IF (SHELL_ARGC != 1) {
                 PRINT("usage: help",/);
             } ELSE {
-                PRINT("help  show commands",/);
-                PRINT("history  last 16 input lines (Up/Down)",/);
-                PRINT("run file  OBJ at 4000h/6000h",/);
-                PRINT("run [demo]  built-in demo",/);
-                PRINT("run40 file  max 48KB; restore shell",/);
-                PRINT("ls [path]  list directory",/);
-                PRINT("args [...]  show arguments",/);
-                PRINT("cat file  show text",/);
-                PRINT("dump file [offset [count]] hex",/);
-                PRINT("cp src dst  copy file (no overwrite)",/);
-                PRINT("rm pattern  remove files (* and ?)",/);
-                PRINT("mkdir path  create directory",/);
-                PRINT("rmdir path  remove empty directory",/);
-                PRINT("path [list] show/set PATH (separator ;)",/);
-                PRINT("set [NAME[=value]] environment",/);
-                PRINT("rc  restore SET lines from startup file",/);
-                PRINT("pwd  show current directory",/);
-                PRINT("cd path  change current directory",/);
+                PRINT("help | history | run [file] | run40 file",/);
+                PRINT("ls [path] | cd path | pwd | cat file",/);
+                PRINT("cp src dst | mv src dst | rm pattern",/);
+                PRINT("mkdir path | rmdir path | attr | drvfile",/);
+                PRINT("set | path | rc | emconf | emstat | format",/);
+                PRINT("algoinst srcFD dest | iocsinst [srcFD] dest | iocsstat",/);
+                PRINT("algo calc|editor|calendar|color|directory (register)",/);
                 PRINT("cls | width 40/80 | cgen 0/1",/);
-                PRINT("mem  memory block status",/);
+
+                PRINT("ALGO key  select registered app",/);
                 PRINT("exit  return to parent",/);
             }
         } ELSE IF (MATCH_TOKEN(CMD_START, CMD_LENGTH, "history")) {
@@ -670,11 +660,65 @@ READ_COMMAND(BYTE TARGET[])
  PUSH IX
  PUSH IY
  LD HL,(_HL)
- CALL HR_LINE
+ CALL HR_ALGO_LINE
  POP IY
  POP IX
  LD (_HL),HL
  JP HR_CODE_END
+ ; Offer the IOCS ALGO menu only while reading a shell command.
+ ; The staging area is idle until the next command. Save once per line:
+ ; the calculator uses 1800h, which belongs to the resident kernel.
+HR_ALGO_LINE:
+ PUSH HL
+ LD HL,(0EE5H)
+ LD DE,1E1FH
+ OR A
+ SBC HL,DE
+ JR NZ,HR_PLAIN
+ LD HL,(055EH)
+ LD DE,0D2D2H
+ OR A
+ SBC HL,DE
+ JR NZ,HR_PLAIN
+ LD HL,1000H
+ LD DE,0C000H
+ LD BC,0D00H
+ LDIR
+ POP HL
+ CALL HR_LINE
+ PUSH HL
+ LD HL,0C000H
+ LD DE,1000H
+ LD BC,0D00H
+ LDIR
+ POP HL
+ RET
+HR_PLAIN:
+ POP HL
+ JP HR_LINE
+HR_GET:
+ LD HL,(0EE5H)
+ LD DE,1E1FH
+ OR A
+ SBC HL,DE
+ JR NZ,HR_NORMAL
+ LD HL,(055EH)
+ LD DE,0D2D2H
+ OR A
+ SBC HL,DE
+ JR NZ,HR_NORMAL
+ LD HL,0ED0H
+ SET 7,(HL)
+ CALL HR_NORMAL
+ LD HL,0ED0H
+ RES 7,(HL)
+ RET
+HR_NORMAL:
+ LD A,0DH
+ RST 18H
+ DB 0DH
+ RET
+
 SLASH_PRE_HISTORY_END:
  HR_BASE EQU 09700H
  CT_BASE_ADDR EQU 0A000H

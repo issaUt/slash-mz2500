@@ -7,7 +7,7 @@ module SlashDisk
   ROOT = __dir__
   SECTORS = 65_280
   UNITS = %w[HD1 HD2 HD3 HD4 FD1].freeze
-  COMMANDS = %w[ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo].freeze
+  COMMANDS = %w[ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo fdisk sys].freeze
   PROFILES = { 'standard' => nil, 'buffer' => '640k', 'disk' => '1m' }.freeze
   module_function
 
@@ -24,19 +24,27 @@ module SlashDisk
   end
 
   class Volume
-    def initialize(unit, system, profile)
+    def initialize(unit, system, profile, sectors: SECTORS, music: false)
       @prefix = unit + ':'
       @hd = unit.start_with?('HD')
-      @cs, @total = @hd ? [64, 1020] : [2, 1280]
-      @first = @hd ? (system ? 3 : 1) : 12
+      if @hd
+        # The boot manifest uses fixed record offsets. Data partitions follow HD FORMAT.
+        @cs = system ? 64 : [1,2,4,8,16,32,64].find { |c| sectors <= c * 1992 }
+        raise 'Invalid HDD partition' unless @cs && sectors.between?(system ? 1536 : 27, SECTORS)
+        @total = sectors / @cs
+        @first = system ? 3 : [2, (26 + @cs - 1) / @cs].max
+      else
+        @cs, @total, @first = 2, 1280, 12
+      end
       @used = system && !@hd ? 80 : 0
-      @data = "\0".b * (@cs * @total * 256)
-      @data[96, 12] = 'SL4LAB01' + @prefix
+      @data = "\0".b * ((@hd ? sectors : 2560) * 256)
+
       64.times { |i| entry(16, i, i.zero? ? 128 : 0, '', 0, 0) }
       if system
-        install(system, profile)
-      else
-        add(16, 1, 3, 'label', unit + " volume\r")
+        install(system, profile, music)
+      elsif @hd
+        @data.setbyte(0, 4)
+        (17..23).each { |r| @data.setbyte(r * 256, 128) }
       end
     end
 
@@ -73,33 +81,40 @@ module SlashDisk
       write(record, data, 65_535)
     end
 
-    def install(system, profile)
+    def install(system, profile, music)
       start = @hd ? 32 : 24
       @data[0, 13] = "\x01IPLPROslash\r"
       @data[20, 2] = [40_960].pack('v')
       @data[24, 2] = [8192].pack('v')
       @data[30, 2] = [start].pack('v')
-      @data[32, 6] = [14, 2, 3, 4, 6, 255].pack('C*')
-      @data[48, 7] = [0x34, 14, 0x36, 0x37, 4, 5, 6].pack('C*')
+      @data[32, 6] = [14, 8, 9, 10, 6, 255].pack('C*')
+      @data[48, 7] = [0x34, 14, 0x36, 0x37, 10, 11, 6].pack('C*')
       write(start, SlashDisk.read('boot.bin'), 8192)
-      write(start + 32, SlashDisk.read('SLASH.obj'), 24_576)
+      shell = SlashDisk.read('SLASH.obj')
+      cursor = SlashDisk.read('cursor.bin')
+      raise 'Shell overlaps the cursor module' if shell.bytesize > 23_552
+      raise 'Invalid cursor module' unless cursor.bytesize == 1024
+      write(start + 32, shell.ljust(23_552, 0.chr) + cursor, 24_576)
       add(16, 1, 1, 'slashkrn', SlashDisk.read('SLASHKRN.obj'))
       bin = reserve(2048)
       entry(16, 2, 15, 'bin', 2048, bin, 128)
       %w[bin . ..].each_with_index do |name, i|
         entry(bin, i, i.zero? ? 128 : 15, name, 2048, i == 2 ? 16 : bin, 129)
       end
-      rc = "set PATH=#{@prefix}bin/\rset PROMPT=\"$P> \"\r"
+      path = "#{@prefix}bin/"
+      path << ";#{@prefix}smusic/" if music
+      rc = "set PATH=#{path}\rset PROMPT=\"$P> \"\r"
       size = PROFILES.fetch(profile)
       rc << "emconf --1m --disk=#{size}\r" if size
-      add(16, 3, 3, 'SLASH.RC', rc)
+      reserve(1) # Keep the protected command offsets stable.
       COMMANDS.each_with_index do |name, i|
         obj = SlashDisk.read("caller/#{name}.obj")
-        obj = SlashDisk.configure(obj, 'DEV2', @prefix) if %w[algo algoinst].include?(name)
+        obj = SlashDisk.configure(obj, 'DEV2', @prefix) if %w[algo algoinst fdisk sys format].include?(name)
         add(bin, i + 3, 1, name, obj)
       end
       add(16, 4, 3, 'sample', "hello slash\r")
       count = [@used].pack('v')
+      add(16, 3, 3, 'SLASH.RC', rc) # Editable, beyond BOOTBITS.
       @data[110, 2] = count
       write(start + 128, SlashDisk.configure(system, 'SYS2', @prefix + count), 8192)
     end
@@ -122,20 +137,44 @@ module SlashDisk
     disk
   end
 
-  def build(boot, profile, system)
+  # 256-byte records, with 33 sectors before the first partition.
+  # :max consumes as much as the next slot can hold.
+  def partitions(mib, sizes = nil)
+    raise 'Image size must be 1..64 MiB' unless (1..64).cover?(mib)
+    free = mib * 4096 - 33
+    if sizes.nil?
+      # Balance automatic partitions so the last one can also boot.
+      count = [4, (free + SECTORS - 1) / SECTORS].min
+      base, extra = [free, 4 * SECTORS].min.divmod(count)
+      return Array.new(count) { |i| base + (i < extra ? 1 : 0) }
+    end
+    raise 'Specify 1..4 partitions' unless (1..4).cover?(sizes.size)
+    sizes.map do |n|
+      raise 'Partition must be 1..16 MiB or max' unless n == :max || (1..16).cover?(n)
+      blocks = [n == :max ? free : n * 4096, SECTORS].min
+      raise 'Partition exceeds remaining space' unless blocks.between?(27, free)
+      free -= blocks
+      blocks
+    end
+  end
+
+  def build(boot, profile, system, mib: 64, sizes: nil)
     raise 'Invalid FS06' unless system[3, 5] == "FS06\x01"
     raise 'Invalid boot device' unless UNITS.include?(boot)
     return d88(Volume.new(boot, system, profile).image) if boot == 'FD1'
 
-    disk = "\0".b * (64 * 1024 * 1024)
+    layout = partitions(mib, sizes)
+    raise 'Boot partition missing' if boot[-1].to_i > layout.length
+    disk = 0.chr.b * (mib * 1024 * 1024)
     disk[768, 16] = "EHSASI 20220510\0"
-    4.times do |i|
+    start = 33
+    layout.each_with_index do |sectors, i|
       unit = "HD#{i + 1}"
       active = unit == boot
-      start = 33 + i * SECTORS
-      disk[784 + i * 16, 8] = [i + 1 + (active ? 128 : 0), 255, 0, 1, 0].pack('C*') +
+      disk[784 + i * 16, 8] = [i + 1 + (active ? 128 : 0), sectors, 1, 0].pack('CnCC') +
                               [start].pack('N')[1, 3]
-      disk[start * 256, SECTORS * 256] = Volume.new(unit, active ? system : nil, profile).image
+      disk[start * 256, sectors * 256] = Volume.new(unit, active ? system : nil, profile, sectors: sectors).image
+      start += sectors
     end
     disk
   end
@@ -144,20 +183,26 @@ end
 if $PROGRAM_NAME == __FILE__
   boot = 'HD1'
   profile = 'standard'
+  options = {}
   mod = File.join(__dir__, 'fs.bin')
   parser = OptionParser.new do |o|
     o.banner = 'ruby install4.rb OUTPUT [--boot HD1|HD2|HD3|HD4|FD1] [--profile standard|buffer|disk]'
     o.on('--boot UNIT') { |v| boot = v.upcase.delete_suffix(':') }
     o.on('--profile NAME', SlashDisk::PROFILES.keys) { |v| profile = v }
+    o.on('--mib N', Integer, 'Image size (1..64 MiB)') { |v| options[:mib] = v }
+    o.on('--parts LIST', 'Comma-separated MiB sizes (1..16 or max)') do |v|
+      options[:sizes] = v.split(',', -1).map { |n| n == 'max' ? :max : Integer(n, 10) }
+    end
     o.on('--module FILE') { |v| mod = v }
   end
   begin
     parser.parse!
     abort parser.to_s unless ARGV.size == 1
-    data = SlashDisk.build(boot, profile, File.binread(mod))
+    raise 'HDD options require an HD boot drive' if boot == 'FD1' && !options.empty?
+    data = SlashDisk.build(boot, profile, File.binread(mod), **options)
     File.open(ARGV.first, 'wbx') { |io| io.write(data) }
     puts "#{Digest::SHA256.hexdigest(data)}  #{ARGV.first}"
-  rescue OptionParser::ParseError, SystemCallError, RuntimeError => e
+  rescue ArgumentError, OptionParser::ParseError, SystemCallError, RuntimeError => e
     abort e.message
   end
 end

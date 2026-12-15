@@ -2,7 +2,7 @@
 
 |機能|登録|確認|終了|
 |---|---|---|---|
-|共有フォルダ|drvfile|ls HOST:|ファイルを閉じ drvfile -r|
+|共有フォルダ|drvfile|独立起動版は `ls HOS:`、従来版は `ls HOST:`|ファイルを閉じ drvfile -r|
 |内蔵音源|drvsnd|sndver、sndstat|演奏・効果音を止め drvsnd -r|
 |MIDI出力|drvmidi|midctl --status|演奏を止め drvmidi -r|
 

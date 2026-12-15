@@ -71,8 +71,8 @@ BP_HIGH_UNIQUE:
     LDIR
     LD HL,1
     LD (BP_STATUS),HL
-    LD HL,0540H
-    LD D,0
+    LD HL,0548H
+    LD D,8
 BP_FIND:
     LD A,(_V_RAW_RUN)
     OR A
@@ -254,6 +254,13 @@ BP_COPY_RAW:
     LD A,(BP_CPU+7)
     OUT (0B5H),A
 BP_COPIED:
+    LD HL,(BP_IMAGE_PTR)
+    INC HL
+    INC HL
+    INC HL
+    LD DE,BP_SIGNATURE
+    LD BC,4
+    LDIR
     LD (BP_EXPECT_SP),SP
     LD (BP_EXPECT_IY),IY
     LD (BP_EXPECT_IX),IX
@@ -345,7 +352,7 @@ BP_USAGE:
     LD DE,BP_BACKUP
     LD BC,1024
     CALL BP_COMPARE
-    JR NZ,BP_BAD_RESTORE
+    JP NZ,BP_BAD_RESTORE
     LD HL,(BP_ATTR_PTR)
     LD A,(HL)
     CP 0C0H
@@ -374,6 +381,10 @@ BP_IO_FREED:
     LD BC,48
     CALL BP_COMPARE
     JR Z,BP_SOUND_CHECKED
+    CALL LX_IOCS_CHECK
+    JR Z,BP_DRIVER_CHECKED
+    CALL LX_ALGO_CHECK
+    JR Z,BP_DRIVER_CHECKED
     LD HL,BP_TABLE
     LD DE,BP_SOUND
     CALL SG_ALLOWED
@@ -527,6 +538,120 @@ BP_HIGHWATER_FOUND:
     OR A
     SBC HL,DE
     RET
+; Standalone ALGO registration. Match the command signature and only
+; accept free -> ALGO for 1E/1F. Compare all remaining attributes.
+LX_ALGO_CHECK:
+    LD HL,(BP_SIGNATURE)
+    LD DE,4C41H
+    OR A
+    SBC HL,DE
+    RET NZ
+    LD HL,(BP_SIGNATURE+2)
+    LD DE,3147H
+    OR A
+    SBC HL,DE
+    RET NZ
+    LD A,(BP_TABLE+27)
+    LD HL,055BH
+    CP (HL)
+    JR Z,LX_NO_EDITOR
+    LD B,3
+    LD DE,BP_TABLE+27
+LX_EDITOR:
+    LD A,(DE)
+    CP 40H
+    RET NZ
+    LD A,(HL)
+    CP 0C0H
+    RET NZ
+    INC HL
+    INC DE
+    DJNZ LX_EDITOR
+    LD BC,27
+    JR LX_LOW
+LX_NO_EDITOR:
+    LD BC,30
+LX_LOW:
+    LD HL,0540H
+    LD DE,BP_TABLE
+    CALL BP_COMPARE
+    RET NZ
+    LD HL,(055EH)
+    LD DE,0D2D2H
+    OR A
+    SBC HL,DE
+    RET NZ
+    LD HL,(BP_TABLE+30)
+    LD DE,0D2D2H
+    OR A
+    SBC HL,DE
+    JR Z,LX_HIGH
+    LD HL,(BP_TABLE+30)
+    LD DE,4040H
+    OR A
+    SBC HL,DE
+    RET NZ
+LX_HIGH:
+    LD HL,0560H
+    LD DE,BP_TABLE+32
+    LD BC,16
+    JP BP_COMPARE
+; IOC1 reserves 04..05. The earlier layout also reserves 03 and 07.
+LX_IOCS_CHECK:
+    LD HL,(BP_SIGNATURE)
+    LD DE,4F49H
+    OR A
+    SBC HL,DE
+    RET NZ
+    LD HL,(BP_SIGNATURE+2)
+    LD DE,3143H
+    OR A
+    SBC HL,DE
+    RET NZ
+    LD HL,0540H
+    LD DE,BP_TABLE
+    LD BC,3
+    CALL BP_COMPARE
+    RET NZ
+    LD A,(DE)
+    CP 40H
+    JR Z,LX_IOCS_LAYOUT
+    CP 0D0H
+    RET NZ
+LX_IOCS_LAYOUT:
+    LD C,A
+    LD B,5
+LX_IOCS_PAGE:
+    LD A,(DE)
+    PUSH AF
+    LD A,B
+    CP 2
+    JR Z,LX_IOCS_FS
+    CP 5
+    JR Z,LX_IOCS_EDGE
+    CP 1
+    JR Z,LX_IOCS_EDGE
+    POP AF
+    CP 40H
+    JR LX_IOCS_NEW
+LX_IOCS_EDGE:
+    POP AF
+    CP C
+LX_IOCS_NEW:
+    RET NZ
+    LD A,0D0H
+    JR LX_IOCS_COMPARE
+LX_IOCS_FS:
+    POP AF
+LX_IOCS_COMPARE:
+    CP (HL)
+    RET NZ
+    INC HL
+    INC DE
+    DJNZ LX_IOCS_PAGE
+    LD BC,40
+    JP BP_COMPARE
+BP_SIGNATURE: DS 4
 BP_COMPARE:
     LD A,(DE)
     CP (HL)

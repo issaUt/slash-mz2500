@@ -5,8 +5,8 @@
 ## 起動
 
 ```text
-smimon FD1:smusic/testdata/MONITOR.SMI
-smimon -s FD1:smusic/testdata/MONITOR.SMI
+smimon FD2:smusic/testdata/MONITOR.SMI
+smimon -s FD2:smusic/testdata/MONITOR.SMI
 smimon HOST:music/SONG.SMI
 ```
 

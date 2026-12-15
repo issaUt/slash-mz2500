@@ -2,7 +2,9 @@
 
 |項目|4000h版|6000h版|
 |---|---|---|
-|開始|専用の起動処理から|BASIC の StartSlash.bas から|
+|起動媒体|独立起動版は `DISK1.d88` または `slash64.hdd`|BASIC-M25と `BASIC_SLASH.D88`|
+|共有フォルダ|独立起動版は `HOS:`（従来版は `HOST:`）|`HOST:`|
+|開始|独立起動版はBASIC不要|BASIC の StartSlash.bas から|
 |終了|起動元の復帰処理|起動時の場所を復元して BASIC へ|
 |起動設定|SLASH.CFG と SLASH.RC|SLASH.CFG の set 行のみ|
 |入力|ファイル名補完・入力履歴が使える|4000h版と同じ。空きメモリが不足すると、補完と履歴が無効になる|

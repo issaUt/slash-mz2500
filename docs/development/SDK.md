@@ -19,17 +19,17 @@ MAIN()
 slangbuild -E mz25slash6 hello.sl -o hello
 ~~~
 
-生成される hello.obj を PC 側の共有フォルダに置きます。対応する4000h版で drvfile を登録し、次のように試します。
+生成される hello.obj を PC 側の共有フォルダに置きます。4000h独立起動版で drvfile を登録し、次のように試します。従来版0.28では `HOS:` を `HOST:` に読み替えます。
 
 ~~~text
-ls HOST:
-HOST:hello.obj
+ls HOS:
+HOS:hello.obj
 ~~~
 
 文字列が一度だけ出てプロンプトへ復帰することを確認します。ディスクからも試す場合は、書込み可能な作業場所に移り、同名がないことを確認します。
 
 ~~~text
-cp -obj HOST:hello.obj .
+cp -obj HOS:hello.obj .
 ls hello
 ./hello
 ./hello > HELLO.TXT

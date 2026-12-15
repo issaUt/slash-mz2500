@@ -11,7 +11,7 @@ sndmon [-q] [--vram] [file.msq/file.miq]
 ## 操作例
 
 ~~~text
-sndmon FD1:smusic/testdata/SCALE.MSQ
+sndmon FD2:smusic/testdata/SCALE.MSQ
 ~~~
 
 ## 注意点

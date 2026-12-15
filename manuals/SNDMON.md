@@ -6,8 +6,8 @@
 
 ```text
 sndmon
-sndmon FD1:smusic/testdata/SCALE.MSQ
-sndmon FD1:smusic/testdata/MIDI_TEST.MIQ
+sndmon FD2:smusic/testdata/SCALE.MSQ
+sndmon FD2:smusic/testdata/MIDI_TEST.MIQ
 ```
 
 引数なしなら、登録済みのSOUNDドライバの状態を開きます。曲を指定するとファイルを読み込んで演奏を始めます。すでに演奏中の場合は、引数なしで起動して `S` で止めてから曲を指定してください。

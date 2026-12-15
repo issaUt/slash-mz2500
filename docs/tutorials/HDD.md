@@ -1,4 +1,6 @@
-# 導入済みHDDを更新するとき
+# 従来版0.28のHDD更新（SLASHBOOT方式）
+
+**独立起動版の `slash64.hdd` には以下の手順を使わないでください。** 独立起動版の更新は [sys --update](../commands/system/sys.md)、互換IOCSだけの更新は [iocsinst --update](../commands/system/iocsinst.md)、空のHDDへの新規導入は[媒体の準備](MEDIA.md)を参照してください。
 
 **対象は既に起動可能な slash のHDDです。** 新品のHDD、初期化していないイメージ、現在の起動方式が分からない媒体には、この手順を適用しないでください。初回導入のための領域作成や BASIC 系の専用インストーラは別の作業です。
 

@@ -1,0 +1,10 @@
+10 REM Start in the root of DISK2 or HD1
+20 PRINT "BEFORE"
+30 *PWD
+40 *CD bbc
+50 *DIR *.BAS
+60 *CD ..
+70 PRINT "AFTER"
+80 *PWD
+85 INPUT "RETURN TO EXIT " A$
+90 END

@@ -9,7 +9,7 @@ MIDI出力を用意し、drvmidi の登録状態を確認します。短いMIDI�
 ## 操作例
 
 ~~~text
-midplay FD1:smusic/testdata/MIDI_TEST.MIQ
+midplay FD2:smusic/testdata/MIDI_TEST.MIQ
 ~~~
 
 ## 注意点

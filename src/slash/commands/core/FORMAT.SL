@@ -13,7 +13,31 @@ MAIN()
   FM_DEVICE[0]=70;FM_DEVICE[1]=68;FM_DEVICE[2]=FM_ARG[2];
  }
  FM_DEVICE[3]=58;FM_DEVICE[4]=0;FM_YES=0;
- IF (ARGC==3) { FM_ARG=ARGV[2];IF ((FM_ARG[0]!=45) OR (FM_ARG[1]!=121) OR (FM_ARG[2]!=0)) { FM_HELP();RETURN 2; }FM_YES=1; }
+ IF (ARGC==3) {
+  FM_ARG=ARGV[2];
+  IF ((FM_ARG[0]==45) AND (FM_ARG[1]==121) AND (FM_ARG[2]==0)) { FM_YES=1; }
+  ELSE {
+   IF (FM_EMM==0) { FM_HELP();RETURN 2; }
+   #ASM
+   LD HL,(_V_FM_ARG)
+   LD DE,FM_OPTION
+FM_OPT_LOOP:
+   LD A,(DE)
+   CP (HL)
+   JR NZ,FM_OPT_END
+   INC HL
+   INC DE
+   OR A
+   JR NZ,FM_OPT_LOOP
+   LD HL,2
+   LD (_V_FM_YES),HL
+   JR FM_OPT_END
+FM_OPTION: DB "--if-needed",0
+FM_OPT_END:
+   #END
+   IF (FM_YES!=2) { FM_HELP();RETURN 2; }
+  }
+ }
  #ASM
  LD HL,($FE04)
  LD (_HL),HL
@@ -105,7 +129,7 @@ FM_HELP()
 {
  PRINT("usage: format FD1:|FD2:|FD3:|FD4:|EMM: [-y]",/);
  PRINT("2D/2DD logical initialization; physical format is required.",/);
- PRINT("EMM: reset standard 640 KiB disk metadata only.",/);
+ PRINT("EMM: --if-needed initializes an all-zero disk only.",/);
  PRINT("-y: skip YES confirmation. HD/HOST are not accepted.",/);
 }
 FM_TRY()
@@ -175,41 +199,113 @@ FM_CONFIRM()
 }
 FM_FORMAT_EMM()
 {
- PRINT("format: EMM: standard 640 KiB memory disk",/);
- PRINT("All files on EMM: will be lost; extra memory is unchanged.",/);
- IF (FM_CONFIRM()==0) { RETURN 0; }
- IF (FM_EMM_GEOMETRY()!=0) { SLERR_DIAG(14,"format",FM_ERROR);RETURN 1; }
- FM_ERROR=0;FM_RESULT=FM_EMM_RESET();
- FM_RECOVER();
- IF (FM_RESULT!=0) {
-  IF (FM_ERROR==$FF01) { PRINT("format: EMM verification mismatch",/); }
-  PRINT("format: EMM initialization incomplete",/);SLERR_DIAG(14,"format",FM_ERROR);
- } ELSE { PRINT("format: completed (EMM management records verified)",/); }
- RETURN FM_RESULT;
-}
 
-FM_EMM_GEOMETRY()
-{
- // Raw access bypasses the old bitmap/directory. Never initialize a patched
- // IOCS device that exposes the extra 384 KiB as part of its disk.
- FM_ACTION=0;FM_RECORD=0;IF (FM_IO()!=0) { RETURN 1; }
- FM_RECORD=2559;IF (FM_IO()!=0) { RETURN 1; }
- FM_RECORD=2560;FM_IO();
- IF (FM_ERROR!=$B2) { IF (FM_ERROR==0) { FM_ERROR=$9004; }PRINT("format: unsupported EMM disk layout",/);RETURN 1; }
- FM_ERROR=0;RETURN 0;
+ #ASM
+ LD A,I
+ PUSH AF
+ DI
+ IN A,($B4)
+ PUSH AF
+ LD A,5
+ OUT ($B4),A
+ IN A,($B5)
+ PUSH AF
+ LD A,5
+ OUT ($B4),A
+ LD A,6
+ OUT ($B5),A
+ LD HL,($A008)
+ LD DE,$4D45
+ OR A
+ SBC HL,DE
+ JR NZ,FMTREADFAIL
+ LD HL,($A00A)
+ LD DE,$3144
+ OR A
+ SBC HL,DE
+ JR NZ,FMTREADFAIL
+ LD A,($A00C)
+ JR FMTREADOK
+FMTREADFAIL:
+ XOR A
+FMTREADOK:
+ LD L,A
+ LD H,0
+ LD (_V_FM_BLOCKS),HL
+ POP AF
+ LD B,A
+ LD A,5
+ OUT ($B4),A
+ LD A,B
+ OUT ($B5),A
+ POP AF
+ OUT ($B4),A
+ POP AF
+ JP PO,FMTREADEND
+ EI
+FMTREADEND:
+ #END
+
+ IF ((FM_BLOCKS!=10) AND (FM_BLOCKS!=16)) { PRINT("format: FS06 required",/);RETURN 1; }
+ IF (FM_YES==2) {
+  // Only completely zero-filled media qualify. Stop at the first nonzero byte.
+  // AC selects a 64 KiB bank and page, AD reads the byte indexed by B.
+  #ASM
+  LD DE,0
+FM_SCAN_PAGE:
+  LD A,I
+  PUSH AF
+  DI
+  LD B,D
+  LD C,$AC
+  OUT (C),E
+  INC C
+  LD B,0
+FM_SCAN_BYTE:
+  IN A,(C)
+  OR A
+  JR NZ,FM_KEEP
+  DJNZ FM_SCAN_BYTE
+  POP AF
+  JP PO,FM_NEXT_PAGE
+  EI
+FM_NEXT_PAGE:
+  INC DE
+  LD A,(_V_FM_BLOCKS)
+  CP D
+  JR NZ,FM_SCAN_PAGE
+  JR FM_SCAN_END
+FM_KEEP:
+  POP AF
+  JP PO,FM_KEEP_OFF
+  EI
+FM_KEEP_OFF:
+  LD HL,0
+  LD (_V_FM_BLOCKS),HL
+FM_SCAN_END:
+  #END
+  IF (FM_BLOCKS==0) { RETURN 0; }
+ } ELSE {
+ PRINT("format: EMM: ",FM_BLOCKS*64," KiB",/);
+ PRINT("All files on EMM: will be lost.",/);
+ IF (FM_CONFIRM()==0) { RETURN 0; }
+ }
+ FM_ERROR=0;
+ IF (FM_EMM_RESET()!=0) { PRINT("format: EMM verification failed",/);RETURN 1; }
+ PRINT("format: completed",/);RETURN 0;
 }
-// Match the native IOCS EMM FINIT layout. Its dispatcher enables interrupts,
-// so transfer these records directly in short protected 256-byte blocks.
 FM_EMM_RESET()
 {
- FM_RECORD=15;FM_EMM_CLEAR();IF (FM_EMM_WRITE_CHECK()!=0) { RETURN 1; }
+ FM_RECORD=0;FM_EMM_CLEAR();IF (FM_EMM_WRITE_CHECK()!=0) { RETURN 1; }
  FOR FM_RECORD=16 TO 23 {
   FM_EMM_CLEAR();IF (FM_RECORD==16) { FM_BUFFER[0]=$80; }
   IF (FM_EMM_WRITE_CHECK()!=0) { RETURN 1; }
  }
- // Publish the valid empty bitmap last, after all directory records verify.
- FM_RECORD=15;FM_EMM_CLEAR();FM_BUFFER[1]=24;FM_BUFFER[2]=24;FM_BUFFER[5]=5;FM_BUFFER[255]=1;
- RETURN FM_EMM_WRITE_CHECK();
+ FM_RECORD=15;FM_EMM_CLEAR();FM_BUFFER[0]=1;
+ IF (FM_BLOCKS==10) { FM_BUFFER[0]=0;FM_BUFFER[1]=24;FM_BUFFER[2]=24;FM_BUFFER[5]=5;FM_BUFFER[255]=1; }
+ ELSE { FM_BUFFER[1]=6;FM_BUFFER[2]=6;FM_BUFFER[5]=4;FM_BUFFER[255]=3; }
+ IF (FM_EMM_WRITE_CHECK()!=0) { RETURN 1; }
+ RETURN 0;
 }
 FM_EMM_CLEAR()
 { FOR FM_I=0 TO 255 { FM_BUFFER[FM_I]=0; } }

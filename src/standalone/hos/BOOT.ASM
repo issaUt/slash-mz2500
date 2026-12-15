@@ -24,8 +24,46 @@ BOOT_START:
     LD A,6
     OUT (0B5H),A
     CALL 04000H
+    LD HL,0542H
+    LD (HL),0D0H
+    INC HL
+    LD (HL),0D0H ; 03h reserved for graphics extensions
+    INC HL
+    LD (HL),40H
+    INC HL
+    LD (HL),40H
+    LD A,0D0H
+    LD (0547H),A
     LD A,2
     OUT (0B4H),A
+    LD A,7
+    OUT (0B5H),A
+    LD HL,3C00H
+    LD DE,5400H
+    LD BC,0400H
+    LDIR
+    ; Copy the cursor module from the end of the shell slot into bank 07.
+    LD HL,9C00H
+    LD DE,5A00H
+    LD BC,0400H
+    LDIR
+    LD A,31H
+    LD (5409H),A
+    LD A,2
+    OUT (0B4H),A
+    OUT (0B5H),A
+    LD HL,2800H
+    LD DE,4000H
+    LD BC,1400H
+    LDIR
+    LD HL,0468H
+    LD DE,5B00H
+    LD BC,3
+    LDIR
+    CALL COMPAT_INSTALL
+    LD A,2
+    OUT (0B4H),A
+    LD A,8
     OUT (0B5H),A
     LD HL,NEW_CPU+1
     LD B,7
@@ -61,6 +99,15 @@ IPL_MARK:
     SCF
     RST 18H
     DB 64H
+    ; Establish a 640x200, 16-color screen before ALGO can draw.
+    LD A,90H
+    OR A
+    RST 18H
+    DB 51H
+    ; FS06 has no IPL linked file records. Provide an empty list.
+    LD HL,27FFH
+    LD (HL),0
+    LD (0596H),HL
     LD A,1
     LD (READY),A
 START_SLASH:
@@ -186,7 +233,7 @@ OWNED: DB 0
 READY: DB 0
 PAGES: DS 6
 OLD_CPU: DS 8
-NEW_CPU: DB 0,14,2,3,4,5,10,11
+NEW_CPU: DB 0,14,8,9,10,11,12,13
 OLD_SOFT: DS 24
     DB 0
 
@@ -350,9 +397,9 @@ LARGE_SIZE_OK:
     LD (HL),0
     LDIR
     EI
-    LD HL,(APP_ENTRY)
-    RST 18H
-    DB 30H
+    JP LOAD_LOCAL
+    NOP
+    NOP
 LARGE_VALIDATE:
     LD SP,(SAVED_SP)
     LD HL,(APP_ENTRY)
@@ -696,3 +743,96 @@ SAVED_ERROR_HOOK: DW 0
 CWD_LENGTH: DB 0
 APP_MEMORY_TEXT: DB "run: no RAM",13,0
 
+
+LOAD_LOCAL:
+    ; FS06 uses 4000h-7FFFh during the IOCS call. Stage a sector
+    ; below that window and copy it only after the app map returns.
+    LD HL,(APP_ENTRY)
+    LD (LOAD_TO),HL
+    LD BC,(081EH)
+    LD DE,(0814H)
+LOAD_NEXT:
+    PUSH BC
+    PUSH DE
+    LD HL,1000H
+    LD DE,256
+    LD A,1
+    RST 18H
+    DB 42H
+    POP HL
+    POP BC
+    INC BC
+    PUSH BC
+    LD BC,256
+    LD A,H
+    OR A
+    JR NZ,LOAD_FULL
+    LD B,H
+    LD C,L
+LOAD_FULL:
+    OR A
+    SBC HL,BC
+    PUSH HL
+    LD HL,1000H
+    LD DE,(LOAD_TO)
+    LDIR
+    LD (LOAD_TO),DE
+    POP DE
+    POP BC
+    LD A,D
+    OR E
+    JR NZ,LOAD_NEXT
+    JP LARGE_VALIDATE
+LOAD_TO: DW 0
+
+; Save IPL service 78h in bank 02 before replacing its vector.
+COMPAT_INSTALL:
+    LD HL,5400H
+    LD (0468H),HL
+    LD HL,5403H
+    LD (046EH),HL
+    LD A,7
+    LD (046AH),A
+    LD (0470H),A
+    LD HL,GFX_IDS
+    ; 49h at 5A90h identifies the XOR-capable LINE wrapper.
+    LD DE,5A80H
+GFX_REGISTER:
+    ; Reserve 02:5B00..5B02 for the IPL 78h vector.
+    LD A,E
+    OR A
+    JR NZ,GFX_SPACE
+    LD E,8
+GFX_SPACE:
+    LD A,(HL)
+    OR A
+    RET Z
+    INC HL
+    PUSH HL
+    LD L,A
+    LD H,0
+    LD B,H
+    LD C,L
+    ADD HL,HL
+    ADD HL,BC
+    LD BC,0300H
+    ADD HL,BC
+    LD (HL),E
+    INC HL
+    LD (HL),D
+    INC HL
+    LD (HL),2
+    LD (GFX_PARAM),A
+    LD HL,GFX_STUB
+    LD BC,GFX_IDS-GFX_STUB
+    LDIR
+    POP HL
+    JR GFX_REGISTER
+GFX_STUB:
+    PUSH BC
+    DB 0EH
+GFX_PARAM: DB 0
+    CALL 4000H
+    POP BC
+    RET
+GFX_IDS: DB 45H,48H,49H,4BH,4CH,4DH,51H,52H,53H,54H,5DH,47H,4AH,55H,56H,58H,59H,5AH,0

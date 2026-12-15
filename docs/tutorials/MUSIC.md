@@ -1,6 +1,6 @@
 # 内蔵音源とMIDIを順に試す
 
-FD1用データディスクの smusic に PATH を通している前提です。最小起動版だけの場合は音楽コマンドと試聴データを別に用意してください。例は一行ずつ実行し、音を確認してから次へ進みます。
+4000h独立起動版は音源コマンドを名前だけで呼べます。FDではDISK1をFD1、DISK2をFD2にセットします。配布HDDでは例の `FD2:` を `HD1:` に置き換えます。最小起動版だけの場合は音楽コマンドと試聴データを別に用意してください。例は一行ずつ実行し、音を確認してから次へ進みます。
 
 ## YM2203 でジングルを鳴らす
 
@@ -16,9 +16,9 @@ sndstat
 音階が聞こえれば、内蔵音源と常駐サービスの基礎動作を確認できます。終了を待って次を試します。
 
 ~~~text
-sndplay FD1:smusic/testdata/BillJINGLE.MSQ
-sndplay FD1:smusic/testdata/BillSPECIAL.MSQ
-sndplay FD1:smusic/testdata/BillBGM.MSQ
+sndplay FD2:smusic/testdata/BillJINGLE.MSQ
+sndplay FD2:smusic/testdata/BillSPECIAL.MSQ
+sndplay FD2:smusic/testdata/BillBGM.MSQ
 ~~~
 
 前二つは短いジングル、最後はループを確認する曲です。MSQ は変換済みなので MML コンパイラの実行は不要です。ループが一周するまで待ち、演奏中にも ls が使えるか確認します。
@@ -41,8 +41,8 @@ drvmidi
 midctl -l
 midctl --status
 midctl --test
-smiscan FD1:smusic/testdata/BWV846.SMI
-smimon -s FD1:smusic/testdata/BWV846.SMI
+smiscan FD2:smusic/testdata/BWV846.SMI
+smimon -s FD2:smusic/testdata/BWV846.SMI
 ~~~
 
 BWV846 は変換済みの試聴例です。短く確認するには MONITOR.SMI も使えます。一般の Standard MIDI File は事前に対応形式へ変換します。拡張子の変更だけでは動きません。表示が進み無音なら、選んだポートに実際の音源が接続されているか確認します。終了後に利用者がいなくなったら `drvmidi -r` で解除します。

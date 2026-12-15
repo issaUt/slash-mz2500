@@ -38,9 +38,7 @@ HR_LINE:
     INC A
     LD (HR_WIDTH),A
 HR_WAIT:
-    LD A,0DH
-    RST 18H
-    DB 0DH
+    CALL HR_GET
     LD A,B
     CP 9
     JR Z,HR_KEEP_COMPLETION

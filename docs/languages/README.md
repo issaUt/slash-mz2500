@@ -4,6 +4,8 @@
 |---|---|---|
 |短いプログラムを対話的に試す|[FuzzyBASIC](../../manuals/FUZZYBASIC.md)|4000h版のシェルから fuzzy|
 |S-OS時代のSLANGの書き方でOBJを作る|[元祖SLANG移植版](../../manuals/SLANG.md)|4000h版のシェルから slang|
+|BBC BASICで対話入力やプログラム実行を試す|[BBC BASIC](BBC.md)|4000h版の zbasic|
+|Z80のソースを実機上でアセンブルする|[Z80AS](Z80AS.md)|4000h版の z80as|
 |PCでコンパイルし、MZへ送って実行する|[SLANGクロスコンパイラ](../development/SDK.md)|PCの slangbuild|
 |6000h版のシェルを起動する|BASIC-M25|手元のBASICから StartSlash.bas|
 
@@ -31,7 +33,7 @@ MAIN()
 
 同じ拡張子のソースでも、使える関数、ライブラリの探索、起動時の処理は処理系ごとに異なります。PC用の `#include "slash/APP.LIB"` をそのまま元祖版へ貼ると、想定した起動処理を使えません。
 
-移植版の記録は開発中の拡張を含みます。将来の slangmz、fuzzymz、別管理の bbc、z80as、MML コンパイラの導入はこの冊子の範囲外です。
+移植版の記録は開発中の拡張を含みます。将来の slangmz、fuzzymz、MML コンパイラの導入はこの冊子の範囲外です。
 
 ---
 

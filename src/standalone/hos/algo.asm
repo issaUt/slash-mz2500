@@ -39,7 +39,7 @@ MORE:
 USAGE:
  LD DE,HELP
  JP PRINT
-HELP: DB "algo calc|editor|calendar|directory [HDn:|FDn:]",13,0
+HELP: DB "algo calc|editor|calendar|color|directory [HDn:|FDn:]",13,0
 APPS:
  DW N2,P2,2304,7217H,02ACH
  DB 2
@@ -47,6 +47,8 @@ APPS:
  DB 1
  DW N3,P3,2048,0D5EAH,02C0H
  DB 3
+ DW N4,P4,3840,0D6D9H,04B0H
+ DB 4
  DW N5,P5,3072,0937FH,02BCH
  DB 5
  DW 0
@@ -54,6 +56,8 @@ N2: DB "editor",0
 P2: DB "HD1:algo/editor.obj",0
 N1: DB "calc",0
 N3: DB "calendar",0
+N4: DB "color",0
+P4: DB "HD1:algo/color.obj",0
 N5: DB "directory",0
 P1: DB "HD1:algo/calc.obj",0
 P3: DB "HD1:algo/calendar.obj",0

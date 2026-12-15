@@ -1,0 +1,270 @@
+mi_stub equ 02c4h
+mi_vec equ 02f8h
+mi_dispatch:
+ or a
+ jr nz,mi_existing
+ ld a,i
+ cp 2
+ jp nz,error
+ ld a,(chb)
+ or a
+ jp nz,error
+ ld hl,mi_stub
+ ld b,mi_stublen
+mi_check:
+ or (hl)
+ inc hl
+ djnz mi_check
+ jp nz,error
+ ld hl,(mi_vec)
+ ld (mi_prior),hl
+ ld hl,mi_template
+ ld de,mi_stub
+ ld bc,mi_stublen
+ ldir
+ ld hl,mi_stub
+ ld (mi_vec),hl
+ xor a
+ ld (mi_used),a
+ call mi_base
+ push af
+ call mi_startreq
+ pop af
+ ret
+mi_existing:
+ cp 7
+ jp nz,mi_base
+ ld a,(chb)
+ cp 2
+ jp nz,error
+ ld a,1
+ out (0a3h),a
+ xor a
+ out (0a3h),a
+ ld hl,(mi_prior)
+ ld (mi_vec),hl
+ ld hl,mi_stub
+ ld b,mi_stublen
+mi_clear:
+ ld (hl),a
+ inc hl
+ djnz mi_clear
+ ld a,7
+ jp mi_base
+mi_prior: dw 0
+mi_used: db 0
+; preserve selector, window and user stack even if SP points into the window
+mi_template:
+ push af
+ push bc
+ push hl
+ ld hl,mi_stub
+ ld bc,08b5h
+ inir
+ ld (mi_stub+mi_restoresp-mi_template+1),sp
+ ld a,2
+ out (0b4h),a
+ in a,(0b5h)
+ ld c,a
+ ld a,2
+ out (0b4h),a
+ ld a,7
+ out (0b5h),a
+ ld sp,5a00h
+ call mi_mapped
+ out (0b5h),a
+ ld a,b
+ out (0b4h),a
+mi_restoresp:
+ ld sp,0
+ pop hl
+ pop bc
+ pop af
+ ei
+ reti
+mi_stublen equ $-mi_template
+; No readback from B4. Compare the captured rotation with all eight mappings.
+mi_mapped:
+ push de
+ push bc
+ xor a
+ out (0b4h),a
+ ld hl,bufb+8
+ ld bc,08b5h
+ inir
+ pop bc
+ ld a,c
+ ld (bufb+10),a
+ push af
+ ld hl,bufb+8
+ ld de,bufb+16
+ ld bc,8
+ ldir
+ ld b,0
+mi_match:
+ ld hl,bufb+8
+ ld c,b
+ push bc
+ ld b,0
+ add hl,bc
+ ld de,mi_stub
+ ld b,8
+mi_cmp8:
+ ld a,(de)
+ cp (hl)
+ jr nz,mi_again
+ inc hl
+ inc de
+ djnz mi_cmp8
+ pop bc
+ jr mi_found
+mi_again:
+ pop bc
+ inc b
+ bit 3,b
+ jr z,mi_match
+mi_found:
+ push bc
+ ld hl,mi_template
+ ld de,mi_stub
+ ld bc,8
+ ldir
+ call mi_rx
+ pop bc
+ ld a,2
+ out (0b4h),a
+ pop af
+ pop de
+ ret
+
+
+
+mi_rx:
+ push hl
+ push bc
+ push de
+ in a,(0a2h)
+ ld c,a
+ ld hl,mi_used
+ ld a,(hl)
+ inc (hl)
+ ld l,a
+ ld h,high bufb
+ ld (hl),c
+ or a
+ jr nz,mi_later
+ ld a,5
+ out (0a3h),a
+ ld a,0e8h
+ out (0a3h),a
+ jr mi_exitirq
+mi_later:
+ cp 2
+ jr nz,mi_exitirq
+ xor a
+ ld (mi_used),a
+ ld a,(bufb)
+ and 3
+ ld (mb),a
+ ld a,(bufb)
+ rrca
+ rrca
+ rrca
+ rrca
+ ld e,a
+ ld a,(bufb+1)
+ ld bc,639
+ ld hl,(mx)
+ call mi_axis
+ ld (mx),hl
+ ld a,(bufb)
+ rlca
+ rlca
+ ld e,a
+ ld a,(bufb+2)
+ ld bc,(0d27h)
+ ld hl,(my)
+ call mi_axis
+ ld (my),hl
+ call mi_changed
+ call request
+mi_exitirq:
+ pop de
+ pop bc
+ pop hl
+ ret
+
+
+mi_axis:
+ ; sign-extend low byte, then correct for the two overflow flags
+ ld d,0
+ bit 7,a
+ jr z,mi_low_positive
+ dec d
+mi_low_positive:
+ bit 0,e
+ jr z,mi_not_pos_over
+ inc d
+mi_not_pos_over:
+ bit 1,e
+ jr z,mi_delta
+ dec d
+mi_delta:
+ ld e,a
+ add hl,de
+ bit 7,h
+ jr z,mi_upper
+ ld hl,0
+ ret
+mi_upper:
+ or a
+ sbc hl,bc
+ jr c,mi_within
+ ld h,b
+ ld l,c
+ ret
+mi_within:
+ add hl,bc
+ ret
+mi_changed:
+ ld hl,(mx)
+ ld de,(lastx)
+ or a
+ sbc hl,de
+ jr nz,mi_redraw
+ ld hl,(my)
+ ld de,(lasty)
+ or a
+ sbc hl,de
+ ret z
+mi_prev_write: db 0
+mi_redraw:
+ ; Keep sampling the mouse, but defer XOR while serial A is behind.
+ ld a,(cha)
+ or a
+ jr z,mi_draw_now
+ ld a,(cha+1)
+ ld b,a
+ ld a,(cha+2)
+ ld c,a
+ ld a,(mi_prev_write)
+ cp c
+ ld a,c
+ ld (mi_prev_write),a
+ jr z,mi_draw_now
+ sub b
+ cp 16
+ ret nc
+mi_draw_now:
+ call toggle
+ jp repaint
+mi_startreq: ld a,5
+ out (0a3h),a
+ ld a,0e8h
+ out (0a3h),a
+ jp request
+
+
+ if mi_stub+mi_stublen > 02f6h
+ .error IM2 overlap
+ endif

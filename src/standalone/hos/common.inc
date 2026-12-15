@@ -21,7 +21,7 @@ FINISH:
  LD SP,(ORGSP)
  EI
  RET
-ERROR: DB 'ALGO: failed',13,0
+ERROR: DB 'IOCS: failed',13,0
 HOOK: DW 0
 ORGSP: DW 0
 PRINT:

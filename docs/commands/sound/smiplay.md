@@ -9,7 +9,7 @@ MIDI出力を用意し、drvmidi の登録状態を確認します。最初は�
 ## 操作例
 
 ~~~text
-smiplay FD1:smusic/testdata/MONITOR.SMI
+smiplay FD2:smusic/testdata/MONITOR.SMI
 ~~~
 
 ## 注意点

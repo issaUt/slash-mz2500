@@ -1,33 +1,36 @@
-# emconf　利用するEMM容量を宣言する
+# emconf　EMMの宣言容量とディスク容量を設定する
 
-~~~text
-emconf --640k / emconf --1m
-~~~
+**6000h版では `--disk=1m` は使用できません。** 1 MiBのEMMを搭載していても、6000h版で使えるEMMディスクの容量は640 KiBまでです。
 
-640 KiB と 1 MiB の構成を選択します。1 MiB の場合は上位384 KiBを別用途に使えます。
+## 4000h 独立起動版
 
-## 操作例
-
-~~~text
-emstat
+```text
 emconf --640k
+emconf --1m [--disk=640k / --disk=1m]
+```
+
+FD・HDDともに初期値は宣言容量640 KiB、ディスク容量640 KiBです。第1引数で搭載容量をslashに知らせ、`--disk=` で `EMM:` に割り当てる容量を指定します。搭載量の自動検出は行いません。
+
+| 使い方 | 入力 | ディスク外に残る容量 |
+|---|---|---:|
+| 純正640 KiBボード | `emconf --640k` | なし |
+| 1 MiB搭載、上位をバッファ用に残す | `emconf --1m --disk=640k` | 384 KiB |
+| 1 MiB搭載、全体をディスクにする | `emconf --1m --disk=1m` | なし |
+
+標準状態で `emconf --1m` だけを実行した場合、ディスクは640 KiBのままです。上位384 KiBを残しても自動でバッファは作られません。
+
+### 設定例
+
+```text
 emstat
-~~~
+emconf --1m --disk=640k
+emstat
+```
 
-## 注意点
+`declared:1024 KiB`、`disk:640 KiB`、`region 1: free` を確認します。毎回使う場合は [SLASH.RC](../../shell/STARTUP.md) の `set PATH` 行より後、EMMを使うドライバの登録より前（自動初期化を追加した場合はその前）に `emconf` の行だけを追加します。
 
-実装容量を超える宣言はデータ破損の原因になります。使用中と表示されたら利用者を先に停止します。
+**容量を変更する前にファイルを退避してください。** データは自動移行されません。`EMM is in use` と出たら利用中のプログラムを止めます。`disk exceeds memory` は宣言容量を超える指定です。実際の搭載量を超えて宣言しないでください。
 
-## 利用条件
+[emstat](emstat.md) ・ [初期化と読み戻しの実例](../../tutorials/EMM.md) ・ [format](../system/format.md)
 
-`bin/emconf`　追加・6000　slashCMD 6　6000h　4,051 バイト
-
-標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
-
-実装の入口　`src/slash/drivers/emm/EMCONF.SL`
-
-[関連する解説](../../development/DRIVERS.md)　[drvman](drvman.md) ・ [drvfile](drvfile.md) ・ [drvsnd](drvsnd.md) ・ [drvmidi](drvmidi.md) ・ [emstat](emstat.md) ・ [emreset](emreset.md)
-
----
-
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[コマンド一覧](../README.md)

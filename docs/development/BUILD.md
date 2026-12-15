@@ -1,6 +1,10 @@
 # 開発環境を作り、再ビルドする
 
-## 二つの作業を分ける
+## 4000h独立起動版の配布候補
+
+起動するだけなら[配布イメージ](../getting-started/INSTALL.md)を使います。開発者が候補を再生成する場合はリポジトリ内の `src/standalone/hos/GUIDE.md` に従い、ルートで `bash tools/build_standalone_hd8.sh` を実行します。入力は公開版0.28のZIPで、BASIC-M25のディスクは使いません。出力先は `dist/releases/standalone-hd8/` です。
+
+## 本体のビルドと従来版のディスク生成
 
 手元のソースから slash 本体と外部コマンドを作るときは Makefile を使います。手元の BASIC イメージにビルド済みのファイルを組み込む操作は [ディスク生成](../getting-started/INSTALL.md) です。make が成功しても起動中のディスクは更新されません。
 
@@ -73,7 +77,7 @@ make package-setup SETUP_WEB=../mz2500-emu-core/web SETUP_OUT=dist/offline-setup
 
 出力先は新しいディレクトリを指定します。Web側のLICENSEと各ファイルの参照ハッシュを確認し、マニュアルと利用条件を同梱します。収録内容は指定したWeb版のデータで決まります。slashの再ビルドだけでは更新されません。local-test は SLASH_SETUP_TEST.zip、release は SLASH_SETUP.zip になります。検証版は公開しないでください。
 
-## ディスクイメージの生成
+## 従来版のディスクイメージの生成
 
 ### 4000h版
 

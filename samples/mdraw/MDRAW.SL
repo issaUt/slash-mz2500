@@ -1,0 +1,194 @@
+#include "slash/APP.LIB"
+#include "slash/GRAPHIC.LIB"
+// MDRAW: 640x400, 16 colors. Text cursor sits above the graphics.
+VAR WORD OP,PAR,RA,RH,ERR,KEYVAL,MX,MY,BL,BR,FAIL;
+VAR WORD OLDL,OLDR,MODE,SX,SY,INK,TX,TY,OX,OY,PREV,LX,LY,GHOST;
+PREPARE()
+{
+ #ASM
+ LD HL,M7_CALL
+ LD (_HL),HL
+ JP M7_END
+M7_CALL:
+ PUSH IX
+ PUSH IY
+ LD HL,320
+ LD DE,(_V_PAR)
+ LD BC,0
+ LD A,(_V_OP)
+ OR A
+ RST $18
+ DB $7A
+ LD (_V_RH),HL
+ PUSH AF
+ POP HL
+ LD (_V_RA),HL
+ POP IY
+ POP IX
+ RET
+M7_END:
+ #END
+}
+PROBE(N,V)
+{
+ OP=N;PAR=V;PREPARE();IOCS_TRY();ERR=^HL;
+ RETURN ERR OR (RA AND 1);
+}
+
+POLLKEY()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD A,4
+ RST $18
+ DB $0D
+ LD HL,0
+ JR Z,M7_NONE
+ LD L,B
+M7_NONE:
+ POP IY
+ POP IX
+ LD (_V_KEYVAL),HL
+ #END
+}
+
+READY(N)
+VAR WORD P;
+{
+ P=$300+3*N;
+ IF ((MEMW[P]==59) OR (MEMW[P]==0)) {
+  PRINT("Missing IOCS ",HEX2$(N),/);RETURN 0;
+ }
+ RETURN 1;
+}
+CIRCLE4D(X,Y,R,C)
+VAR WORD I,P[];
+{
+ FOR I=0 TO 23 { SLI_DATA[I]=0; }
+ SLI_DATA[0]=C;P=&SLI_DATA[2];P[0]=X;P[1]=Y;P[2]=R;
+ // Full circle, MZ five-byte 2*pi and aspect 1.
+ SLI_DATA[14]=$83;SLI_DATA[15]=$49;SLI_DATA[16]=$0F;SLI_DATA[17]=$DA;
+ SLI_DATA[19]=$81;
+ RETURN SLI_DESCRIPTOR($4D,24);
+}
+RADIUS()
+VAR WORD DX,DY,R,I,S;
+{
+ IF (MX>SX) {DX=MX-SX;} ELSE {DX=SX-MX;}
+ IF (MY>SY) {DY=MY-SY;} ELSE {DY=SY-MY;}
+ // S = DX^2 + I^2 - R^2. No 16-bit square overflow.
+ R=DX;S=0;I=0;
+ WHILE I<DY {
+  I=I+1;S=S+I+I-1;
+  IF (S>=R+R+1) {S=S-R-R-1;R=R+1;}
+ }
+ IF (R>SX) {R=SX;}
+ IF (R>639-SX) {R=639-SX;}
+ IF (R>SY-48) {R=SY-48;}
+ IF (R>399-SY) {R=399-SY;}
+ RETURN R;
+}
+MARK(C,B)
+VAR WORD X;
+{
+ X=C*40;
+ RETURN IOCS_BOX(X+1,17,X+38,45,B,0);
+}
+TOOLS()
+VAR WORD I,X;
+{
+ IOCS_LOCATE(0,0);
+ PRINT("MDRAW   L: LINE x2    R: CIRCLE drag    SPACE: cancel    L+R: clear    Q: quit");
+ FOR I=0 TO 15 {
+  X=I*40;
+  IF (IOCS_BOX(X+4,20,X+35,42,I,2)!=0) {RETURN 1;}
+  IF (MARK(I,8)!=0) {RETURN 1;}
+ }
+ RETURN MARK(INK,15);
+}
+STEP()
+VAR WORD C,R;
+{
+ POLLKEY();
+ IF ((KEYVAL==27) OR (KEYVAL==$93) OR (KEYVAL==81) OR (KEYVAL==113)) {RETURN 2;}
+ IF (KEYVAL==32) {MODE=0;}
+ IF (PROBE($80,0)!=0) {RETURN 1;} MX=RH;
+ IF (PROBE($81,0)!=0) {RETURN 1;} MY=RH;
+ IF (PROBE($82,0)!=0) {RETURN 1;} BL=RH;
+ IF (PROBE($82,1)!=0) {RETURN 1;} BR=RH;
+ IF (MX>639) {MX=639;} IF (MY>399) {MY=399;}
+ // Restore the last XOR stroke before changing the canvas or origin.
+ IF (LY!=0) {
+  IF ((MX!=LX) OR (MY!=LY) OR (MODE!=1) OR (BL!=OLDL) OR (BR!=OLDR)) {
+   IF (IOCS_LINE(SX,SY,LX,LY,$84)!=0) {RETURN(1);}
+   LY=0;
+  }
+ }
+ IF ((BL!=0) AND (BR!=0) AND (MODE!=3)) {
+
+  MODE=3;
+  IF (IOCS_BOX(0,48,639,399,0,2)!=0) {RETURN 1;}
+ }
+ IF (MODE==3) {
+  IF ((BL==0) AND (BR==0)) {MODE=0;}
+ } ELSE IF (MODE==2) {
+  IF (BR==0) {
+   MODE=0;
+   IF (MY>=48) {
+    R=RADIUS();
+    IF (R>0) {IF (CIRCLE4D(SX,SY,R,INK)!=0) {RETURN 1;}}
+   }
+  }
+ } ELSE {
+  IF ((BR!=0) AND (OLDR==0) AND (MY>=48)) {SX=MX;SY=MY;MODE=2;}
+  ELSE IF ((BL!=0) AND (OLDL==0) AND (BR==0)) {
+   IF (MY<48) {
+    IF ((MY>=17) AND (MY<=45)) {
+     C=MX/40;
+     IF (MARK(INK,8)!=0) {RETURN 1;}
+     INK=C;IF (MARK(INK,15)!=0) {RETURN 1;}
+    }
+   } ELSE IF (MODE==0) {SX=MX;SY=MY;MODE=1;}
+   ELSE {
+    IF (IOCS_LINE(SX,SY,MX,MY,INK)!=0) {RETURN 1;}
+    MODE=0;
+   }
+  }
+ }
+ IF ((MODE==1) AND GHOST AND (LY==0) AND (MY>=48)) {
+  LX=MX;LY=MY;
+  IF (IOCS_LINE(SX,SY,LX,LY,$84)!=0) {RETURN(1);}
+ }
+ OLDL=BL;OLDR=BR;
+
+ TX=MX>>3;TY=MY>>4;
+ IF ((TX==79) AND (TY==24)) {TX=78;}
+ IF (TY==0) {TY=1;}
+ IF ((TX!=OX) OR (TY!=OY) OR (PREV!=MODE)) {
+  IF (OX<80) {IOCS_LOCATE(OX,OY);IOCS_CRT1C(32);}
+  IOCS_LOCATE(TX,TY);
+  IF (MODE==0) {IOCS_CRT1C(43);}
+  IF (MODE==1) {IOCS_CRT1C(88);}
+  IF (MODE==2) {IOCS_CRT1C(79);}
+  OX=TX;OY=TY;PREV=MODE;
+ }
+ RETURN 0;
+}
+MAIN()
+{
+ IF ((READY($7A)==0) OR (READY($51)==0) OR (READY($45)==0) OR (READY($49)==0) OR (READY($4B)==0) OR (READY($4D)==0)) {RETURN 1;}
+ IF (IOCS_GINIT(640,400,16)!=0) {RETURN 1;}
+ IF (IOCS_CLS(0)!=0) {RETURN 1;}
+ IOCS_TCLR();INK=15;MODE=0;OLDL=0;OLDR=0;OX=80;OY=0;PREV=0;
+ LY=0;GHOST=(MEM[$3DB]==$90) AND (MEM[$3DC]==$5A) AND (MEM[$3DD]==2);
+ IF (TOOLS()!=0) {IOCS_CLS(0);RETURN 1;}
+ IF (PROBE(0,0)!=0) {IOCS_CLS(0);RETURN 1;}
+ FAIL=PROBE(1,200);
+ WHILE FAIL==0 {FAIL=STEP();}
+ IF (PROBE(7,0)!=0) {FAIL=1;}
+ IF (IOCS_CLS(0)!=0) {FAIL=1;}
+ IOCS_TCLR();
+ IF (FAIL==2) {RETURN 0;}
+ PRINT("MDRAW: IOCS error",/);RETURN 1;
+}

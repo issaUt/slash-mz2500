@@ -1,31 +1,23 @@
-# format　FDまたは標準EMMを論理初期化する
+# format　FD・HDD区画・EMMディスクを初期化する
 
-~~~text
-format FDn: [-y] / format EMM: [-y]
-~~~
+## 4000h 独立起動版
 
-FD番号は1～4です。物理的に準備した媒体に管理情報を作ります。対象を照合し、消してよいときだけ YES を入力します。-y は確認を省きます。
+### EMMを初めて使うとき
 
-## 操作例
+`format EMM: --if-needed` はディスクの割当範囲がすべてゼロの場合だけ、確認なしで初期化します。1バイトでもゼロ以外なら書き込みません。FDやHDには指定できません。必要な場合のみ [SLASH.RC](../../shell/STARTUP.md) に追加してください。
 
-~~~text
-format FD2:
-~~~
+### 手動で初期化する
 
-## 注意点
+**対象のファイルは失われます。** 退避したうえで次の中から目的の操作を1つだけ実行します。
 
-全データを失う操作です。EMM: は標準640 KiB側の管理領域を作り直します。利用中でも拒否されるとは限りません。HDD・HOST は対象外です。
+| 例 | 対象 | 確認方法 |
+|---|---|---|
+| `format FD2:` | 2DD・640 KiBの空のD88 | `Y` |
+| `format HD3:` | HDD1の第3区画。[fdisk](fdisk.md) で確保した容量が表示されます | `Y` |
+| `format EMM:` | [emconf](../drivers/emconf.md) で設定した640 KiBまたは1 MiBのディスク | `YES` とEnter |
 
-## 利用条件
+FD・HDの番号は1～4です。起動元と通常起動に指定されたHD区画は対象外です。FD・HDで `Format verified` と出れば完了です。起動用にする場合のみ、続けて [sys](sys.md) で同じ対象にシステムを転送します。
 
-`bin/format`　追加・6000　slashCMD 6　6000h　7,069 バイト
+[空のD88とHDDの準備](../../tutorials/MEDIA.md) ・ [EMMの再初期化](../../tutorials/EMM.md)
 
-標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
-
-実装の入口　`src/slash/commands/core/FORMAT.SL`
-
-[関連する解説](../../hardware/MEMORY.md)　[args](args.md) ・ [mem](mem.md) ・ [drivers](drivers.md) ・ [error](error.md) ・ [date](date.md) ・ [time](time.md) ・ [sys](sys.md) ・ [sl](sl.md)
-
----
-
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[コマンド一覧](../README.md)

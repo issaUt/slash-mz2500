@@ -1,0 +1,30 @@
+10 REM Mexican hat: height = (1-r*r)*exp(-r*r/2)
+20 MODE 640,400,16
+30 DIM top%(540)
+40 FOR I%=0 TO 540
+50 top%(I%)=400
+60 NEXT
+70 FOR I%=1 TO 15
+80 COLOUR I%,15-I%,I%,8
+90 NEXT
+100 REM Scan from the near edge. Hide points below the skyline.
+110 FOR J%=30 TO -30 STEP -2
+120 Y=J%/10
+130 GCOL 0,1+(30-J%) MOD 15
+140 V%=0
+150 FOR I%=-60 TO 60 STEP 2
+160 X=I%/20
+170 R=X*X+Y*Y
+180 Z=(1-R)*EXP(-R/2)
+190 U%=270+3*I%+3*J%
+200 H%=INT(230+4*J%-170*Z)
+210 IF H%>=top%(U%) THEN V%=0:GOTO 270
+220 top%(U%)=H%
+230 IF V%=0 THEN MOVE U%+50,H%
+240 DRAW U%+50,H%
+250 V%=1
+270 NEXT
+280 NEXT
+290 PRINT "MEXICAN HAT"
+295 INPUT "RETURN TO EXIT " A$
+300 END

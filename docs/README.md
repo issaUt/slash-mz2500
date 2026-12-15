@@ -1,18 +1,20 @@
 # MZ-2500 用 slash 利用・開発マニュアル
 
-**第1稿　2026年12月13日** slash 0.28 / kernel 0.5
+## 4000h 独立起動版 RC4 HD8
 
-slash は、MZ-2500 のIOCSを利用した新規 (D)OS です。IOCSをベースに SLANGクロスコンパイラ でビルドされたプログラムをMZ-2500上で手軽に実行できる環境として開発しました。そのため、slash運用には実機IOCSのROMイメージが必要です。またALGO機能なども使えるため、起動ディスクを作るには既存BASIC-M25のディスクイメージも必要です。
+[配布イメージから起動](getting-started/INSTALL.md) ・ [空のFD・HDDを準備](tutorials/MEDIA.md) ・ [ALGOの追加](tutorials/ALGO.md) ・ [EMMの設定](tutorials/EMM.md) ・ [トラブル対処](getting-started/TROUBLESHOOTING.md)
 
-まずは起動スタイルによる違いを [起動タイプの選択](getting-started/OVERVIEW.md) から確認し、起動ディスクの生成から開始してください。各コマンドの説明は [コマンド一覧](commands/README.md) から引けます。
+4000h版は配布FD・HDDから直接起動します。6000h版はBASIC-M25から起動します。PCとの共有には [drvfile](commands/drivers/drvfile.md) を使います。
 
 ## ドキュメントの構成
 
 |目的|読むページ|
 |---|---|
-|ディスク作成|[導入と起動](getting-started/INSTALL.md) ・ [Windows コマンドラインでの作成](getting-started/INSTALL_CLI.md) ・ [4000h版と6000h版の違い](getting-started/DIFFERENCES.md)|
+|起動方法を選ぶ|[版の選び方](getting-started/OVERVIEW.md) ・ [互換IOCSと必要なROM](hardware/COMPAT_IOCS.md)|
+|従来版のディスク生成と版の違い|[Windows コマンドラインでの作成](getting-started/INSTALL_CLI.md) ・ [4000h版と6000h版の違い](getting-started/DIFFERENCES.md)|
+|コマンド|[コマンド一覧と書式](commands/README.md)|
 |シェルの使い方|[入力と補完](shell/BASIC.md) ・ [パスとファイル属性](shell/FILESYSTEM.md) ・ [環境変数](shell/ENVIRONMENT.md) ・ [起動設定](shell/STARTUP.md) ・ [出力の保存](shell/REDIRECT.md)|
-|代表的な運用方法|[テキスト編集](tutorials/EDIT.md) ・ [PCとの共有](tutorials/HOST.md) ・ [画像表示](tutorials/GRAPHICS.md) ・ [音楽](tutorials/MUSIC.md) ・ [シリアル転送](tutorials/TRANSFER.md) ・ [HDD更新](tutorials/HDD.md)|
+|代表的な運用方法|[テキスト編集](tutorials/EDIT.md) ・ [PCとの共有](tutorials/HOST.md) ・ [画像表示](tutorials/GRAPHICS.md) ・ [音楽](tutorials/MUSIC.md) ・ [シリアル転送](tutorials/TRANSFER.md) ・ [独立起動版の更新](commands/system/sys.md) ・ [従来版のHDD更新](tutorials/HDD.md)|
 |MZの各種仕様|[CPUと起動](hardware/MACHINE.md) ・ [メモリ](hardware/MEMORY.md) ・ [画面と文字](hardware/VIDEO.md) ・ [ディスクと周辺機器](hardware/IO.md)|
 |アプリの操作|[アプリケーション別マニュアル](../manuals/README.md)|
 |プログラム開発|[処理系の選び方](languages/README.md) ・ [元祖SLANG](../manuals/SLANG.md) ・ [FuzzyBASIC](../manuals/FUZZYBASIC.md)|

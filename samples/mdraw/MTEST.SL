@@ -1,0 +1,87 @@
+#include "slash/APP.LIB"
+// 7Ah observation probe for slashCMD 6. No direct SIO or OPN access.
+VAR WORD OP,PAR,RA,RB,RD,RH,RX,RY,ERR,KEYVAL,ROW,FAIL;
+VAR WORD MX,MY,BL,BR,BA,FX,FY,FL,FR,FA;
+PREPARE()
+{
+ #ASM
+ LD HL,M7_CALL
+ LD (_HL),HL
+ JP M7_END
+M7_CALL:
+ PUSH IX
+ PUSH IY
+ LD HL,123
+ LD DE,(_V_PAR)
+ LD BC,0
+ LD A,(_V_OP)
+ OR A
+ RST $18
+ DB $7A
+ LD (_V_RB),BC
+ LD (_V_RD),DE
+ LD (_V_RH),HL
+ LD (_V_RX),IX
+ LD (_V_RY),IY
+ PUSH AF
+ POP HL
+ LD (_V_RA),HL
+ POP IY
+ POP IX
+ RET
+M7_END:
+ #END
+}
+PROBE(N,V)
+{
+ OP=N;PAR=V;PREPARE();IOCS_TRY();ERR=^HL;
+ IF (ERR!=0) {PRINT("ERR ",HEX2$(OP)," ",HEX4$(ERR),/);RETURN 1;}
+ IF ((RA AND 1)!=0) {PRINT("CY ",HEX2$(OP)," ",HEX4$(RA),/);RETURN 1;}
+ RETURN 0;
+}
+SAMPLE()
+{
+ IF (PROBE($80,0)!=0) {RETURN 1;} MX=RH;FX=RA;
+ IF (PROBE($81,0)!=0) {RETURN 1;} MY=RH;FY=RA;
+ IF (PROBE($82,0)!=0) {RETURN 1;} BL=RH;FL=RA;
+ IF (PROBE($82,1)!=0) {RETURN 1;} BR=RH;FR=RA;
+ IF (PROBE($82,2)!=0) {RETURN 1;} BA=RH;FA=RA;
+ PRINT(HEX4$(MX)," ",HEX4$(MY)," ",HEX4$(BL)," ",HEX4$(BR)," ",HEX4$(BA),"  ",HEX4$(FX)," ",HEX4$(FY)," ",HEX4$(FL)," ",HEX4$(FR)," ",HEX4$(FA),/);
+ RETURN 0;
+}
+POLLKEY()
+{
+ #ASM
+ PUSH IX
+ PUSH IY
+ LD A,4
+ RST $18
+ DB $0D
+ LD HL,0
+ JR Z,M7_NONE
+ LD L,B
+M7_NONE:
+ POP IY
+ POP IX
+ LD (_V_KEYVAL),HL
+ #END
+}
+MAIN()
+{
+ PRINT("MTEST2 7A ",HEX2$(MEM[$470])," ",HEX2$(MEM[$46F]),HEX2$(MEM[$46E]),/);
+ IF ((MEM[$46E]==$3B) AND (MEM[$46F]==0)) {PRINT("003B entry - skipped",/);RETURN 0;}
+ IF (PROBE(0,0)!=0) {RETURN 1;}
+ PRINT("INIT ",HEX4$(RA),/);
+ FAIL=PROBE(1,45);
+ IF (FAIL==0) {
+  PRINT("SET  ",HEX4$(RA),"  SPACE sample, ESC stop",/);
+  PRINT("X    Y    L    R    ANY   AF-X AF-Y AF-L AF-R AF-A",/);
+  FAIL=SAMPLE();ROW=1;
+  WHILE ((FAIL==0) AND (ROW<64)) {
+   POLLKEY();IF ((KEYVAL==27) OR (KEYVAL==$93)) {EXIT;}
+   IF (KEYVAL==32) {FAIL=SAMPLE();ROW=ROW+1;}
+  }
+ }
+ IF (PROBE(7,0)!=0) {RETURN 1;}
+ PRINT("STOP ",HEX4$(RA),/);RETURN FAIL;
+}
