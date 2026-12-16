@@ -20,8 +20,16 @@ USEL:
  CP (HL)
  JP NZ,FAIL
  INC HL
+ #IF SYS_UPDATE == 1
+ ; 0846h は装置ごとのユニット番号。HD5..8 は 0..3。
+ LD A,(HL)
+ SUB 49
+ AND 3
+ LD HL,0846H
+ #ELSE
  LD A,(0846H)
  ADD A,49
+ #ENDIF
  CP (HL)
  JP NZ,FAIL
  RET

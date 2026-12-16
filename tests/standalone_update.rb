@@ -51,12 +51,12 @@ Dir.chdir(ARGV.fetch(0)) do
     raise "Unexpected legacy volume metadata on unit #{i}" unless
       h[96,12]=="\0"*12 && h[112,4]=="\0"*4 && h[3840+200,8]=="\0"*8
   end
-  %w[fs.bin caller/format.obj caller/sys.obj caller/iocsinst.obj].each do |path|
+  %w[fs.bin caller/format.obj caller/sys.obj].each do |path|
     raise "Unexpected legacy volume ID in #{path}" if File.binread(path).match?(/SL4LAB01|FMT4|SFD[56]/n)
   end
   { 'FD1:' => fd, 'HD1:' => hd }.each do |device, image|
     start = image[30,2].unpack1('v')
-    raise 'Cursor image mismatch' unless image[(start+124)*256,1024] == File.binread('cursor.bin')
+    raise 'Cursor image mismatch' unless image[(start+118)*256,2560] == File.binread('cursor.bin')
     raise 'Mouse descriptor missing' unless image[start*256+0x1c03+24,4] == 'MZMS'
     entry = image[16*256 + 3*32, 32]
     raise 'Missing startup script' unless entry.start_with?("\x03SLASH.RC\r")
@@ -66,11 +66,37 @@ Dir.chdir(ARGV.fetch(0)) do
     raise "Unexpected format on #{device}" if
       lines.any? { |line| line.match?(/\A\s*format\b/i) }
   end
-  %w[uiocs usys].each do |name|
-    header,table=File.read(name+'.inc').split("UTABLE:\n")
+  header,plans=File.read('usys.inc').split("UTABLE:\n")
+  # sys の新規転送は起動領域と slashkrn だけ。配布媒体は従来どおりフルセット。
+  plan = File.read('plan.inc')
+  raise 'Command list in install plan' if plan.include?('TRANSFERS:') || header.include?('BINLEN')
+  minimal = %w[FD1 HD1].map do |unit|
+    SlashDisk::Volume.new(unit,File.binread('fs.bin'),'standard',system_only: true).image
+  end
+  [fd,hd].zip(minimal).each_with_index do |(distribution,image),i|
+    first = i.zero? ? 24 : 32
+    count = i.zero? ? 112 : 1
+    root = image[4096,2048]
+    raise 'Unexpected file in minimal root' unless (0...64).select{|n|root.getbyte(n*32)!=0} == [0,1]
+    raise 'Kernel entry' unless root[32,32] == distribution[4128,32]
+    raise 'Initial allocation count' unless image[110,2].unpack1('v') == count
+    raise 'Unexpected bitmap' unless image[3846,249] == "\xff".b*(count/8) + (count.odd? ? "\x01" : "") + 0.chr*(249-(count+7)/8)
+    raise 'Boot volume binding' unless image[(first+128)*256+21,6] == (i.zero? ? 'FD1:' : 'HD1:')+[count].pack('v')
+    bin = distribution[4190,2].unpack1('v')
+    SlashDisk::COMMANDS.each_with_index do |cmd,n|
+      record=distribution[bin*256+(3+n)*32,32]
+      raise "Missing #{cmd}" unless record.start_with?("\x01"+cmd+"\r")
+      raise "Size #{cmd}" unless record[20,2].unpack1('v') == File.size("caller/#{cmd}.obj")
+    end
+  end
+  system,iocs=plans.split("UITABLE:\n")
+  sys=File.binread('caller/sys.obj')
+  raise "Missing update options" unless %w[--update --iocsonly].all?{|opt| sys.include?(opt+0.chr)}
+  {'usys'=>system,'uiocs'=>iocs}.each do |name,table|
     devices=header.scan(/ DB ([0-9,]+)/).flatten.join(',').split(',').map(&:to_i).pack('C*')
-    raise 'Device metadata' unless devices==[fd,hd].map{|s| s[30,8]+s[110,2]+s[4128,32]}.join
+    raise 'Device metadata' unless devices==minimal.map{|s| s[30,8]+s[110,2]+s[4128,32]}.join
     rows=table.scan(/^ DW ([0-9,]+)/).flatten.map{|line|line.split(',').map(&:to_i)}
+    raise "Missing transfer table" unless sys.include?(rows.flatten.pack("v*")+0.chr)
     raise 'Missing terminator' unless table.end_with?(" DB 0\n")
     [fd,hd].each_with_index do |s,i|
       start=s[30,2].unpack1('v')
@@ -80,7 +106,7 @@ Dir.chdir(ARGV.fetch(0)) do
         n=(s[4148,2].unpack1('v')+255)/256
         expected+=(start+32...start+128).to_a+(krn...krn+n).to_a
       else
-        expected+=(start+124...start+128).to_a
+        expected+=(start+118...start+128).to_a
       end
       actual=[]
       rows.each do |fr,hr,len,crc|

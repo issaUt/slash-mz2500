@@ -59,7 +59,7 @@ for cmd in algo algoinst iocsstat fdisk format; do asm "$cmd.asm" "caller/$cmd.o
 ruby plan.rb > plan.inc
 asm iocsinst.asm caller/iocsinst.obj
 asm sys.asm caller/sys.obj
-test "$(stat -c%s caller/sys.obj)" = 7936
+test "$(stat -c%s caller/sys.obj)" -le 8192
 dest=$MEDIA_OUT
 export MEDIA_OUT="$work/package"
 cp -r "$root/src/languages/native4000" package/

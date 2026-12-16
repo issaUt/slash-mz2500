@@ -2,9 +2,12 @@
 # Optional developer tool. Creates new images from standalone slash binaries.
 require 'optparse'
 require 'digest'
+require_relative 'mz_time'
 
 module SlashDisk
   ROOT = __dir__
+  # plan.rb と bundle.rb で同じビルド日時を使う。
+  BUILD_TIME = MZTime.encode(Time.at(Integer(ENV.fetch('SOURCE_DATE_EPOCH') { File.mtime(__FILE__).to_i })))
   SECTORS = 65_280
   UNITS = %w[HD1 HD2 HD3 HD4 FD1].freeze
   COMMANDS = %w[ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo fdisk sys].freeze
@@ -24,7 +27,7 @@ module SlashDisk
   end
 
   class Volume
-    def initialize(unit, system, profile, sectors: SECTORS, music: false)
+    def initialize(unit, system, profile, sectors: SECTORS, music: false, system_only: false)
       @prefix = unit + ':'
       @hd = unit.start_with?('HD')
       if @hd
@@ -41,7 +44,7 @@ module SlashDisk
 
       64.times { |i| entry(16, i, i.zero? ? 128 : 0, '', 0, 0) }
       if system
-        install(system, profile, music)
+        install(system, profile, music, system_only)
       elsif @hd
         @data.setbyte(0, 4)
         (17..23).each { |r| @data.setbyte(r * 256, 128) }
@@ -57,10 +60,11 @@ module SlashDisk
 
     private
 
-    def entry(dir, index, kind, name, length, record, flags = 0)
+    def entry(dir, index, kind, name, length, record, flags = 0, stamp = BUILD_TIME)
+      stamp = 0.chr*4 if kind == 0 || kind == 128
       addr = kind == 1 ? 0x6000 : 0
       @data[dir * 256 + index * 32, 32] =
-        [kind, name.ljust(17, "\r"), flags, length, addr, addr, record].pack('Ca17v4x4v')
+        [kind, name.ljust(17, "\r"), flags, length, addr, addr, stamp, record].pack('Ca17v4a4v')
     end
 
     def write(record, bytes, limit)
@@ -75,13 +79,13 @@ module SlashDisk
       record
     end
 
-    def add(dir, index, kind, name, data)
+    def add(dir, index, kind, name, data, flags: 0)
       record = reserve(data.bytesize)
-      entry(dir, index, kind, name, data.bytesize, record)
+      entry(dir, index, kind, name, data.bytesize, record, flags)
       write(record, data, 65_535)
     end
 
-    def install(system, profile, music)
+    def install(system, profile, music, system_only)
       start = @hd ? 32 : 24
       @data[0, 13] = "\x01IPLPROslash\r"
       @data[20, 2] = [40_960].pack('v')
@@ -92,10 +96,12 @@ module SlashDisk
       write(start, SlashDisk.read('boot.bin'), 8192)
       shell = SlashDisk.read('SLASH.obj')
       cursor = SlashDisk.read('cursor.bin')
-      raise 'Shell overlaps the cursor module' if shell.bytesize > 23_552
-      raise 'Invalid cursor module' unless cursor.bytesize == 1024
-      write(start + 32, shell.ljust(23_552, 0.chr) + cursor, 24_576)
-      add(16, 1, 1, 'slashkrn', SlashDisk.read('SLASHKRN.obj'))
+      raise 'Shell overlaps the cursor module' if shell.bytesize > 22_016
+      raise 'Invalid cursor module' unless cursor.bytesize == 2560
+      write(start + 32, shell.ljust(22_016, 0.chr) + cursor, 24_576)
+      add(16, 1, 1, 'slashkrn', SlashDisk.read('SLASHKRN.obj'), flags: 1)
+      # sys の転送先には bin、サンプル、RC を割り当てない。
+      return finish_system(system, start) if system_only
       bin = reserve(2048)
       entry(16, 2, 15, 'bin', 2048, bin, 128)
       %w[bin . ..].each_with_index do |name, i|
@@ -106,15 +112,20 @@ module SlashDisk
       rc = "set PATH=#{path}\rset PROMPT=\"$P> \"\r"
       size = PROFILES.fetch(profile)
       rc << "emconf --1m --disk=#{size}\r" if size
-      reserve(1) # Keep the protected command offsets stable.
+      reserve(1) # Keep the initial command offsets stable.
       COMMANDS.each_with_index do |name, i|
         obj = SlashDisk.read("caller/#{name}.obj")
         obj = SlashDisk.configure(obj, 'DEV2', @prefix) if %w[algo algoinst fdisk sys format].include?(name)
-        add(bin, i + 3, 1, name, obj)
+        add(bin, i + 3, 1, name, obj, flags: 1)
       end
       add(16, 4, 3, 'sample', "hello slash\r")
-      count = [@used].pack('v')
-      add(16, 3, 3, 'SLASH.RC', rc) # Editable, beyond BOOTBITS.
+      count = @used
+      add(16, 3, 3, 'SLASH.RC', rc)
+      finish_system(system, start, count)
+    end
+
+    def finish_system(system, start, clusters = @used)
+      count = [clusters].pack('v')
       @data[110, 2] = count
       write(start + 128, SlashDisk.configure(system, 'SYS2', @prefix + count), 8192)
     end

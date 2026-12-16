@@ -8,7 +8,7 @@
 
 ## 既存の起動メディアを更新する場合
 
-インストール済みの設定やファイルを残す場合は、初期化を省き、[互換IOCSの更新](../commands/system/iocsinst.md) または [システム全体の更新](../commands/system/sys.md) を参照してください。
+インストール済みの設定やファイルを残す場合は、初期化を省き、[システム全体または互換IOCS一式の更新](../commands/system/sys.md) を参照してください。
 
 ## 空のD88を起動FDにする
 
@@ -23,11 +23,9 @@ sys FD2:
 
 4. `format` の確認画面で `2DD 640 KiB` と `FD2:` を確認して `Y` を入力します。`Format verified` と表示されてから `sys` を実行します。
 5. `sys` の対象も `FD2:` であることを確認して `Y` を入力します。`System verified. Boot floppy in FD1.` が完了の合図です。
-6. 書き込みが終わったら両方のFDを外し、**作成したD88をFD1に移して** 再起動します。`ls` と `cat sample` を実行し、`hello slash` が出れば確認完了です。
+6. 作成したD88をFD1に、配布版DISK1をFD2に入れて再起動します。`slash>` で `pwd` を実行し、`FD1:` と表示されることを確認します。
 
 ![FD2を初期化してシステムを転送した画面](images/fd-create.png)
-
-![作成したD88をFD1に入れて起動した画面](images/fd-boot.png)
 
 ## 空のHDDに起動ドライブを設定する
 
@@ -46,24 +44,29 @@ Enhanced SASI対応環境で、ヘッダーなし、全バイトがゼロのHDD�
 | HD3 | `format HD3:` | `sys HD3:` |
 | HD4 | `format HD4:` | `sys HD4:` |
 
-4. `HDD boot system verified` と出たら、FDを外して再起動します。下の例では `HD3:>` が表示されます。
+4. `HDD boot system verified` と出たら、FDを外して再起動します。`slash>` で `pwd` を実行し、指定した区画を確認します。
 5. 残りの未使用区画は、データ用に使い始めるときに `format` だけを実行します。データ用区画に `sys` は不要です。
 
 ![新規HDDの区画を作りHD3を起動先に設定する例](images/hd-create.png)
-
-![再起動後のHD3プロンプト](images/hd-boot.png)
 
 `sys` は初期化直後の空き区画にシステムを転送し、指定区画に通常起動の印を付けます。他の区画の起動指定は解除されます。**既存の区画を残したまま起動指定だけを変更するコマンドではありません。** 既存HDDに対して上の初期化手順を繰り返さないでください。
 
 ## 転送されるもの
 
-`sys` は起動に必要なシステム、`slashkrn`、初期設定の `SLASH.RC`、`sample` と次の16コマンドを転送します。
+`sys` が転送するのはBOOT、互換IOCS、slash本体、`slashkrn` です。新しい媒体では `SLASH.RC` がないため、プロンプトは `slash>` です。`pwd` や `cd` はそのまま使えます。
 
-```text
-ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo fdisk sys
-```
+### 外部コマンドを追加する
 
-後から追加したファイル、編集した設定、純正ALGO、言語環境、音源ツールは自動で複製されません。必要に応じて [コマンド一覧](../commands/README.md) と [ALGOの追加](ALGO.md) を参照してください。
+例として、作成した媒体から起動してルートにいる状態で、配布版DISK1をFD2に入れます。起動した媒体を書き込み可能にして、次のように入力します。
+
+~~~text
+FD2:bin/ls
+FD2:bin/mkdir work
+FD2:bin/cp FD2:bin/ls work/
+work/ls
+~~~
+
+最初の一覧にあるファイルは保護付きの `slashkrn` だけです。最後の行ではコピーした `ls` を実行します。保存先の名前は自由です。必要なコマンドを追加した後は [SLASH.RC](../shell/STARTUP.md) で検索パスやプロンプトを設定できます。
 
 ## HDDを2台つないでコピーする
 
@@ -89,7 +92,7 @@ cp HD1:slang/README.TXT HD5:doc
 cat HD5:doc
 ```
 
-`HD5:`～`HD8:` は `format`、`sys` の対象外です。異なる区画構成、BASIC用区画への書き込みには使わないでください。
+`HD5:`～`HD8:` は [sys](../commands/system/sys.md) の `--update` と `--iocsonly` で更新元に指定できます。起動、初期化、新規システム転送、システム更新先には使えません。異なる区画構成、BASIC用区画への書き込みには使わないでください。
 
 ## 初期化前の注意
 
