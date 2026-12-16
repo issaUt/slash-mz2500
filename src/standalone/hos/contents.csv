@@ -32,10 +32,10 @@ DISK1,bin/iocsstat,997
 DISK1,bin/mtest,4247
 DISK1,bin/ls,8986
 DISK1,bin/mem,5481
-DISK1,bin/mkdir,5736
+DISK1,bin/mkdir,6798
 DISK1,bin/mv,14106
 DISK1,bin/rm,8927
-DISK1,bin/rmdir,5736
+DISK1,bin/rmdir,6798
 DISK1,bin/scroll,3756
 DISK1,bin/sl,7493
 DISK1,bin/sys,7936
