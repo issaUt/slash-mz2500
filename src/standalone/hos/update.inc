@@ -196,19 +196,16 @@ UKDEST:
  LD DE,UKOLD
  LD BC,32
  LDIR
- ; 旧0.29も同じ63セクタを使用。旧サイズの許可は転送先だけ。
+ ; 更新先は固定63レコード内の旧カーネルを許可する。
  LD HL,(0C034H)
- LD DE,15978
+ LD A,H
+ OR L
+ JP Z,FAIL
+ LD DE,16129
  OR A
  SBC HL,DE
- JR NZ,UKCHECK
+ JP NC,FAIL
  LD HL,(UKMETA)
- LD A,H
- CP 62
- JP NZ,FAIL
- LD A,L
- OR A
- JP Z,FAIL
  LD (0C034H),HL
 UKCHECK:
  LD HL,0C032H
