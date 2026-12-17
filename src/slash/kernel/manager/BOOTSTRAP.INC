@@ -22,7 +22,7 @@ DML_INSTALL:
  CALL DML_COMPARE
  JP NZ,DML_VECTOR_CONFLICT
  CALL DML_SNAPSHOT
- LD C,8 ; Keep low IOCS pages available for iocsinst
+ LD C,8 ; Keep low pages available for IOCS
 DML_SEARCH:
  LD A,C
  ADD A,$40

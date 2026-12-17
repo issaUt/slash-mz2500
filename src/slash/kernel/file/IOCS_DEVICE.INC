@@ -1,7 +1,7 @@
 ; Raw record numbers are volume absolute. Resolve the device once per handle,
 ; then select that explicit device for EVERY transfer. No file data or selected-
 ; device cache: other IOCS callers may freely change cwd or the selected disk.
-; ctx240..243 keeps FDn:/HDn:; unknown devices retain the full legacy selection.
+; ctx240..243 keeps FDn:/HDn:/HOS:; unknown devices keep full-name selection.
 FDV_CAPTURE:
  PUSH AF
  PUSH BC
@@ -31,6 +31,9 @@ FDV_REMEMBER:
  LD A,(FI_DEVICE)
  OR A
  RET Z
+ CP 2 ; HOS descriptor, resolved by FI_SCAN_OP
+ LD HL,FI_DEVICE_PATH
+ JR Z,FDV_SAVE
  LD HL,(FIO_CONTEXT)
  LD DE,32
  ADD HL,DE
@@ -83,3 +86,24 @@ FDV_SELECT:
  RST $18
  DB $2C
  RET
+
+; The resolved IOCS descriptor uses H,O,S,0 rather than a colon prefix.
+; Preserve the original FD/HD classification and give raw HOS handles
+; an explicit HOS: selection, independent of cwd and other IOCS users.
+FDV_HOS_DEVICE:
+ CP 'O'
+ JP NZ,FI_DEVICE_DONE
+ LD A,($084A)
+ AND $DF
+ CP 'H'
+ JP NZ,FI_DEVICE_DONE
+ LD A,($084C)
+ CP 'S'
+ JP NZ,FI_DEVICE_DONE
+ LD HL,$4F48
+ LD (FI_DEVICE_PATH),HL
+ LD HL,$3A53
+ LD (FI_DEVICE_PATH+2),HL
+ LD A,2
+ LD (FI_DEVICE),A
+ JP FI_DEVICE_DONE

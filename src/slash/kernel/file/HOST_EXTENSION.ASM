@@ -352,3 +352,22 @@ FH_ENTRY_NEXT:
  JP FH_ENUM_MODE
 INCLUDE "FIO_ENUM_COMMAND.INC"
 HOST_EXTENSION_END:
+
+; Preserve the resolved HOS device for raw CLOSE, including relative paths.
+; Keep FR_DEVICE reserved for FD/HD eligibility during EMM preload.
+FHP_MARK_READER:
+ PUSH AF
+ LD HL,($084B)
+ LD DE,$534F
+ OR A
+ SBC HL,DE
+ LD A,($084A)
+ JR NZ,FHP_MARK_LOCAL
+ CP $48
+ JR Z,FHP_MARK_DONE
+FHP_MARK_LOCAL:
+ XOR A
+FHP_MARK_DONE:
+ LD (FR_HOS),A
+ POP AF
+ RET

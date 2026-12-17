@@ -37,7 +37,7 @@ File.write(m+'/FILE_LAYOUT.INC',eq.call({'FD_STAGED_PATH'=>0xb800}.merge((delete
 build.call(m+'/MANAGER.ASM');ms=sy.call(m+'/MANAGER.SYM')
 File.write(f+'/MANAGER_LAYOUT.INC',eq.call(ms.slice(*%w[M_FIND M_CALL FP_PATH FS_PAGE FS_CALLER_PAGE KFS_DELETE KFS_HOST_DIRECTORY KFS_SMALL_WRITE_RETRY])))
 File.write(f+'/ENUM_MANAGER.INC',eq.call(ms.slice(*%w[FP_BAD_ARGUMENT FP_BAD_RANGE FP_BAD_PATH KFM_MATCH])))
-hexports=%w[FHP_POLICY FDV_CAPTURE FDV_REMEMBER FDV_SELECT FDV_CHECK FSP_SNAPSHOT FH_ENUM_COMMAND FH_ENTRY_NEXT]
+hexports=%w[FHP_MARK_READER FHP_POLICY FDV_CAPTURE FDV_REMEMBER FDV_SELECT FDV_CHECK FDV_HOS_DEVICE FSP_SNAPSHOT FH_ENUM_COMMAND FH_ENTRY_NEXT]
 File.write(f+'/HOST_LAYOUT.INC',eq.call(hexports.to_h{|n|[n,0xbbb1]}))
 build.call(f+'/FILE.ASM');fs=sy.call(f+'/FILE.SYM')
 File.write(m+'/FILE_LAYOUT.INC',eq.call({'FD_STAGED_PATH'=>fs.fetch('FD_STAGED_PATH')}.merge(fs.slice(*delete)).merge(host.to_h{|n|[n,0xa000]})))
