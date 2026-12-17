@@ -90,9 +90,15 @@ bskip:
  jr nc,byloop
  jp finish
  if defined split7
+ if defined split7
+boxfirst equ gtemp+25
+boxlast equ gtemp+27
+boxstop equ gtemp+29
+ else
 boxfirst: dw 0
 boxlast: dw 0
 boxstop: dw 0
+ endif
  else
 within:
  push hl
@@ -229,8 +235,13 @@ minusxy:
  or a
  sbc hl,de
  ret
+ if defined split7
+rx equ gtemp+31
+ry equ gtemp+33
+ else
 rx: dw 0
 ry: dw 0
+ endif
 ; Iterative boundary fill. Stack stores one seed per adjacent run.
 paint:
  ld a,(ix+6)
@@ -402,8 +413,13 @@ blocked:
  ld a,1
  or a
  ret
+ if defined split7
+runs equ gtemp+35
+tailptr equ gtemp+37
+ else
 runs: dw 0
 tailptr: dw 0
+ endif
 if defined split7
  ; Serial is copied to bank 07 before graphics can use these 512 seeds.
  seeds equ 5400h

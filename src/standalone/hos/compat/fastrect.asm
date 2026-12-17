@@ -26,8 +26,13 @@ trallow:
  ld a,1
  ld (trfour),a
  ret
+ if defined split7
+trfour equ gtemp+73
+trscratch equ gtemp+74
+ else
 trfour: db 0
 trscratch: defs 4,0
+ endif
 trgroup:
  push bc
  ld a,(trwrite)

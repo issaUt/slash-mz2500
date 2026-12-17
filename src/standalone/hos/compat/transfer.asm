@@ -1,14 +1,27 @@
 ; 16-colour self-contained format: little endian width, height,
 ; then 2 pixels per byte (left pixel low). Row starts at byte boundary.
 ; Zero table = logical address. Nonzero table indexes 8K RAM pages.
+ if defined split7
+trwrite equ gtemp+63
+trptr equ gtemp+64
+trhigh equ gtemp+66
+ else
 trwrite: db 0
 trptr: dw 0
 trhigh: db 0
+ endif
 trbase equ baseop+1
+ if defined split7
+trwidth equ gtemp+67
+trheight equ gtemp+69
+trhalf equ gtemp+71
+trbyte equ gtemp+72
+ else
 trwidth: dw 0
 trheight: dw 0
 trhalf: db 0
 trbyte: db 0
+ endif
 gput:
  ld a,(ix+13)
  or a

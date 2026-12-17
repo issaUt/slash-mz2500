@@ -155,12 +155,21 @@ skipadd:
  sbc hl,de
  ex de,hl
  ret
+ if defined split7
+cx equ gtemp+39
+cy equ gtemp+41
+theta equ gtemp+43
+lastangle equ gtemp+45
+radius equ gtemp+47
+target equ gtemp+48
+ else
 cx: dw 0
 cy: dw 0
 theta: dw 0
 lastangle: dw 0
 radius: db 0
 target: dw 0,0
+ endif
 sines:
  db 0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30
  db 32,34,36,38,40,42,44,46,48,50,52,54,56,58,59,61

@@ -158,7 +158,14 @@ ptpart:
  and b
  ld (hl),a
  ret
+ if defined split7
+ptbg equ gtemp+78
+ptmask equ gtemp+79
+ptrotated equ gtemp+80
+ptbits equ gtemp+81
+ else
 ptbg: db 0
 ptmask: db 0
 ptrotated: db 0
 ptbits: defs 8,0
+ endif

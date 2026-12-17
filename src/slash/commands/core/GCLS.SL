@@ -35,6 +35,55 @@ GC_COUNT_READY:
     LD (_HL),HL
     JP GC_READY
 GC_CLEAR:
+    LD A,(0CEDH)
+    AND 0F0H
+    CP 20H
+    JR NZ,GC_NORMAL
+    ; 256色は両ページを消す。各面は250バイト×32回、末尾192バイトは保持。
+    LD A,20H
+GC_PLANE:
+    LD C,32
+    LD HL,0A000H
+GC_CHUNK:
+    ; 250バイトごとに窓5と割り込み状態を戻す。描画ページとVIEWは変更しない。
+    LD D,A
+    LD A,I
+    PUSH AF
+    DI
+    IN A,(0B4H)
+    PUSH AF
+    LD A,5
+    OUT (0B4H),A
+    IN A,(0B5H)
+    PUSH AF
+    LD A,5
+    OUT (0B4H),A
+    LD A,D
+    OUT (0B5H),A
+    LD B,250
+    XOR A
+GC_ZERO:
+    LD (HL),A
+    INC HL
+    DJNZ GC_ZERO
+    LD A,5
+    OUT (0B4H),A
+    POP AF
+    OUT (0B5H),A
+    POP AF
+    OUT (0B4H),A
+    POP AF
+    JP PO,GC_MAPPED_BACK
+    EI
+GC_MAPPED_BACK:
+    LD A,D
+    DEC C
+    JR NZ,GC_CHUNK
+    INC A
+    CP 30H
+    JR C,GC_PLANE
+    JR GC_PALETTE_INIT
+GC_NORMAL:
     ; 全プレーン、画面全体を対象にする。表示ページは切り替えない。
     LD HL,00FFH
     LD A,2
@@ -60,6 +109,7 @@ GC_NEXT:
     OR A
     SBC HL,DE
     JR C,GC_NEXT
+GC_PALETTE_INIT:
     LD A,(_V_GC_PALETTE)
     OR A
     RET Z
@@ -82,6 +132,10 @@ GC_READY:
     LD (_HL),HL
     JP GC_RESTORE_READY
 GC_RESTORE:
+    LD A,(0CEDH)
+    AND 0F0H
+    CP 20H
+    RET Z
     ; VIEW maps the upper address space to IOCS banks. Stage its 12-byte
     ; descriptor in common block 0, as for the ZBASIC graphics descriptors.
     LD HL,_V_GC_VIEW

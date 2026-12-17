@@ -22,7 +22,7 @@ DISK1,bin/error,7379
 DISK1,bin/fdisk,1550
 DISK1,bin/filetx,8383
 DISK1,bin/format,6436
-DISK1,bin/gcls,3601
+DISK1,bin/gcls,3680
 DISK1,bin/grload,14464
 DISK1,bin/initcrt,5512
 DISK1,bin/kmode,3579

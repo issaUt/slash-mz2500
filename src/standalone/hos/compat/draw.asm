@@ -65,10 +65,17 @@ left: dw 0
 top: dw 0
 right: dw 319
 bottom: dw 199
+ if defined split7
+ink equ gtemp+0
+oldbank equ gtemp+1
+px equ gtemp+2
+py equ gtemp+4
+ else
 ink: db 0
 oldbank: db 0
 px: dw 0
 py: dw 0
+ endif
 start:
  ld a,(ix+0)
  ld (0cfdh),a ; IOCS foreground work byte
@@ -112,7 +119,11 @@ map:
  ld a,4fh
  out (0bdh),a
  ret
+ if defined split7
+current equ gtemp+6
+ else
 current: db 0
+ endif
 finish:
  ld a,5
  out (0b4h),a
@@ -182,7 +193,11 @@ xnext:
  or a
  jr nz,xplane
  ret
+ if defined split7
+xorink equ gtemp+7
+ else
 xorink: db 0
+ endif
 replacepixel:
  ld (hl),e
  ret
@@ -321,7 +336,11 @@ clearsp:
  otir
  jp restoresel
 clrmap: db 30h,31h,32h,33h
+ if defined split7
+clrsave equ gtemp+8
+ else
 clrsave: defs 4
+ endif
 
 partial:
  ld hl,(top)
@@ -451,8 +470,13 @@ xlast:
  ld e,a
  ld a,(xorink)
  jp xormask
+ if defined split7
+xright equ gtemp+12
+xend equ gtemp+13
+ else
 xright: db 0
 xend: dw 0
+ endif
  endif
 ; HL and DE are unsigned endpoints on a visible row.
 clipspan:
@@ -663,9 +687,17 @@ delta:
  or a
  sbc hl,de
  ret
+ if defined split7
+dx equ gtemp+15
+dy equ gtemp+17
+sx equ gtemp+19
+sy equ gtemp+21
+err equ gtemp+23
+ else
 dx: dw 0
 dy: dw 0
 sx: dw 0
 sy: dw 0
 err: dw 0
+ endif
  include "shapes.asm"

@@ -41,7 +41,7 @@ mkdir gx03
   done
 )
 # Bank 07 reserves 5800h..59FFh for the two serial receive buffers.
-echo 'e302d260742c2818d45cf213ccb65de5ace0ea9f8a0136eb9bd5b8643a09f4d1  gx03/bank7.bin' | sha256sum -c -
+echo '03afdeee2541ce730e9c4f35561f04f71c71644274babe432ba447493a9ccd2e  gx03/bank7.bin' | sha256sum -c -
 head -c 6144 gx03/bank7.bin > graphics.bin
 tail -c +6657 gx03/bank7.bin > cursor.bin
 test "$(stat -c%s cursor.bin)" -le 1024

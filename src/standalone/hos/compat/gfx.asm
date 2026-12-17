@@ -20,33 +20,21 @@ saveiff:
  ld (restore),a
  push hl
  pop ix
+ ; Indexed dispatch. Unassigned services share the original error exit.
  ld a,c
- ld hl,services
-search:
- cp (hl)
- jr z,found
- inc hl
- inc hl
- inc hl
- ld b,a
- ld a,(hl)
- or a
- ld a,b
- jr nz,search
- pop af
- call bad
- jr done
-found:
- cp 51h
+ sub 45h
+ cp 19h
+ jr nc,invalid
+ cp 0ch
  jr nc,dispatch
  ld a,(mask)
- cp 255
- jr nz,dispatch
- pop af
- call bad
- jr done
+ inc a
+ jr z,invalid
 dispatch:
- inc hl
+ ld b,0
+ ld hl,services-2*45h
+ add hl,bc
+ add hl,bc
  ld e,(hl)
  inc hl
  ld d,(hl)
@@ -55,6 +43,9 @@ dispatch:
  push hl
  push de
  ret
+invalid:
+ pop af
+ call bad
 done:
  pop iy
  pop ix
@@ -69,43 +60,9 @@ bad: ld a,0f2h
 ok: xor a
  ret
 services:
- db 47h
- dw possv
- db 4ah
- dw pattr
- db 55h
- dw symbl
- db 56h
- dw hview
- db 58h
- dw gput
- db 59h
- dw gget
- db 5ah
- dw pense
- db 51h
- dw init
- db 54h
- dw color
- db 5dh
- dw block
- db 45h
- dw clear
- db 52h
- dw view
- db 53h
- dw screen
- db 48h
- dw point
- db 49h
- dw line
- db 4bh
- dw box
- db 4dh
- dw circle
- db 4ch
- dw paint
- db 0
+ dw clear,bad,possv,point,line,pattr,box,paint
+ dw circle,bad,bad,bad,init,view,screen,color
+ dw symbl,hview,bad,gput,gget,pense,bad,bad,block
 ; A=index E=data
 twrite:
  out (0f4h),a
@@ -121,10 +78,16 @@ block:
  if defined split7
  ld (53feh),a
  endif
+ ld hl,0d56h
  ld e,a
+ ld a,(hl)
+ and 80h
+ or e
+ ld (hl),a
  ld a,10
  call twrite
- jp ok
+ xor a
+ ret
 init:
  ld hl,modes
 findmode:
@@ -150,12 +113,12 @@ setup:
  ld e,a
  ld a,18h
  call gwrite
+ ld hl,(height)
+ ld (regs+2),hl
+ ld (regs+14),hl
+ ld hl,(wrap)
+ ld (regs+10),hl
  ld hl,regs
- ld de,(height)
- ld (regs+2),de
- ld (regs+14),de
- ld de,(wrap)
- ld (regs+10),de
  ld a,(mode)
  ld (regs+6),a
  ld b,16
@@ -182,6 +145,8 @@ widecolor:
  ld a,7
  call block
  call defaults
+ call rgbdefaults
+ call digital
  call initviews
  xor a
  ld (penon),a
@@ -229,33 +194,29 @@ select:
  and 0fbh
  or d
  out (0c9h),a
- jp ok
-; Mirror digital palette registers in the IOCS work area.
-palettewrite:
- push hl
- push bc
- ld c,a
- ld b,0
- ld hl,0d69h-80h
- add hl,bc
- ld (hl),e
- pop bc
- pop hl
- jp twrite
-defaults:
- ld b,16
-defloop:
- ld a,b
- dec a
- ld e,a
- or 80h
- call palettewrite
- djnz defloop
+ xor a
+ ret
+; 0D56h bit 7 selects the analog palette. YM port A bit 2 is inverted.
 digital:
+ ld hl,0d56h
+ res 7,(hl)
  ld d,4
  jr select
 color:
- jr c,defaults
+ jr nc,change
+ or a
+ jr nz,rgbdefaults
+defaults:
+ ld hl,0d69h
+ xor a
+defloop:
+ ld (hl),a
+ inc hl
+ inc a
+ cp 16
+ jr nz,defloop
+ jr digout
+change:
  cp 2
  jp nc,bad
  ld d,a
@@ -270,41 +231,80 @@ color:
  ld a,d
  or a
  jr nz,rgb
+ ld d,0dh
 pairs:
  ld a,(hl)
  and 15
- or 80h
+ add a,69h
+ ld e,a
  inc hl
- ld e,(hl)
+ ld a,(hl)
+ ld (de),a
  inc hl
- call palettewrite
  djnz pairs
+ call digout
  jr digital
+digout:
+ ld hl,0d69h
+ ld b,16
+digloop:
+ ld a,l
+ add a,17h
+ ld e,(hl)
+ call twrite
+ inc hl
+ djnz digloop
+ ret
 rgb:
- push bc
+ ld d,0dh
+rgbloop:
  ld a,(hl)
  and 15
  add a,a
- ld b,a
- ld c,0aeh
+ add a,79h
+ ld e,a
+ inc hl
+ ld a,(hl)
+ and 15
+ inc e
+ ld (de),a
+ dec e
  inc hl
  ld a,(hl)
  rlca
  rlca
  rlca
  rlca
+ and 0f0h
  inc hl
  or (hl)
- out (c),a
- inc b
+ ld (de),a
  inc hl
+ djnz rgbloop
+ call rgbout
+ ld hl,0d56h
+ set 7,(hl)
+ ld d,0
+ jp select
+rgbdefaults:
+ ld hl,standard
+ ld de,0d79h
+ ld bc,32
+ ldir
+rgbout:
+ ld hl,0d79h
+ ld bc,00aeh
+rgboutloop:
  ld a,(hl)
  out (c),a
  inc hl
- pop bc
- djnz rgb
- ld d,0
- jr select
+ inc b
+ bit 5,b
+ jr z,rgboutloop
+ ret
+standard:
+ db 0,0,7,0,70h,0,77h,0,0,7,7,7,70h,7,77h,7
+ db 33h,3,0fh,0,0f0h,0,0ffh,0,0,15,0fh,15,0f0h,15,0ffh,15
 screen:
  cp 255
  jr z,first
@@ -333,7 +333,8 @@ show:
  ld e,a
  ld a,18h
  call gwrite
- jp ok
+ xor a
+ ret
 drawpage:
  ld a,ixl
  cp 2
@@ -353,9 +354,17 @@ setpage:
  rrca
  rrca
  ld (pagebase),a
- jp ok
+ xor a
+ ret
 page: db 0
 pagebase: db 0
+; Bank 02 only: transient words after the PAINT queue and before BOOT stubs.
+ if defined split7
+ gtemp equ 5a00h
+ if gtemp+89 > 5a80h
+ .error Graphics work overlaps BOOT
+ endif
+ endif
  include "draw.asm"
  include "fnc.asm"
  include "fan.asm"
