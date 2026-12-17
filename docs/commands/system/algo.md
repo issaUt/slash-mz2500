@@ -6,7 +6,7 @@
 algo アプリ名 [保存先]
 ```
 
-[algoinst](algoinst.md) で取り込んだファイルを使います。最初の登録時にマネージャを自動で読み込みます。`ALGO registered` が表示されたら、プロンプトで**ALGOキー**を押してアイコンを選び、Enterで開きます。アプリから戻るときもALGOキーです。
+[algoinst](algoinst.md) で取り込んだファイルを使います。最初の登録時に `manager.algo` を自動で読み込みます。`algo calc` なら `calc.algo` を登録します。コマンドには拡張子を付けません。旧版の `.obj` は[移行手順](../../tutorials/ALGO.md)に従って改名してください。`ALGO registered` が表示されたら、プロンプトで**ALGOキー**を押してアイコンを選び、Enterで開きます。アプリから戻るときもALGOキーです。
 
 | 入力 | 登録するアプリ |
 |---|---|

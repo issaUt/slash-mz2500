@@ -32,6 +32,8 @@ ls HD1:algo/
 
 `algoinst` は `algo/` を作り、マネージャと対応するアプリを探してASCII名で保存します。純正FD内のほかのファイルは取り込みません。`ALGO install complete` が出たら、純正FDだけを外します。
 
+新規取り込み時は、元のファイルごとに保護属性と日時を引き継ぎます。元の日時が未設定なら未設定のままです。同じ内容のファイルがある場合（`unchanged`）は、保存先の保護属性や日時も変更しません。新版の `algoinst` は対応する互換IOCSで起動してから使用してください。
+
 ![HD1への取り込み結果と電卓の登録](images/algo.png)
 
 | 表示 | 意味と対応 |
@@ -43,16 +45,38 @@ ls HD1:algo/
 
 途中で止まっても、保存済みのファイルは残ります。元のFD、書き込み禁止の設定、保存先の空き容量を確認してから再実行してください。純正アプリを取り込んだディスクは個人用として保管し、再配布しないでください。
 
+### 旧版のファイルを引き継ぐ場合
+
+`algoinst` と `algo` は両方とも新版に更新します。保存名の拡張子は `.algo`、ファイル属性は従来どおり OBJ です。登録時のコマンドや `SLASH.RC` の登録行は変わりません。
+
+旧版の `.obj` は自動で改名されません。純正FDから取り込み直すか、保存先の `algo/` でマネージャと使用するアプリを改名します。次は HD1 で電卓を引き継ぐ例です。先に `ls` で改名先が存在しないことを確認してください。
+
+```text
+cd HD1:algo/
+ls
+mv manager.obj manager.algo
+mv calc.obj calc.algo
+```
+
+`ls` で `OBJ*` と表示されるファイルは保護されています。たとえば電卓が保護されている場合は、上の電卓の改名行を次の3行に置き換えます。
+
+```text
+attr -protect:off calc.obj
+mv calc.obj calc.algo
+attr -protect:on calc.algo
+```
+
 ## 2. 使うアプリだけを登録する
 
 | 入力 | 保存ファイル | 登録するアプリ |
 |---|---|---|
-| `algo calc` | `calc.obj` | 電卓 |
-| `algo calendar` | `calendar.obj` | カレンダー |
-| `algo editor` | `editor.obj` | 純正ALGOエディタ。slashの `edit` とは別のプログラム |
-| `algo directory` | `directory.obj` | ディレクトリ |
+| `algo calc` | `calc.algo` | 電卓 |
+| `algo calendar` | `calendar.algo` | カレンダー |
+| `algo color` | `color.algo` | カラーシミュレーション |
+| `algo editor` | `editor.algo` | 純正ALGOエディタ。slashの `edit` とは別のプログラム |
+| `algo directory` | `directory.algo` | ディレクトリ |
 
-最初の登録時に `manager.obj` が先に読み込まれます。`ALGO registered` と表示され、プロンプトに戻れば登録完了です。電卓の画面はALGOキーを押したときに開きます。
+最初の登録時に `manager.algo` が先に読み込まれます。`ALGO registered` と表示され、プロンプトに戻れば登録完了です。電卓の画面はALGOキーを押したときに開きます。
 ### カラーシミュレーション
 
 HD1に取り込んだカラーシミュレーションは、互換IOCSのまま次のコマンドで登録できます。毎回登録する場合は `SLASH.RC` にも記述できます。
@@ -61,7 +85,7 @@ HD1に取り込んだカラーシミュレーションは、互換IOCSのまま�
 algo color HD1:
 ```
 
-ALGOキーでアイコンを選び、Enterを押すとパレットが表示されます。互換IOCSでは色番号などの文字が表示されず、終了後もパレットが残ります。純正の表示を使う場合は、先に [iocsinst](../commands/system/iocsinst.md) で純正IOCSを登録してください。
+ALGOキーでアイコンを選び、Enterを押すとパレットが表示されます。互換IOCSでは色番号などの文字が表示されず、終了後もパレットが残ります。
 
 ## 3. 呼び出して戻る
 

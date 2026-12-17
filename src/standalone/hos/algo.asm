@@ -53,16 +53,16 @@ APPS:
  DB 5
  DW 0
 N2: DB "editor",0
-P2: DB "HD1:algo/editor.obj",0
+P2: DB "HD1:algo/editor.algo",0
 N1: DB "calc",0
 N3: DB "calendar",0
 N4: DB "color",0
-P4: DB "HD1:algo/color.obj",0
+P4: DB "HD1:algo/color.algo",0
 N5: DB "directory",0
-P1: DB "HD1:algo/calc.obj",0
-P3: DB "HD1:algo/calendar.obj",0
-P5: DB "HD1:algo/directory.obj",0
-PM: DB "HD1:algo/manager.obj",0
+P1: DB "HD1:algo/calc.algo",0
+P3: DB "HD1:algo/calendar.algo",0
+P5: DB "HD1:algo/directory.algo",0
+PM: DB "HD1:algo/manager.algo",0
 START:
  PUSH IX
  POP HL

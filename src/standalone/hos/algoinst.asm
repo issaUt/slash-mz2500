@@ -212,12 +212,12 @@ EDITOR: DB "FD1:algo editor",0
 CALEND: DB "FD1:calender",0
 DIRECTORY: DB "FD1:directory",0
 COLOR: DB "FD1:color simulation",0
-MGR: DB "HD1:algo/manager.obj",0
-CAL: DB "HD1:algo/calc.obj",0
-ED: DB "HD1:algo/editor.obj",0
-DATEFILE: DB "HD1:algo/calendar.obj",0
-DIRFILE: DB "HD1:algo/directory.obj",0
-COLORFILE: DB "HD1:algo/color.obj",0
+MGR: DB "HD1:algo/manager.algo",0
+CAL: DB "HD1:algo/calc.algo",0
+ED: DB "HD1:algo/editor.algo",0
+DATEFILE: DB "HD1:algo/calendar.algo",0
+DIRFILE: DB "HD1:algo/directory.algo",0
+COLORFILE: DB "HD1:algo/color.algo",0
 OK: DB " verified",13,0
 SAME: DB " unchanged",13,0
 DIFF: DB " conflict",13,0
