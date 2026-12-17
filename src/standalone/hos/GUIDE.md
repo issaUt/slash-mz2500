@@ -2,6 +2,20 @@
 
 [利用ガイド](../../../docs/getting-started/INSTALL.md) ／ [媒体作成](../../../docs/tutorials/MEDIA.md) ／ [ALGO](../../../docs/tutorials/ALGO.md)
 
+## 別リポジトリの準備
+
+Git と tar を用意し、slash のルートで次の3件を取得します。既に取得済みならその作業ツリーを使います。
+
+~~~sh
+git clone https://github.com/issaUt/bbc-mz2500.git projects/bbc
+git clone https://github.com/issaUt/z80as-mz2500.git projects/z80as
+git clone https://github.com/issaUt/mml-mz2500.git projects/mml-mz2500
+~~~
+
+別の場所に取得した場合は、`SLASH_BBC_ROOT`、`SLASH_Z80AS_ROOT`、`SLASH_MMLC_ROOT` に各リポジトリの絶対パスを指定できます。
+
+各リポジトリの HEAD からビルドに必要なソースとライセンスを取り出し、同じソースを ZIP の `native4000/` に同梱します。追跡中の対象ファイルに未コミット変更があれば停止します。新規ファイルもコミットしてから生成してください。使用したコミットは `native4000/REVISIONS.txt` で確認できます。既存の配布物を再現するときは、生成前に各リポジトリで記録されたコミットをチェックアウトします。
+
 ## 配布候補を作る
 
 リポジトリのルートで実行します。Ruby（kramdown、kramdown-parser-gfm）、bash、make、zip、unzip、sha256sum、Pasmo（環境変数 `PASMO` でパス指定可）と、`tools/dev-env.sh` が読み込むSLANG・AILZ80ASMの設定が必要です。
@@ -12,16 +26,16 @@ cd dist/releases/standalone-hd8
 sha256sum -c SHA256SUMS
 ```
 
-標準入力ファイルは `dist/releases/v0.28/slash-0.28.zip` です。別の場所にある場合はスクリプトの第1引数にパスを指定します。公開版0.28のマニフェストと、収録済みの追加ツール、言語、サンプル、動作確認済みの `bin/drvfile.obj` を使います。drvfile はこのブランチで再コンパイルしたものと2バイトの差があるため、検証に使った公開版のハッシュを固定しています。
+コマンドとドライバはこのツリーからビルドします。言語サンプルは samples/languages、SLANGのライブラリは src/languages/slang/iocs/lib、音楽データは samples/smusic を参照します。
 
-シェル、カーネル、基本コマンド、FS06、ALGO、媒体管理コマンドはソースからビルドします。作業ファイルは `.build/hd8/` 以下です。配布対象は `dist/releases/standalone-hd8/` のZIPです。公開済みv0.28のファイルは更新しません。
+シェル、カーネル、基本コマンド、FS06、ALGO、媒体管理コマンドはソースからビルドします。作業ファイルは `.build/hd8/` 以下です。配布対象は `dist/releases/standalone-hd8/` のZIPです。
 
-配布ZIPの `README.md` は [起動ガイド](../../../docs/getting-started/INSTALL.md) から生成します。`index.html` は `make manual` と共通の原稿を使います。配布条件の原稿は `src/standalone/hos/slash-0.28/` に置き、ZIPでは本体の版番号に合わせた `slash-0.29/` に収録します。収録表は同階層の `contents.csv` で管理します。
+配布ZIPの `README.md` は [起動ガイド](../../../docs/getting-started/INSTALL.md) から生成します。`index.html` は `make manual` と共通の原稿を使います。配布条件の原稿は `src/standalone/hos/notices/` に置き、ZIPでは本体の版番号に合わせた `slash-0.29/` に収録します。収録表は同階層の `contents.csv` で管理します。
 
 ## 変更時の確認
 
 - `src/standalone/hos/contents.csv` は媒体別の収録順とファイルサイズの一覧です。`install4.rb` が基本システムを配置し、`bundle.rb` が追加ツールを収録します。
-- `embed.rb` がEMM用の処理を組み込み、`plan.rb` がFDとHD用の転送表を生成します。`sys` は7,936バイト固定です。FS06の上限は8,192バイトで、この候補では8,139バイトです。
+- `embed.rb` がEMM用の処理を組み込み、`plan.rb` がFDとHD用の転送表を生成します。`sys` は8 KiB以内の実サイズで出力します。新規転送と更新で同じシステム転送表を使用します。外部コマンドとRCは配布媒体の生成時にだけ追加します。FS06の上限は8,192バイトで、この候補では8,139バイトです。
 - `SLASH.RC` はシステム予約領域の後に配置します。起動ファイルの保護と設定ファイルの保存を個別に確認します。
 - `media.sha256` は確認済みの3イメージの期待値です。内容を意図して変更した場合は、差分を確認して動作試験を行い、その後に期待値を更新します。
 - 既存のHDDを使わず、空の試験用媒体でFD起動、HDD起動、別区画への導入、HD5以降のコピー、未接続時の書き込み拒否を確認します。純正ファイルを取り込んだイメージは配布物に含めません。
@@ -36,9 +50,9 @@ sha256sum -c SHA256SUMS
 
 `compat/bank7.asm` をPasmoで組み立てます。起動ブリッジは先頭2 KiBを使い、続く5 KiBを物理02hの4000h、残り1 KiBを07hの5400hに転送します。03hは描画拡張用に予約し、04h・05hは空けます。描画は4000h、通信は5400h、マウスは5403hが入口です。06hにはFS06を置きます。シェル本体は08hから配置します。シェルの格納枠の末尾1 KiB（9C00h～9FFFh）はカーソル用に確保し、起動時に07hの5A00hへ転送します。シェルの上限は23 KiBです。
 
-`iocsinst` はCRC照合後に02h～05h・07hを純正用に切り替えます。06hは維持します。切り替え前後のベクトルは `iocsstat` で確認します。
+`sys --iocsonly` は互換IOCS一式を更新します。ファイル管理は06hと07hを併用し、17hは使用しません。
 
-7Ahの使用中はSIO-Bを占有し、共通領域02C4h～02F5hと受信ベクタ02F8hを使います。領域が空いていない場合は登録を拒否します。純正IOCSへ切り替える前にマウスを終了してください。A側の受信がたまっている間は座標を更新しながら再描画を遅らせます。
+7Ahの使用中はSIO-Bを占有し、共通領域02C4h～02F5hと受信ベクタ02F8hを使います。領域が空いていない場合は登録を拒否します。A側の受信がたまっている間は座標を更新しながら再描画を遅らせます。
 
 ### SDL用マウス座標情報（MZMS v1）
 
@@ -52,7 +66,7 @@ IOCS 7Ahのベクトル（046Ehの16ビット入口と0470hの物理ブロック
 | 8～9、10～11 | X、Y座標の各符号付き16ビット値へのオフセット |
 | 12～13、14～15 | 座標の幅と高さ。現在は640×400 |
 
-SDLは読取専用で参照し、1回の移動量を各軸−128～127に制限してSIO Bに送ります。純正への切り替え時は新しいベクトルで再判定します。座標情報を持たない互換版では相対移動を使用してください。
+SDLは読取専用で参照し、1回の移動量を各軸−128～127に制限してSIO Bに送ります。座標情報を持たない互換版では相対移動を使用してください。
 
 ### HDD データ区画の割当単位
 

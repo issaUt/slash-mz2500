@@ -91,7 +91,7 @@ Dir.chdir(ARGV.fetch(0)) do
   end
   system,iocs=plans.split("UITABLE:\n")
   sys=File.binread('caller/sys.obj')
-  raise "Missing update options" unless %w[--update --iocsonly].all?{|opt| sys.include?(opt+0.chr)}
+  raise "Missing update options" unless %w[--update --iocsonly --check].all?{|opt| sys.include?(opt+0.chr)}
   {'usys'=>system,'uiocs'=>iocs}.each do |name,table|
     devices=header.scan(/ DB ([0-9,]+)/).flatten.join(',').split(',').map(&:to_i).pack('C*')
     raise 'Device metadata' unless devices==minimal.map{|s| s[30,8]+s[110,2]+s[4128,32]}.join

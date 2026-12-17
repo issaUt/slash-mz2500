@@ -1,5 +1,18 @@
  ; Common in-place updater. C000..CFFF source, D000..DFFF destination.
 UPMAIN:
+ ; --check は --update と同じ転送表で検査し、確認と書込みには進まない。
+ LD HL,(0FE66H)
+ LD DE,UCHECKOPT
+ LD BC,8
+ CALL UEQ
+ LD A,0
+ JR NZ,USETMODE
+ LD A,1
+USETMODE:
+ LD (UCHECKONLY),A
+ LD HL,UTABLE
+ LD DE,UASK
+ JR Z,USELECT
  LD HL,(0FE66H)
  ; 両方の検証パスと書き込みで同じ転送表を使う。終端も含めて照合する。
  LD DE,UOPT
@@ -34,6 +47,12 @@ USELECT:
  XOR A
  LD (UWRITE),A
  CALL UPASS
+ LD A,(UCHECKONLY)
+ OR A
+ JR Z,UCONFIRM
+ LD DE,UCHECKOK
+ JP PRINT
+UCONFIRM:
  LD DE,USRC
  CALL PRINT
  LD DE,(UPROMPT)
@@ -520,6 +539,9 @@ UINSTALL: DB 0
 UWRITE: DB 0
 UPLAN: DW 0
 UPROMPT: DW 0
+UCHECKONLY: DB 0
+UCHECKOPT: DB "--check",0
+UCHECKOK: DB "Update check passed. No writes.",13,0
 UIOPT: DB "--iocsonly",0
 UIASK: DB " -> IOCS update on ",0
 UOPT: DB "--update",0

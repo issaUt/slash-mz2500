@@ -1,3 +1,4 @@
+SYS_UPDATE EQU 0
  INCLUDE "media.inc"
  INCLUDE "layout.inc"
 MAIN:

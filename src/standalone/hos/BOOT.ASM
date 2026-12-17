@@ -42,10 +42,13 @@ BOOT_START:
     LD DE,5400H
     LD BC,0400H
     LDIR
-    ; Copy the cursor module from the end of the shell slot into bank 07.
-    LD HL,9C00H
-    LD DE,5A00H
+    ; Copy the cursor and partition check modules from the end of the shell slot into bank 07.
+    LD HL,9600H
+    LD DE,4000H
     LD BC,0400H
+    LDIR
+    LD DE,5A00H
+    LD BC,0600H
     LDIR
     LD A,31H
     LD (5409H),A
