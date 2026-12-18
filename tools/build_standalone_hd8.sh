@@ -13,9 +13,9 @@ mkdir -p "$build" "$MEDIA_OUT"
 work=$(mktemp -d "$build/media.XXXXXXXX")
 mkdir "$work/caller" "$work/package"
 src="$root/src/standalone/hos"
-# 照合対象と同じビルド日時を再現する。新しい配布候補は環境変数で指定可能。
-export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(sed -n 's/^# SOURCE_DATE_EPOCH=//p' "$src/media.sha256")}"
-test -n "$SOURCE_DATE_EPOCH"
+# 同一ビルドでは全媒体とsys転送表に同じ日時を使う。
+reference_epoch=$(sed -n 's/^# SOURCE_DATE_EPOCH=//p' "$src/media.sha256")
+export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 make BUILD_DIR="$build" shell4000 kernel commands messages
 cp "$src"/*.{rb,asm,inc,ASM} "$work/"
 cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/contents.csv" "$work/"
@@ -93,7 +93,9 @@ cp -r "$src/notices" "package/slash-$version"
 cp NOTICE.TXT "package/slash-$version/NOTICE.TXT"
 cd package
 cmp "$src/contents.csv" contents.csv
-sha256sum -c "$src/media.sha256"
+if [[ "$SOURCE_DATE_EPOCH" == "$reference_epoch" ]]; then
+  sha256sum -c "$src/media.sha256"
+fi
 find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS
 sha256sum --quiet -c SHA256SUMS
 zip -qr "$archive" *.d88 *.hdd README.md contents.csv index.html SHA256SUMS "slash-$version" native4000

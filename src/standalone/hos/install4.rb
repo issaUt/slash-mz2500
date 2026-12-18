@@ -7,7 +7,7 @@ require_relative 'mz_time'
 module SlashDisk
   ROOT = __dir__
   # plan.rb と bundle.rb で同じビルド日時を使う。
-  BUILD_TIME = MZTime.encode(Time.at(Integer(ENV.fetch('SOURCE_DATE_EPOCH') { File.mtime(__FILE__).to_i })))
+  BUILD_TIME = MZTime.encode(Time.at(Integer(ENV.fetch('SOURCE_DATE_EPOCH') { Time.now.to_i })))
   SECTORS = 65_280
   UNITS = %w[HD1 HD2 HD3 HD4 FD1].freeze
   COMMANDS = %w[ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo fdisk sys].freeze

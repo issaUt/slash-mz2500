@@ -18,9 +18,11 @@ Dir.chdir(ARGV.fetch(0)) do
   find = lambda do |dir, name|
     entry = data[dir * 256, 2048].scan(/.{32}/mn).find { |e| e[1, 17].split(13.chr).first == name }
     raise name unless entry
+    raise "timestamp #{name}" unless entry[26, 4] == MZTime.encode(Time.at(Integer(ENV.fetch("SOURCE_DATE_EPOCH"))))
     entry[30, 2].unpack1('v')
   end
   check.call(find.call(16, 'slashkrn'), SlashDisk.read('SLASHKRN.obj'))
+  %w[SLASH.RC UPDATE.TXT].each { |name| find.call(16, name) }
   bin = find.call(16, 'bin')
   sys = SlashDisk.read('caller/sys.obj')
   check.call(find.call(bin, 'sys'), SlashDisk.configure(sys, 'DEV2', 'FD1:'))
