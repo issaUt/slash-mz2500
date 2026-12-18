@@ -114,21 +114,7 @@ invalidangle:
  scf
  ret
 sine:
- ld b,0
- ld de,201
-quadrant:
- or a
- sbc hl,de
- jr c,fold
- inc b
- jr quadrant
-fold:
- add hl,de
- bit 0,b
- jr z,lookup
- ex de,hl
- or a
- sbc hl,de
+ call foldangle
 lookup:
  ld de,sines
  add hl,de
@@ -136,18 +122,10 @@ lookup:
  ld d,0
  ld a,(radius)
  ld hl,128
- ld c,8
-multiply:
- rrca
- jr nc,skipadd
- add hl,de
-skipadd:
- sla e
- rl d
- dec c
- jr nz,multiply
+ call mul8
  ld e,h
  ld d,0
+signedde:
  bit 1,b
  ret z
  ld hl,0
@@ -184,3 +162,33 @@ sines:
  db 243,244,244,245,245,246,246,247,248,248,249,249,249,250,250,251
  db 251,252,252,252,253,253,253,253,254,254,254,254,255,255,255,255
  db 255,255,255,255,255,255,255,255,255,255
+
+foldangle:
+ ld b,0
+ ld de,201
+quadrant:
+ or a
+ sbc hl,de
+ jr c,fold
+ inc b
+ jr quadrant
+fold:
+ add hl,de
+ bit 0,b
+ jr z,foldret
+ ex de,hl
+ or a
+ sbc hl,de
+foldret: ret
+mul8:
+ ld c,8
+multiply:
+ rrca
+ jr nc,skipadd
+ add hl,de
+skipadd:
+ sla e
+ rl d
+ dec c
+ jr nz,multiply
+ ret

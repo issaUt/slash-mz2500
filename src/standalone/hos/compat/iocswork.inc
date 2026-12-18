@@ -11,4 +11,4 @@ IOCS_WORK_BLOCKS equ 2
 jointail equ 5c33h
 workbytes equ IOCS_WORK_BLOCKS*512
 workbase equ 8000h-workbytes
-joinvars equ 588ch
+; 5900h..59ffh is reserved for the common entry stack.

@@ -1,5 +1,6 @@
-; Physical 02. No overlap with the private stack or staged arguments.
-gwork03 equ joinvars
+; Shared with 02 transient fields only while the extended path owns the call.
+; 5a00..07 includes shared coordinates and xorink. 5a60..69 is the ABI.
+gwork03 equ 5a08h
 oldbank equ gwork03
 mapped equ gwork03+1
 paired equ gwork03+2
@@ -8,6 +9,7 @@ x0 equ gwork03+4
 y0 equ gwork03+6
 width equ gwork03+8
 lines equ gwork03+10
+; Arc reuses MOVE fields. PAINT uses x0 through width for newspan.
 srcx equ gwork03+12
 srcy equ gwork03+14
 mw equ gwork03+16
@@ -40,40 +42,40 @@ code equ gwork03+62
 tilelen equ gwork03+63
 planes equ gwork03+64
 rowptr equ gwork03+65
-cx equ gwork03+67
-cy equ gwork03+69
-theta equ gwork03+71
-lastangle equ gwork03+73
-remaining equ gwork03+75
-sweep equ gwork03+77
-radius equ gwork03+79
-firstx equ gwork03+81
-firsty equ gwork03+83
-radii equ gwork03+85
-tail equ gwork03+86
-limitx equ gwork03+88
-bordercount equ gwork03+90
-ptdown equ gwork03+91
-ptmode equ gwork03+92
-ptheight equ gwork03+93
-ptfg equ gwork03+94
-ptbg equ gwork03+95
-ptend equ gwork03+96
-trwrite equ gwork03+97
-trptr equ gwork03+98
-trhigh equ gwork03+100
-trbase equ gwork03+101
-trwidth equ gwork03+103
-trheight equ gwork03+105
-trsrcbit equ gwork03+107
-trbits equ gwork03+108
-trhalf equ gwork03+109
-trbyte equ gwork03+110
-trsize equ gwork03+111
-old6 equ gwork03+113
-arrbank equ gwork03+114
-arraymapped equ gwork03+115
-gwork03end equ gwork03+116
- if gwork03end > 5900h
- .error Stack overlap
+cx equ gwork03+12
+cy equ gwork03+14
+theta equ gwork03+16
+lastangle equ gwork03+18
+remaining equ gwork03+20
+sweep equ gwork03+22
+radius equ gwork03+24
+firstx equ gwork03+26
+firsty equ gwork03+28
+radii equ gwork03+30
+tail equ gwork03+16
+limitx equ gwork03+18
+bordercount equ gwork03+20
+ptdown equ gwork03+21
+ptmode equ gwork03+22
+ptheight equ gwork03+23
+ptfg equ gwork03+24
+ptbg equ gwork03+25
+ptend equ gwork03+26
+trwrite equ gwork03+67
+trptr equ gwork03+68
+trhigh equ gwork03+70
+trbase equ gwork03+71
+trwidth equ gwork03+73
+trheight equ gwork03+75
+trsrcbit equ gwork03+77
+trbits equ gwork03+78
+trhalf equ gwork03+79
+trbyte equ gwork03+80
+trsize equ gwork03+81
+old6 equ gwork03+83
+arrbank equ gwork03+84
+arraymapped equ gwork03+85
+gwork03end equ gwork03+86
+ if gwork03end > 5a60h
+ .error Entry state overlap
  endif

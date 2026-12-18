@@ -1,6 +1,8 @@
 ; Fast path for byte-aligned whole groups. The last header byte already
 ; selected and validated the array page. Reject a page change or VRAM wrap.
+ if not defined native03
 groups8: db 0
+ endif
 fast8:
  if defined native03
  ld a,(mask)

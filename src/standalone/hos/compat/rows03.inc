@@ -1,5 +1,3 @@
-; Inclusive, already clipped solid row, HL=left DE=right. Both PAINT
-; and BOX have checked the coordinates before entering this loop.
 solidrow:
  ld (px),hl
  ld hl,(ay)
@@ -128,20 +126,3 @@ ptslow:
  pop bc
  scf
  ret
-ptpart03:
- ld b,a
- ld a,(ptmode)
- or a
- jr nz,ptforeground
- ld a,d
- cpl
- and b
- ld e,a
- ld a,(ptbg)
- call maskwrite
-ptforeground:
- ld a,d
- and b
- ld e,a
- ld a,(ptfg)
- jp maskwrite

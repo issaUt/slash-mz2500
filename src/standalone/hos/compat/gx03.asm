@@ -2,6 +2,7 @@ native03 equ 1
  include "iocswork.inc"
  include "work03.inc"
  include "joined.inc"
+ include "pack02.inc"
  org 6000h
  ld a,4
  out (0b4h),a
@@ -92,38 +93,12 @@ bank:
  ld (mapped),a
  out (0b5h),a
  ret
-; svc is in work03.inc
-; inputcy is in work03.inc
-; inputa is in work03.inc
-; inputbc is in work03.inc
-; inputde is in work03.inc
-; usersp is in work03.inc
-; selector is in work03.inc
-; oldbank is in work03.inc
-; mapped is in work03.inc
-; mode is in work03.inc
-; stride is in work03.inc
-; mask is in work03.inc
-; height is in work03.inc
-; maxx is in work03.inc
-; wrap is in work03.inc
-; left is in work03.inc
-; top is in work03.inc
-; right is in work03.inc
-; bottom is in work03.inc
-; pagebase is in work03.inc
-; block is in work03.inc
+; Service inputs and mode state are shared with 02 via joined.inc.
 ; HL=X DE=Y. Save the logical coordinates for address calculation.
 checkxy:
  ld (px),hl
  ld (py),de
  jp inside
-initread:
- ld a,7
- out (0bch),a
- xor a
- out (0bdh),a
- ret
 initwrite:
  call initread
  ld a,80h
@@ -152,62 +127,6 @@ rowoffset:
  cp 40
  ret z
  add hl,hl
- ret
-address:
- ld hl,(py)
- call rowoffset
- ld de,(px)
- ld a,e
- and 7
- ld b,a
- inc b
- ld a,80h
-rotate:
- rlca
- djnz rotate
- ld c,a
- rept 2
- srl d
- rr e
- endm
- srl e
- add hl,de
- ld a,(pagebase)
- add a,h
- ld h,a
- and 60h
- rlca
- rlca
- rlca
- or 30h
- ld e,c
- ld c,a
- ld a,h
- and 1fh
- or 80h
- ld h,a
-selectpage:
- ld a,(mapped)
- cp c
- ret z
- ld a,c
- jp bank
-readpixel:
- call address
- call sharednibble
- ld b,a
- ld a,(mask)
- cp 255
- ld a,b
- ret nz
- rlca
- rlca
- rlca
- rlca
- ld b,a
- call lowerhalf
- call sharednibble
- or b
  ret
 writepixel:
  push af
@@ -240,35 +159,7 @@ lowcolour:
 ; has been staged. GGET/GPUT may use A000h as a live data buffer.
 ; paired is in work03.inc
 ; old5 is in work03.inc
-lowerhalf:
- ld a,(paired)
- or a
- jr nz,lowready
- ld a,(svc)
- and 0feh
- cp 58h
- jr nz,newpair
- ld a,(arraymapped)
- or a
- jr z,lowshared
-newpair:
- ld a,5
- out (0b4h),a
- in a,(0b5h)
- ld (old5),a
- ld a,5
- out (0b4h),a
- ld a,c
- inc a
- out (0b5h),a
- ld (paired),a
-lowready:
- set 5,h
- ret
-lowshared:
- inc c
- jp selectpage
-; CREP pairs are evaluated once for each original colour. First match wins.
+; CREP pairs, first match wins.
 replace:
  ld l,(ix+0)
  ld h,(ix+1)
@@ -485,7 +376,6 @@ moveonepixel:
  pop af
  call writepixel
  ret
- include "move03.inc"
 validate:
  call firstxy
  call checkxy

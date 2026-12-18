@@ -340,7 +340,7 @@ setpage:
 ; Bank 02 only: transient words after the PAINT queue and before BOOT stubs.
  if defined split7
  gtemp equ 5a00h
- if gtemp+121 > 5a80h
+ if gtemp+128 > 5a80h
  .error Graphics work overlaps BOOT
  endif
  endif

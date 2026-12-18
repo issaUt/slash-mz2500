@@ -1,5 +1,6 @@
 split7 equ 1
  include "gfx.asm"
+baseend:
  if $ > 53f0h
  .error Graphics descriptor overlap
  endif
@@ -15,7 +16,7 @@ split7 equ 1
  include "rows02.inc"
  include "glyph02.inc"
 pool02end:
- if $ > joinvars
+ if $ > 5900h
  .error Private work overlap
  endif
  org 5e00h

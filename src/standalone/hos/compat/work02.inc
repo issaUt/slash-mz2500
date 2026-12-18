@@ -1,11 +1,13 @@
-mode equ 5b20h+0
-stride equ 5b20h+1
-mask equ 5b20h+2
-height equ 5b20h+3
-maxx equ 5b20h+5
-wrap equ 5b20h+7
-page equ 5b20h+9
-pagebase equ 5b20h+10
+; 5A6A..5A7F follows the shared entry state. Last 3 bytes are
+; reserved for pattern and f256count. VIEW follows the last BOOT stub.
+mode equ gtemp+114
+stride equ gtemp+115
+mask equ gtemp+116
+height equ gtemp+117
+maxx equ gtemp+119
+wrap equ gtemp+121
+page equ gtemp+123
+pagebase equ gtemp+124
 
 ; Call-local work. Transfer, text and shape fields are mutually exclusive.
 ink equ gtemp+0 ; draw.asm
@@ -60,11 +62,11 @@ ptrotated equ gtemp+65 ; pattr8.asm
 trrot equ gtemp+60 ; transfer.asm
 ptbits equ gtemp+66 ; pattr8.asm
 seedbuf equ gtemp+43 ; shapes.asm
-penbits equ gtemp+113 ; extra.asm
+penbits equ gtemp+106 ; extra.asm
 
 ; Published and caller-visible state at 0Dxxh is unchanged.
-; penbits at +113 is retained across calls and must never share transient data.
-left equ 5b20h+11
-top equ 5b20h+13
-right equ 5b20h+15
-bottom equ 5b20h+17
+; penbits at +106 is retained across calls and must never share transient data.
+left equ 5b18h+0
+top equ 5b18h+2
+right equ 5b18h+4
+bottom equ 5b18h+6

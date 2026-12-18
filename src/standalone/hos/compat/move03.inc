@@ -20,7 +20,6 @@ mforward:
  ld a,l
  and 7
  ret nz
- ld hl,workbase
  ld hl,(mw)
  rept 3
  srl h

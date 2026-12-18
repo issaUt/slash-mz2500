@@ -6,13 +6,10 @@ native03 equ 1
  ld de,5400h
  ld bc,poolend-pool
  ldir
- ld hl,aux
- ld de,5e00h
- ld bc,240
- ldir
- ld hl,bridge
- ld de,5c00h
- ld bc,bend-bridge
+ ; Skip stack, shared state, BOOT stubs and the IPL 78h vector.
+ ld hl,upper
+ ld de,5b20h
+ ld bc,04e0h
  ldir
  ld hl,5c03h
  ld (041ah),hl
@@ -127,11 +124,9 @@ done:
  ret
 pool: incbin "pool.bin"
 poolend:
-aux: incbin "arrayaux.bin"
+upper: incbin "upper.bin"
 graph: incbin "gx03.lz"
 gend:
-bridge: incbin "bridge.bin"
-bend:
  if $ > 0bde0h
  .error Stage overflow
  endif

@@ -150,4 +150,4 @@ f256write:
  out (0bdh),a
  ld (hl),255
  ret
-f256count: db 0
+f256count equ 5a7fh

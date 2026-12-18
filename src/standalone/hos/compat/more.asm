@@ -3,13 +3,6 @@
 ; tilelen is in work03.inc
 ; planes is in work03.inc
 ; rowptr is in work03.inc
-boxpattern:
- ld hl,workbase
- ld l,(ix+11)
- ld h,(ix+12)
- ld a,(ix+13)
- call loadtile
- jp fillbox
 loadtile:
  or a
  jp z,error
@@ -29,73 +22,7 @@ planesok:
  ld de,workbase
  call usercopy
  ret
-tilerow:
- ld hl,(ay)
- ld a,(planes)
- cp 8
- jr nz,four
- add hl,hl
-four:
- add hl,hl
- add hl,hl
- ld a,(tilelen)
- ld e,a
- ld d,0
-rowmod:
- or a
- sbc hl,de
- jr nc,rowmod
- add hl,de
- ld a,workbase/256
- ld h,a
- ld (rowptr),hl
- ret
-tilepixel:
- ld hl,(rowptr)
- ld a,(ax)
- and 7
- inc a
- ld b,a
- ld a,1
-tileshift:
- rrca
- djnz tileshift
- ld e,a
- call fourbits
- ld c,a
- ld a,(planes)
- cp 8
- ld a,c
- jr nz,tiledone
- rlca
- rlca
- rlca
- rlca
- ld c,a
- call fourbits
- or c
-tiledone:
- ld (colour),a
- ret
-fourbits:
- ld d,0
- ld b,4
-plane:
- ld a,(hl)
- and e
- neg
- rr d
- inc hl
- djnz plane
- ld a,d
- rrca
- rrca
- rrca
- rrca
- ret
-
-; IOCS single precision radians. 804 steps per revolution, connected with
-; half-open Bresenham edges so adjacent edges do not XOR their shared endpoint.
+; IOCS single precision radians. 804 steps per revolution.
 arc:
  ld a,(ix+1)
  cp 4
@@ -231,22 +158,7 @@ endpoint:
  ld (bx),hl
  ret
 arcsin:
- ld b,0
- ld de,201
-quadrant:
- or a
- sbc hl,de
- jr c,fold
- inc b
- jr quadrant
-fold:
- add hl,de
- bit 0,b
- jr z,arclookup
- ex de,hl
- or a
- sbc hl,de
-arclookup:
+ call foldangle
  ld de,(radius)
  ld a,l
  cp 201
@@ -272,25 +184,10 @@ highpart:
  add hl,de
  ex de,hl
 signarc:
- bit 1,b
- ret z
- ld hl,0
- or a
- sbc hl,de
- ex de,hl
- ret
+ jp signedde
 times8:
  ld hl,0
- ld c,8
-mulbit:
- rrca
- jr nc,skipadd
- add hl,de
-skipadd:
- sla e
- rl d
- dec c
- jr nz,mulbit
+ call mul8
  bit 7,l
  jr z,noround
  scf
@@ -317,7 +214,6 @@ borderlist equ trbase
 ; limitx is in work03.inc
 ; bordercount is in work03.inc
 flood:
- ld hl,workbase
  xor a
  ld (tilelen),a
  ld (operation),a
@@ -365,8 +261,6 @@ discover:
 queuebase:
  ld (spanbase),de
  ld (tail),de
- jr discoveryready
-discoveryready:
  call initwrite
 
  call eligible
@@ -538,7 +432,7 @@ stepone:
  ret
 initialspan: db 0,70h,0,0
 rowcount equ best
-newspan equ srcx
+newspan equ x0 ; five temporary bytes, disjoint from tail
 addspan:
  ld hl,(ax)
  push hl
@@ -716,12 +610,7 @@ divpt:
  jr nz,divpt
  ld l,(ix+4)
  ld h,(ix+5)
- push bc
- push hl
- ld hl,workbase
- ex de,hl
- pop hl
- pop bc
+ ld de,workbase
  ld iy,workbase
  call usercopy
  call initwrite
@@ -805,59 +694,7 @@ ptforward:
 ; ptfg is in work03.inc
 ; ptbg is in work03.inc
 ; ptend is in work03.inc
-angle:
- ld a,(hl)
- cp 84h
- jr nc,invalidangle
- cp 79h
- jr nc,nonzero
- ld hl,0
- or a
- ret
-nonzero:
- ld b,a
- ld a,89h
- sub b
- ld b,a
- inc hl
- bit 7,(hl)
- jr nz,invalidangle
- ld a,(hl)
- or 80h
- inc hl
- ld l,(hl)
- ld h,a
-angleshift:
- srl h
- rr l
- djnz angleshift
- jr nc,checkangle
- inc hl
-checkangle:
- ld de,805
- or a
- sbc hl,de
- jr nc,invalidangle
- add hl,de
- or a
- ret
-invalidangle:
- scf
- ret
-sines:
- db 0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30
- db 32,34,36,38,40,42,44,46,48,50,52,54,56,58,59,61
- db 63,65,67,69,71,73,75,77,79,81,83,84,86,88,90,92
- db 94,96,98,99,101,103,105,107,108,110,112,114,116,117,119,121
- db 123,125,126,128,130,131,133,135,137,138,140,142,143,145,147,148
- db 150,151,153,155,156,158,159,161,163,164,166,167,169,170,172,173
- db 175,176,177,179,180,182,183,185,186,187,189,190,191,193,194,195
- db 197,198,199,200,202,203,204,205,206,208,209,210,211,212,213,214
- db 215,217,218,219,220,221,222,223,224,225,226,227,227,228,229,230
- db 231,232,233,234,234,235,236,237,237,238,239,240,240,241,242,242
- db 243,244,244,245,245,246,246,247,248,248,249,249,249,250,250,251
- db 251,252,252,252,253,253,253,253,254,254,254,254,255,255,255,255
- db 255,255,255,255,255,255,255,255,255,255
+; angle and sines are shared with fan.asm in bank 02.
 ; 256-colour retains width16,height16 followed by one byte per pixel.
 ; 16-colour GGET is routed to bank 02. GPUT accepts its native five-byte header and B/R/G/I bytes.
 ; Zero table = logical address. Nonzero table indexes 8K RAM pages.
@@ -874,8 +711,7 @@ sines:
 ; trbyte is in work03.inc
 transfer03:
  ; IX already addresses a visible descriptor.
- ld hl,workbase
- ex de,hl
+ ld de,workbase
  push ix
  pop hl
  push de
@@ -1324,7 +1160,6 @@ originalpage:
 ; arrbank is in work03.inc
 ; arraymapped is in work03.inc
  include "block256.inc"
- include "rows03.inc"
 moreend:
  if $ > workbase
  .error Overlap

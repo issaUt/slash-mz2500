@@ -405,7 +405,7 @@ wbready:
 ; by is in work03.inc
 ; xmin is in work03.inc
 ; ymin is in work03.inc
-pattern: dw 0ffffh
+pattern equ 5a7dh
 savedstyle: dw 0ffffh
 ; dx is in work03.inc
 ; dy is in work03.inc

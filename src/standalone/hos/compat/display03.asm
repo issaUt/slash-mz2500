@@ -1,26 +1,3 @@
-; HROLL uses the byte address of line DE; CF resets to zero.
-scroll:
- ld hl,0
- ld a,(inputcy)
- or a
- jr nz,scrollset
- ld hl,(height)
- ld de,(inputde)
- or a
- sbc hl,de
- jp c,error
- jp z,error
- ex de,hl
- call rowoffset
-scrollset:
- ld a,90h
- out (0bch),a
- ld a,l
- out (0bdh),a
- ld a,h
- out (0bdh),a
- jp ok
-
 ; Priority 0=text first, 1=graphics first. Second byte orders 320 pages.
 priority:
  ld a,(inputcy)
@@ -67,77 +44,6 @@ priloop:
 
 ; 512 code interpreted as GGG RRR BBB. Use CBLOCK I switches for LSBs.
 ; C=0 inverse: exact matches first, otherwise minimum differing LSB count.
-convert:
- ld a,(inputbc)
- or a
- jr z,encode
- cp 1
- jp nz,error
- ld a,(inputa)
- call decode
- ld (inputde),hl
- ld a,(inputa)
- or a
- jp finish
-encode:
- ld de,(inputde)
- ld a,d
- cp 2
- jp nc,error
- ld a,4
- ld (best),a
- xor a
-candidate:
- push af
- call decode
- ld de,(inputde)
- ld a,l
- xor e
- ld e,a
- and 0b6h
- jr nz,reject
- ld a,h
- xor d
- jr nz,reject
- ld b,0
- ld a,e
- bit 0,a
- jr z,redbit
- inc b
-redbit:
- bit 3,a
- jr z,greenbit
- inc b
-greenbit:
- bit 6,a
- jr z,score
- inc b
-score:
- ld a,(best)
- cp b
- jr c,reject
- jr z,reject
- ld a,b
- ld (best),a
- pop af
- ld (code),a
- push af
- ld a,b
- or a
- jr z,exact
-reject:
- pop af
- inc a
- jr nz,candidate
- ld a,(code)
- or a
- jp finish
-exact:
- pop af
- or a
- jp finish
-; best is in work03.inc
-; code is in work03.inc
 decode:
  ld e,a
  ld a,(53feh)
