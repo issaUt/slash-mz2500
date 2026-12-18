@@ -72,12 +72,10 @@ ptrow:
  inc iy
  ; Pattern MSB left -> graphics LSB left.
  ld c,a
- ld b,8
- xor a
-ptflip:
+ rept 8
  srl c
  rla
- djnz ptflip
+ endm
  ld c,a
  ld a,(px)
  and 7

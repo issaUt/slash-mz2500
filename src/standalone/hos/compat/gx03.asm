@@ -1,4 +1,5 @@
 native03 equ 1
+ include "work03.inc"
  include "iocswork.inc"
 ; Bank 03, entered through standard three-byte IOCS vectors.
  org 4000h
@@ -71,7 +72,6 @@ setiff:
  xor a
  ld (paired),a
  ld (arraymapped),a
- ld (poolactive),a
  ld a,2
  call bank
  ld hl,(93f5h)
@@ -145,11 +145,7 @@ ok:
  xor a
 finish:
  push af
- ld a,(poolactive)
- or a
- jr z,poolrestored
- call releaselease
-poolrestored:
+
 
  ld a,(arraymapped)
  or a
@@ -349,6 +345,10 @@ nibble:
 writepixel:
  push af
  call address
+ jr addressed
+writeaddress:
+ push af
+addressed:
  ld a,(mask)
  cp 255
  jr nz,lowcolour
@@ -433,7 +433,12 @@ replace:
  jp c,error
  inc hl
  ld (lines),hl
- ld hl,lookup
+ ld a,(ix+10)
+ or a
+ jp z,ok
+ ld hl,workbase
+ ld a,h
+ ld (reppage+1),a
  xor a
 identity:
  ld (hl),a
@@ -441,9 +446,6 @@ identity:
  inc a
  jr nz,identity
  ld b,(ix+10)
- ld a,b
- or a
- jp z,ok
  ld l,(ix+8)
  ld h,(ix+9)
  ld e,b
@@ -456,7 +458,7 @@ pairs:
  dec hl
  ld e,(hl)
  push hl
- ld hl,lookup
+ ld hl,workbase
  add hl,de
  ld (hl),a
  pop hl
@@ -471,13 +473,13 @@ reprow:
 repcol:
  push bc
  call readpixel
- ld e,a
- ld d,0
- ld hl,lookup
- add hl,de
+ push hl
+ ld l,a
+reppage: ld h,0
  cp (hl)
  ld a,(hl)
- call nz,writepixel
+ pop hl
+ call nz,writeback
  ld hl,(px)
  inc hl
  ld (px),hl
@@ -500,7 +502,7 @@ repcol:
 ; y0 is in work03.inc
 ; width is in work03.inc
 ; lines is in work03.inc
-lookup: defs 256,0
+
 
 ; MOVE uses sizes, not inclusive end coordinates. Reverse iteration for overlap.
 movearea:
@@ -554,6 +556,11 @@ reverse:
  call lastxy
 forward:
  call initwrite
+ ld hl,(stepxy)
+ ld (mxstep+1),hl
+ ld hl,moveonepixel
+ ld (mtransfer+1),hl
+ call movebytes
 mrow:
  ld hl,(srcx)
  ld (sx),hl
@@ -566,19 +573,8 @@ mcol:
  ld (px),hl
  ld hl,(srcy)
  ld (py),hl
- call readpixel
- push af
- ld a,(keep)
- or a
- ld a,(back)
- call z,writepixel
- ld hl,(tx)
- ld (px),hl
- ld hl,(dsty)
- ld (py),hl
- pop af
- call writepixel
- ld de,(stepxy)
+mtransfer: call moveonepixel
+mxstep: ld de,0
  ld hl,(sx)
  add hl,de
  ld (sx),hl
@@ -590,6 +586,7 @@ mcol:
  ld a,b
  or c
  jr nz,mcol
+ ld de,(stepxy)
  ld hl,(srcy)
  add hl,de
  ld (srcy),hl
@@ -602,7 +599,23 @@ mcol:
  ld a,h
  or l
  jr nz,mrow
+ call initwrite
  jp ok
+moveonepixel:
+ call readpixel
+ push af
+ ld a,(keep)
+ or a
+ ld a,(back)
+ call z,writeback
+ ld hl,(tx)
+ ld (px),hl
+ ld hl,(dsty)
+ ld (py),hl
+ pop af
+ call writepixel
+ ret
+ include "move03.inc"
 validate:
  call firstxy
  call checkxy
@@ -663,4 +676,3 @@ lastxy:
 
  include "lease.inc"
  include "more.asm"
- include "work03.inc"

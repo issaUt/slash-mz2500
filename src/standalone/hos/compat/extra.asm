@@ -218,7 +218,7 @@ nextglyph:
  jr ptcomplete
 ptfont:
  call fontaddr
- call raster
+ call glyph02
 ptcomplete:
  else
  call nz,fontaddr

@@ -177,6 +177,8 @@ trmode:
  call gwrite
  ld a,4
  call gwrite
+ jp fast8
+f8slow:
 trrow:
  call trprepare
  ld l,(ix+9)

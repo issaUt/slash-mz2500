@@ -231,6 +231,15 @@ fillbox:
  jp m,ok
 fillrow:
  ld a,(tilelen)
+ ld hl,operation
+ or (hl)
+ jr nz,fillold
+ ld hl,(xmin)
+ ld de,(bx)
+ call solidrow
+ jr filladvance
+fillold:
+ ld a,(tilelen)
  or a
  call nz,tilerow
  ld hl,(xmin)
@@ -239,7 +248,7 @@ fillpixel:
  ld a,(tilelen)
  or a
  call nz,tilepixel
- call renderpx
+ call checkedpx
  ld hl,(ax)
  inc hl
  ld (ax),hl
@@ -248,6 +257,7 @@ fillpixel:
  or a
  sbc hl,de
  jr nc,fillpixel
+filladvance:
  ld hl,(ay)
  inc hl
  ld (ay),hl
@@ -343,6 +353,13 @@ renderpx:
  ld de,(ay)
  call checkxy
  ret c
+ jr checkedop
+checkedpx:
+ ld hl,(ax)
+ ld (px),hl
+ ld hl,(ay)
+ ld (py),hl
+checkedop:
  ld a,(operation)
  or a
  ld a,(colour)
@@ -356,15 +373,29 @@ renderpx:
  jr z,op_xor
  ld a,(colour)
  and b
- jp writepixel
+ jr writeback
 op_or:
  ld a,(colour)
  or b
- jp writepixel
+ jr writeback
 op_xor:
  ld a,(colour)
  xor b
+writeback:
+ ; Direct transfer can share MMR4 for both nibbles.
+ push af
+ ld a,(svc)
+ cp 58h
+ jr nz,wbready
+ ld a,(arraymapped)
+ or a
+ jr nz,wbready
+ pop af
  jp writepixel
+wbready:
+ pop af
+ res 5,h
+ jp writeaddress
 ; colour is in work03.inc
 ; operation is in work03.inc
 ; linetype is in work03.inc

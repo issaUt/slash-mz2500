@@ -96,4 +96,3 @@ arrbank equ gwork03+147
 arraymapped equ gwork03+148
 gwork03end equ gwork03+149
 poolold3 equ gwork03end
-poolactive equ gwork03end+1

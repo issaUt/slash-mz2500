@@ -1,5 +1,5 @@
 # 8項目ごとのフラグと、12ビット距離・4ビット長の後方参照。
-src=File.binread('SLASH.obj')
+def slash_pack(src)
 out=''.b
 seen=Hash.new{|h,k| h[k]=[]}
 i=0
@@ -34,5 +34,10 @@ else
   out.setbyte(flag,out.getbyte(flag)|(1<<(count%8)))
 end
 out<<"\0\0"
+out
+end
+return unless $PROGRAM_NAME==__FILE__
+src=File.binread('SLASH.obj')
+out=slash_pack(src)
 raise 'Packed shell overflow' if out.size>0x37fc || src.size>22016
 File.binwrite('shell.lz',out.ljust(0x37fc,0.chr)+'LZ03')

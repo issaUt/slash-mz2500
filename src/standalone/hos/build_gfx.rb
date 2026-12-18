@@ -1,3 +1,4 @@
+require_relative 'pack_shell'
 require 'digest'
 pasmo=ARGV.fetch(0)
 run=->(*a){system(pasmo,'--equ','IOCS_WORK_BLOCKS=2','-I',ARGV.fetch(1),*a) or abort}
@@ -20,4 +21,5 @@ image=File.binread('gfx02.bin')
 raise unless image.size==8192 && sy.fetch('pool02end')<=0x5900 && image[0x13fb,2]=="W\x02"
 File.binwrite('pool.bin',image[0x1400,sy.fetch('pool02end')-0x5400])
 run.call('--bin',File.join(ARGV.fetch(1),'start03.asm'),'start.bin')
+File.binwrite('gx03.lz',slash_pack(File.binread('gx03.bin')))
 run.call('--bin',File.join(ARGV.fetch(1),'stage02.asm'),'stage.bin')

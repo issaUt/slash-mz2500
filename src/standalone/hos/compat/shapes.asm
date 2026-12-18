@@ -34,6 +34,9 @@ boxend:
  or a
  sbc hl,de
  jp c,finish
+ ld a,(ix+10)
+ and 3
+ jp nz,boxfill
 byloop:
  ld hl,(py)
  ld de,(boxfirst)
@@ -57,9 +60,6 @@ byloop:
  jr c,bskip
  endif
  jr z,bedge
- ld a,(ix+10)
- and 3
- jr nz,bedge
  ld l,(ix+2)
  ld h,(ix+3)
  ld (px),hl
@@ -263,8 +263,7 @@ paint:
  ld (py),hl
  xor a
  ld (seedodd),a
- call seedlease
- jp c,trpaintfail
+ ld hl,workbase
  ld (tailptr),hl
  call eligible
  jp nz,paintdone
@@ -280,8 +279,9 @@ fillrow:
  xor a
  ld (runs),a
  ld (runs+1),a
+ call address
 fillnext:
- call put
+ ld (hl),e
  ld hl,(py)
  push hl
  dec hl
@@ -303,7 +303,7 @@ fillnext:
  jr z,fillnext
 getseed:
  ld hl,(tailptr)
- ld de,(leasebase)
+ ld de,workbase
  or a
  sbc hl,de
  jp z,paintdone
@@ -340,8 +340,6 @@ openrun:
  jr nc,spaceleft
  pop hl
  pop hl
- call seedrelease
-trpaintfail:
  call finish
  jp bad
 spaceleft:
@@ -355,7 +353,10 @@ eligible:
  ret
 readcolor:
  call samplepixel
- jr compareink
+ push hl
+ call compareink
+ pop hl
+ ret
 samplepixel:
  call address
  ; Direct read latches all planes. Memory returns blue (reg 07h=0).

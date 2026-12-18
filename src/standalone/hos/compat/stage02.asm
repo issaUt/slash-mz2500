@@ -32,11 +32,9 @@ hook:
  inc a
  out (0b5h),a
  xor a
- ld (workbusy),a
  ld hl,graph
  ld de,4000h
- ld bc,gend-graph
- ldir
+ call group
  ld hl,bridge
  ld de,5c00h
  ld bc,bend-bridge
@@ -131,7 +129,7 @@ done:
 pool: incbin "pool.bin"
 poolend:
 aux: incbin "arrayaux.bin"
-graph: incbin "gx03.bin"
+graph: incbin "gx03.lz"
 gend:
 bridge: incbin "bridge.bin"
 bend:

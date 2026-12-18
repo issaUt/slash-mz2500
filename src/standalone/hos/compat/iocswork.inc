@@ -11,8 +11,7 @@ IOCS_WORK_BLOCKS equ 2
 workbank equ 3
 workbytes equ IOCS_WORK_BLOCKS*512
  if defined native03
-workbase equ 5b80h-workbytes
+workbase equ 5c00h-workbytes
  else
-workbase equ 7b80h-workbytes
+workbase equ 7c00h-workbytes
  endif
-workbusy equ workbase-1

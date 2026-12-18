@@ -1,9 +1,10 @@
 ; Planar tile rows, MSB left. Cache source before mapping the VRAM window.
-tilebuf equ 5e00h
+; Shared scratch starts on a 256-byte boundary.
 ; tilelen is in work03.inc
 ; planes is in work03.inc
 ; rowptr is in work03.inc
 boxpattern:
+ ld hl,workbase
  ld l,(ix+11)
  ld h,(ix+12)
  ld a,(ix+13)
@@ -25,7 +26,7 @@ planesok:
  dec a
  and c
  jp nz,error
- ld de,tilebuf
+ ld de,workbase
  ldir
  ret
 tilerow:
@@ -45,7 +46,8 @@ rowmod:
  sbc hl,de
  jr nc,rowmod
  add hl,de
- ld h,tilebuf/256
+ ld a,workbase/256
+ ld h,a
  ld (rowptr),hl
  ret
 tilepixel:
@@ -306,29 +308,21 @@ noround:
 ; firstx is in work03.inc
 ; firsty is in work03.inc
 ; radii is in work03.inc
-; Discover each maximal horizontal interval once, before changing VRAM.
+; Discover vertical bands before changing VRAM.
 ; This also works when the tile contains the boundary or original colour.
-borders equ 5b80h
+; These two pointers reuse inactive transfer fields during flood.
+spanbase equ trptr
+borderlist equ trbase
 ; tail is in work03.inc
 ; limitx is in work03.inc
 ; bordercount is in work03.inc
 flood:
+ ld hl,workbase
  xor a
  ld (tilelen),a
  ld (operation),a
- ld a,(ix+6)
- or a
- jp z,error
- cp 7fh
- jp nc,error
- ld (bordercount),a
- ld c,a
- ld b,0
- ld l,(ix+4)
- ld h,(ix+5)
- ld de,borders
- ldir
  ld l,(ix+0)
+
  ld h,(ix+1)
  ld (ax),hl
  ld l,(ix+2)
@@ -347,25 +341,39 @@ flood:
 plainpaint:
  ld a,(ix+9)
  ld (colour),a
+ ld de,workbase
 discover:
- call poolopen
- jp discoveryready
-poolopen:
- ld a,1
- ld (poolactive),a
- call lease
- jp c,error
- ret
+ ; DE follows the optional tile. Keep the first border as an immediate
+ ; and append only additional colours before the discovered bands.
+ ld a,(ix+6)
+ dec a
+ cp 126
+ jp nc,error
+ ld (bordercount),a
+ ld c,a
+ ld b,0
+ ld l,(ix+4)
+ ld h,(ix+5)
+ ld a,(hl)
+ ld (borderfirst+1),a
+ inc hl
+ ld (borderlist),de
+ ld a,c
+ or a
+ jr z,queuebase
+ ldir
+queuebase:
+ ld (spanbase),de
+ ld (tail),de
+ jr discoveryready
 discoveryready:
  call initwrite
 
- ld hl,(leasebase)
- ld (tail),hl
  call eligible
  jp nz,ok
  ld ix,initialspan
  call addspan
- ld ix,(leasebase)
+ ld ix,(spanbase)
 processspan:
  call unpack
  ld (limitx),de
@@ -383,7 +391,7 @@ processspan:
  call nextspan
 
  jr nz,processspan
- ld ix,(leasebase)
+ ld ix,(spanbase)
 drawspan:
  call unpack
  ld (ay),hl
@@ -394,14 +402,18 @@ drawband:
  call spanstart
  ld a,(tilelen)
  or a
- call nz,tilerow
+ jr nz,drawtile
+ ld de,(limitx)
+ call solidrow
+ jr banddone
+drawtile:
+ call tilerow
 drawone:
- ld a,(tilelen)
- or a
- call nz,tilepixel
- call renderpx
+ call tilepixel
+ call checkedpx
  call stepwithin
  jr nc,drawone
+banddone:
  ld hl,(ay)
  inc hl
  ld (ay),hl
@@ -464,7 +476,7 @@ findrun:
  call eligible
  jr nz,stepone
  ; If the pixel is in a known run, skip to its end.
- ld iy,(leasebase)
+ ld iy,(spanbase)
 lookupspan:
  push iy
  pop hl
@@ -624,12 +636,11 @@ appendspan:
  ld hl,(tail)
  ld de,3
  add hl,de
- ld de,(leaseend)
+ ld de,workbase+workbytes
  or a
  sbc hl,de
  jr c,spanfits
- call growlease
- jp c,error
+ jp error
 spanfits:
  ld hl,newspan+1
  ld a,(newspan+3)
@@ -653,9 +664,15 @@ eligible:
  call checkxy
  jr c,outside
  call readpixel
- ld hl,borders
- ld bc,(bordercount)
+borderfirst: cp 0
+ jr z,outside
+ ld hl,bordercount
+ ld c,(hl)
+ inc c
+ dec c
+ ret z
  ld b,0
+ ld hl,(borderlist)
  cpir
  jr z,outside
  xor a
@@ -699,9 +716,14 @@ divpt:
  jr nz,divpt
  ld l,(ix+4)
  ld h,(ix+5)
- ld de,tilebuf
+ push bc
+ push hl
+ ld hl,workbase
+ ex de,hl
+ pop hl
+ pop bc
+ ld iy,workbase
  ldir
- ld iy,tilebuf
  call initwrite
 ptglyph:
  ld hl,(0d05h)
@@ -714,6 +736,8 @@ ptline:
  ld (ax),hl
  ld c,(iy+0)
  inc iy
+ call ptfast
+ jr nc,ptadvanced
  ld b,8
 ptdot:
  rlc c
@@ -750,6 +774,7 @@ ptskip:
  ld (ax),hl
  pop bc
  djnz ptdot
+ptadvanced:
  ld hl,(ay)
  ld a,(ptdown)
  or a
@@ -760,7 +785,8 @@ ptforward:
  inc hl
  ld (ay),hl
  pop bc
- djnz ptline
+ dec b
+ jp nz,ptline
  ld hl,(ax)
  ld (0d03h),hl
  push iy
@@ -771,7 +797,7 @@ ptforward:
  ; Compare the cached source position, independent of the caller's page.
  ld a,(ptend)
  cp l
- jr nz,ptglyph
+ jp nz,ptglyph
  jp ok
 ; ptdown is in work03.inc
 ; ptmode is in work03.inc
@@ -843,20 +869,17 @@ sines:
 ; trheight is in work03.inc
 ; trsrcbit is in work03.inc
 ; trbits is in work03.inc
-; IY points to four plane bytes following the leased arguments.
+; IY points to four plane bytes following the arguments.
 ; trhalf is in work03.inc
 ; trbyte is in work03.inc
 transfer03:
+ ; Native 03 keeps the caller window visible.
+ ld hl,workbase
+ ex de,hl
  push ix
  pop hl
- ld de,tilebuf
- ld bc,17
- ldir
- call poolopen
- push hl
+ push de
  pop ix
- ex de,hl
- ld hl,tilebuf
  ld bc,17
  ldir
  push de
@@ -870,6 +893,10 @@ transfer03:
  cp 4
  jp nc,error
 putmode:
+ cp 6
+ jr nz,putop
+ xor a
+putop:
  ld (operation),a
  ld a,1
  jr transfer
@@ -1044,6 +1071,8 @@ saveheader:
  inc hl
  djnz saveheader
 trstart:
+ jp fast8
+f8slow:
  ld hl,(py)
  ld (ay),hl
 trrow:
@@ -1118,21 +1147,14 @@ readbyte:
  call trread
 writeit:
  ld b,a
- ld a,(operation)
+ ld a,(ix+13)
  cp 6
  ld a,b
  jr nz,storeit
  cpl
- ld (colour),a
- ld hl,(ax)
- ld de,(ay)
- call checkxy
- ld a,(colour)
- call writepixel
- jr donedot
 storeit:
  ld (colour),a
- call renderpx
+ call checkedpx
 donedot:
  pop bc
  ld hl,(ax)
@@ -1295,7 +1317,9 @@ originalpage:
 ; old6 is in work03.inc
 ; arrbank is in work03.inc
 ; arraymapped is in work03.inc
+ include "block256.inc"
+ include "rows03.inc"
 moreend:
- if $ > workbusy
+ if $ > workbase
  .error Overlap
  endif

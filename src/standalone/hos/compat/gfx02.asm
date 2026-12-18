@@ -11,6 +11,9 @@ split7 equ 1
  org 5400h
  include "pool02.inc"
  include "client02.inc"
+ include "block16.inc"
+ include "rows02.inc"
+ include "glyph02.inc"
 pool02end:
  if $ > 5900h
  .error Private work overlap

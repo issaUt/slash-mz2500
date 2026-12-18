@@ -355,6 +355,9 @@ span:
  or a
  jr nz,xorspan
  endif
+ call spanhead
+ jr nextbyte
+spanhead:
  push de
  call address
  pop de
@@ -390,6 +393,7 @@ shiftmask:
  jr nz,shiftmask
 firstbyte:
  inc d
+ ret
 nextbyte:
  dec d
  jr z,lastbyte
@@ -468,6 +472,10 @@ xend: dw 0
  endif
 ; HL and DE are unsigned endpoints on a visible row.
 clipspan:
+ call clipends
+ ret c
+ jp span
+clipends:
  push hl
  or a
  sbc hl,de
@@ -496,7 +504,8 @@ rightok:
  ret c
  add hl,de
  ex de,hl
- jp span
+ or a
+ ret
 ; Signed Bresenham. Descriptors hold conventional screen coordinates.
 line:
  ; Limit signed error doubling to a safe range.
