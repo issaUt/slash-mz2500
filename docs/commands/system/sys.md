@@ -2,6 +2,8 @@
 
 ## 4000h 独立起動版
 
+`sys`、`sys -h`、`sys --help` で使い方を表示します。FD1のコマンドを直接確認する場合は `FD1:bin/sys` と入力します。引数の数やドライブ指定に誤りがある場合は `sys: invalid arguments` と使い方を表示し、書き込みを行いません。
+
 ```text
 sys FD2:
 sys HD3:

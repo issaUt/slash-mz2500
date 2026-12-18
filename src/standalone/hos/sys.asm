@@ -3,9 +3,31 @@ SYS_UPDATE EQU 1
  INCLUDE "layout.inc"
 MAIN:
  LD A,(0FE62H)
+ CP 1
+ JP Z,SYSHELP
  CP 4
  JP Z,UPMAIN
- CALL ARGS
+ CP 2
+ JP NZ,SYSBAD
+ LD HL,(0FE66H)
+ LD DE,SHORTHELP
+ LD BC,3
+ CALL UEQ
+ JP Z,SYSHELP
+ LD HL,(0FE66H)
+ LD DE,LONGHELP
+ LD BC,7
+ CALL UEQ
+ JP Z,SYSHELP
+ LD HL,(0FE66H)
+ LD DE,TARGET
+ LD C,4
+ CALL UDRIVE
+ LD HL,SOURCE
+ LD DE,TARGET
+ LD BC,4
+ CALL UEQ
+ JP Z,SYSBAD
  LD HL,(TARGET)
  LD (BOOTID),HL
  LD A,(TARGET)
@@ -45,6 +67,26 @@ ISFD:
  CALL UPASS
  CALL SELECTDEST
  JP METADATA
+; 引数の判定中はドライブ未選択。ネストした呼出しからも共通の終了処理へ戻す。
+SYSBAD:
+ LD DE,BADARGS
+ CALL PRINT
+ LD DE,USAGE
+ CALL PRINT
+ LD HL,2
+ JP FINISH
+SYSHELP:
+ LD DE,USAGE
+ JP PRINT
+SHORTHELP: DB "-h",0
+LONGHELP: DB "--help",0
+BADARGS: DB "sys: invalid arguments",13,0
+USAGE: DB "Usage:",13
+ DB "  sys target:                     Install on a blank disk",13
+ DB "  sys --check source: target:     Check only (no writes)",13
+ DB "  sys --update source: target:    Update system",13
+ DB "  sys --iocsonly source: target:  Update IOCS only",13
+ DB "Example: FD1:bin/sys --check FD1: HD1:",13,0
 CHECKSOURCE:
  LD HL,USRC
  CALL UVOLUME
