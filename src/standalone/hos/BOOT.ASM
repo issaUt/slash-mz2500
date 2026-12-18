@@ -40,10 +40,10 @@ BOOT_START:
     LD A,7
     OUT (0B5H),A
     XOR A
-    LD (04BFFH),A ; 07h 前景用ワーク4枠の使用ビット
+    LD (04FFFH),A ; foreground pool in 07h
     LD HL,3C00H
     LD DE,5400H
-    LD BC,0310H
+    LD BC,0400H
     LDIR
     ; Copy the cursor and partition check modules from the end of the shell slot into bank 07.
     LD HL,9600H

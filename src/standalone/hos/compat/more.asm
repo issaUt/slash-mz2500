@@ -351,15 +351,6 @@ discover:
  call poolopen
  jp discoveryready
 poolopen:
- ; Border list and optional tile are staged before replacing slot 3.
- ld a,3
- out (0b4h),a
- in a,(0b5h)
- ld (poolold3),a
- ld a,3
- out (0b4h),a
- ld a,workbank
- out (0b5h),a
  ld a,1
  ld (poolactive),a
  call lease
@@ -372,6 +363,7 @@ discoveryready:
  ld (tail),hl
  call eligible
  jp nz,ok
+ ld ix,initialspan
  call addspan
  ld ix,(leasebase)
 processspan:
@@ -380,18 +372,25 @@ processspan:
  dec hl
  ld (ay),hl
  call adjacent
- ld hl,(ay)
- inc hl
+ call unpack
+ call bandheight
+ ld e,a
+ ld d,0
+ add hl,de
  inc hl
  ld (ay),hl
  call adjacent
  call nextspan
+
  jr nz,processspan
  ld ix,(leasebase)
 drawspan:
  call unpack
  ld (ay),hl
  ld (limitx),de
+ call bandheight
+ ld (rowcount),a
+drawband:
  call spanstart
  ld a,(tilelen)
  or a
@@ -403,11 +402,24 @@ drawone:
  call renderpx
  call stepwithin
  jr nc,drawone
+ ld hl,(ay)
+ inc hl
+ ld (ay),hl
+ ld hl,rowcount
+ dec (hl)
+ jp p,drawband
  call nextspan
  jr nz,drawspan
  jp ok
+bandheight:
+ ld a,(ix+1)
+ and 70h
+ rept 4
+ rrca
+ endm
+ ret
 nextspan:
- ld de,5
+ ld de,4
  add ix,de
  push ix
  pop hl
@@ -415,16 +427,20 @@ nextspan:
  or a
  sbc hl,de
  ret
-; [left lo, left hi + y8, right lo, right hi, y lo]
+; X0 low, Y8:H2..0:X1hi:X0hi, X1 low, Y low. Height is H+1.
 unpack:
- ld l,(ix+4)
+ ld l,(ix+3)
  ld h,0
  bit 7,(ix+1)
  jr z,shorty
  inc h
 shorty:
  ld e,(ix+2)
- ld d,(ix+3)
+ ld a,(ix+1)
+ rrca
+ rrca
+ and 3
+ ld d,a
  ret
 spanstart:
  ld l,(ix+0)
@@ -457,15 +473,26 @@ lookupspan:
  sbc hl,de
  jr z,newrun
  ld hl,(ay)
- ld a,l
- cp (iy+4)
- jr nz,nextknown
+ ld e,(iy+3)
+ ld d,0
+ bit 7,(iy+1)
+ jr z,knownlow
+ inc d
+knownlow:
+ or a
+ sbc hl,de
  ld a,h
- rrca
- xor (iy+1)
- and 80h
+ or a
  jr nz,nextknown
+ ld a,(iy+1)
+ and 70h
+ rept 4
+ rrca
+ endm
+ cp l
+ jr c,nextknown
  ld hl,(ax)
+
  ld e,(iy+0)
  ld a,(iy+1)
  and 3
@@ -474,7 +501,11 @@ lookupspan:
  sbc hl,de
  jr c,nextknown
  ld l,(iy+2)
- ld h,(iy+3)
+ ld a,(iy+1)
+ rrca
+ rrca
+ and 3
+ ld h,a
  ld de,(ax)
  or a
  sbc hl,de
@@ -483,26 +514,20 @@ lookupspan:
  ld (ax),hl
  jr stepone
 nextknown:
- ld de,5
+ ld de,4
  add iy,de
  jr lookupspan
 newrun:
  call addspan
+ jp c,adjacent
 stepone:
  call stepwithin
  jr nc,findrun
  ret
+initialspan: db 0,70h,0,0
+rowcount equ best
+newspan equ srcx
 addspan:
- ld hl,(tail)
- ld de,4
- add hl,de
- ld de,(leaseend)
- or a
- sbc hl,de
- jr c,spanfits
- call growlease
- jp c,error
-spanfits:
  ld hl,(ax)
  push hl
 extendleft:
@@ -514,7 +539,7 @@ extendleft:
  ld hl,(ax)
  inc hl
  ex de,hl
- ld hl,(tail)
+ ld hl,newspan
  ld (hl),e
  inc hl
  ld a,(ay+1)
@@ -542,10 +567,87 @@ extendright:
  inc hl
  ld a,(ay)
  ld (hl),a
+ ; Only identical runs may extend the current band.
+ call bandheight
+ cp 7
+ jr nc,appendspan
+ ld hl,(newspan)
+ ld a,h
+ and 3
+ ld h,a
+ ld e,(ix+0)
+ ld a,(ix+1)
+ and 3
+ ld d,a
+ or a
+ sbc hl,de
+ jr nz,appendspan
+ call unpack
+ push hl
+ ld hl,(newspan+2)
+ or a
+ sbc hl,de
+ pop hl
+ jr nz,appendspan
+ ld de,(ay)
+ or a
+ sbc hl,de
+ jr c,mergebelow
+ ld a,(ix+1)
+ and 7fh
+ bit 0,d
+ jr z,toplow
+ or 80h
+toplow:
+ ld (ix+1),a
+ ld (ix+3),e
+mergebelow:
+ ld a,(ix+1)
+ add a,10h
+ ld (ix+1),a
+ ; Continue exploring the newly exposed edge in the same direction.
+ call unpack
+ ld de,(ay)
+ or a
+ sbc hl,de
+ ex de,hl
+ jr z,moreabove
  inc hl
- ld (tail),hl
+ jr moreedge
+moreabove:
+ dec hl
+moreedge:
+ ld (ay),hl
+ scf
+ ret
+appendspan:
+ ld hl,(tail)
+ ld de,3
+ add hl,de
+ ld de,(leaseend)
+ or a
+ sbc hl,de
+ jr c,spanfits
+ call growlease
+ jp c,error
+spanfits:
+ ld hl,newspan+1
+ ld a,(newspan+3)
+ rlca
+ rlca
+ or (hl)
+ ld (hl),a
+ ld a,(newspan+4)
+ ld (newspan+3),a
+ dec hl
+ ld de,(tail)
+ ld bc,4
+ ldir
+ ld (tail),de
+ or a
  ret
 eligible:
+
  ld hl,(ax)
  ld de,(ay)
  call checkxy
@@ -1106,15 +1208,7 @@ traccess:
  cp 60h
  jp c,trfail
  cp 80h
- jr nc,notcaller3
- ld a,(poolold3)
- ld c,a
- call selectpage
- ld a,h
- xor 0e0h
- ld h,a
- jr trready
-notcaller3:
+ jr c,trready
  cp 0a0h
  jr nc,trready
  call originalpage
@@ -1145,7 +1239,7 @@ trmapped:
  cp 60h
  jr c,trtablefail
 trtable:
- call leasetable
+ ld a,(hl)
  pop hl
  cp 32
  jr nc,trfail
@@ -1202,6 +1296,6 @@ originalpage:
 ; arrbank is in work03.inc
 ; arraymapped is in work03.inc
 moreend:
- if $ > borders
+ if $ > workbusy
  .error Overlap
  endif

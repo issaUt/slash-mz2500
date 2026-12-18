@@ -1,4 +1,4 @@
-; DI, MMR3=07. One foreground context per code bank, no IRQ clients.
+; DI, 03 mapped. One foreground context per code bank, no IRQ clients.
 ; Choose longest free run (ties: lowest address), claim only first block.
 lease:
  xor a
@@ -86,6 +86,7 @@ leasebase: dw 0
 leaseend: dw 0
 leasenext: db 0
 owned: db 0
+ if not defined native03
 ; Caller array table may live behind the work window. No stack while hidden.
 leasetable:
  ld a,h
@@ -105,3 +106,4 @@ leasetable:
  out (0b5h),a
  ld a,c
  ret
+ endif

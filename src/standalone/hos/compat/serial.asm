@@ -338,8 +338,10 @@ pump:
  include "mouse.asm"
  if defined combined
  if $ > 5710h
- .error Serial overlaps graphics transfer code
+ .error Serial overlaps work API
  endif
+ defs 5710h-$,0
+ include "work07.inc"
  endif
  defs (256-($ & 255)) & 255,0
 bufa equ $

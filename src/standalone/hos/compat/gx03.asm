@@ -1,3 +1,4 @@
+native03 equ 1
  include "iocswork.inc"
 ; Bank 03, entered through standard three-byte IOCS vectors.
  org 4000h
@@ -148,10 +149,6 @@ finish:
  or a
  jr z,poolrestored
  call releaselease
- ld a,3
- out (0b4h),a
- ld a,(poolold3)
- out (0b5h),a
 poolrestored:
 
  ld a,(arraymapped)

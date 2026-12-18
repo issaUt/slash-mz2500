@@ -1,3 +1,5 @@
+native03 equ 1
+ include "iocswork.inc"
 ; A000hで実行。02hの主コードとスタブはBOOTが配置済み。
  org 0a000h
  ld hl,pool
@@ -29,6 +31,8 @@ hook:
  out (0b4h),a
  inc a
  out (0b5h),a
+ xor a
+ ld (workbusy),a
  ld hl,graph
  ld de,4000h
  ld bc,gend-graph

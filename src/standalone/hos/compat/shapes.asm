@@ -261,6 +261,8 @@ paint:
  ld l,(ix+2)
  ld h,(ix+3)
  ld (py),hl
+ xor a
+ ld (seedodd),a
  call seedlease
  jp c,trpaintfail
  ld (tailptr),hl
@@ -306,11 +308,7 @@ getseed:
  sbc hl,de
  jp z,paintdone
  add hl,de
- ld de,3
- or a
- sbc hl,de
- ld (tailptr),hl
- call seedread
+ call popseed
  ld a,(seedbuf+2)
  rlca
  ld d,0
@@ -347,22 +345,7 @@ trpaintfail:
  call finish
  jp bad
 spaceleft:
- ld de,(px)
- ld a,e
- ld (seedbuf),a
- ld a,d
- ld de,(py)
- ld (seedbuf+1),de
- rrc d
- or d
- ld (seedbuf+2),a
- call seedwrite
- ld hl,(tailptr)
- inc hl
- inc hl
- inc hl
- ld (tailptr),hl
- ret
+ jp pushseed
 ; seedbuf is defined in work02.inc
 eligible:
  call inside

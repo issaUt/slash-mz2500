@@ -37,7 +37,7 @@ mkdir gx03
   ruby "$src/build_gfx.rb" "${PASMO:-pasmo}" "$src/compat"
   "${PASMO:-pasmo}" -I "$src/compat" --bin "$src/compat/bank7.asm" bank7.bin
 )
-echo 'a1f16880f59bf4731d3d82a9f696f01599452ef4aa9b5c0b8f8d0b2b0eee9357  gx03/gfx02.bin' | sha256sum -c -
+echo '82636d622741751e419dfd12e1f6d0be34dae060f30155127817596fc4bcc66b  gx03/gfx02.bin' | sha256sum -c -
 head -c 5120 gx03/gfx02.bin > graphics.bin
 head -c 1024 gx03/bank7.bin >> graphics.bin
 tail -c +1537 gx03/bank7.bin > cursor.bin

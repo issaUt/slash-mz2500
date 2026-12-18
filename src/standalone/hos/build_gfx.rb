@@ -1,6 +1,6 @@
 require 'digest'
 pasmo=ARGV.fetch(0)
-run=->(*a){system(pasmo,'--equ','IOCS_WORK_BLOCKS=4','-I',ARGV.fetch(1),*a) or abort}
+run=->(*a){system(pasmo,'--equ','IOCS_WORK_BLOCKS=2','-I',ARGV.fetch(1),*a) or abort}
 File.binwrite('arrayaux.bin',0.chr*240) unless File.exist?('arrayaux.bin')
 run.call('--bin',File.join(ARGV.fetch(1),'gfx02.asm'),'gfx02.bin','gfx02.sym')
 sy=File.readlines('gfx02.sym').filter_map{|l|m=l.match(/^(\w+)\s+EQU\s+0?([0-9A-F]+)H/);[m[1],m[2].to_i(16)] if m}.to_h
@@ -17,7 +17,7 @@ run.call('--bin',File.join(ARGV.fetch(1),'gx03.asm'),'gx03.bin','gx03.sym')
 run.call('--bin',File.join(ARGV.fetch(1),'bridge.asm'),'bridge.bin','bridge.sym')
 File.write('gfx.sha256',%w[gfx02.bin gx03.bin].map{|n|"#{Digest::SHA256.file(n).hexdigest}  #{n}\n"}.join)
 image=File.binread('gfx02.bin')
-raise unless image.size==8192 && sy.fetch('pool02end')<=0x55ba && image[0x13fb,2]=="W\x04"
+raise unless image.size==8192 && sy.fetch('pool02end')<=0x5900 && image[0x13fb,2]=="W\x02"
 File.binwrite('pool.bin',image[0x1400,sy.fetch('pool02end')-0x5400])
 run.call('--bin',File.join(ARGV.fetch(1),'start03.asm'),'start.bin')
 run.call('--bin',File.join(ARGV.fetch(1),'stage02.asm'),'stage.bin')

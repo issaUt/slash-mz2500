@@ -11,7 +11,7 @@ poolenter:
  ld (poolold3),a
  ld a,3
  out (0b4h),a
- ld a,7
+ ld a,workbank
  out (0b5h),a
  ret
 poolleave:
@@ -121,3 +121,71 @@ trnot5:
  cp 0c0h
  call z,originalpage
  jp trreadyaux
+; Two LIFO seeds in five bytes: X0 Y0 H0|H1 X1 Y1.
+; H0 uses bits 7,1,0 and H1 uses 3,5,4. Odd top points at H0.
+seedodd equ seedbuf+3
+pushseed:
+ ld a,(seedodd)
+ or a
+ jr z,firstseed
+ call seedread
+ ld a,(seedbuf)
+ and 83h
+ ld c,a
+ ld de,(px)
+ ld a,e
+ ld (seedbuf+1),a
+ ld a,d
+ ld de,(py)
+ rrc d
+ or d
+ rept 4
+ rlca
+ endm
+ or c
+ ld (seedbuf),a
+ ld a,e
+ ld (seedbuf+2),a
+ call seedwrite
+ inc hl
+ jr pushedseed
+firstseed:
+ ld de,(px)
+ ld a,e
+ ld (seedbuf),a
+ ld a,d
+ ld de,(py)
+ ld (seedbuf+1),de
+ rrc d
+ or d
+ ld (seedbuf+2),a
+ call seedwrite
+pushedseed:
+ inc hl
+ inc hl
+ ld (tailptr),hl
+ ld a,(seedodd)
+ xor 1
+ ld (seedodd),a
+ ret
+popseed:
+ dec hl
+ dec hl
+ ld a,(seedodd)
+ xor 1
+ ld (seedodd),a
+ jr z,popfirst
+ dec hl
+ ld (tailptr),hl
+ call seedread
+ ld a,(seedbuf)
+ rept 4
+ rlca
+ endm
+ ld hl,(seedbuf+1)
+ ld (seedbuf),hl
+ ld (seedbuf+2),a
+ ret
+popfirst:
+ ld (tailptr),hl
+ jp seedread
