@@ -790,11 +790,14 @@ LOAD_TO: DW 0
 
 ; Save IPL service 78h in bank 02 before replacing its vector.
 COMPAT_INSTALL:
+    LD HL,5760H
+    LD (031BH),HL
     LD HL,5400H
     LD (0468H),HL
-    LD HL,5403H
+    LD L,03H ; H=54h
     LD (046EH),HL
     LD A,7
+    LD (031DH),A
     LD (046AH),A
     LD (0470H),A
     LD HL,GFX_IDS

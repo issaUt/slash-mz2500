@@ -35,7 +35,11 @@ serial:
  jr z,channel
  ld iy,chb
 channel:
+ if defined combined
+ call ext_dispatch
+ else
  call rs
+ endif
 leave:
  push af
  pop hl
@@ -342,6 +346,11 @@ pump:
  endif
  defs 5710h-$,0
  include "work07.inc"
+ defs 5760h-$,0
+ include "term09.inc"
+ if $ > 5800h
+ .error TERM overflow
+ endif
  endif
  defs (256-($ & 255)) & 255,0
 bufa equ $

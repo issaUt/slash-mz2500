@@ -576,14 +576,14 @@ FILTNEXT:
  XOR A
  RET
 M_LOAD:
- ; Only a contiguous OBJ in the 16 KiB staging window is supported.
+ ; OBJ at 6000h, A000h or C000h. Keep the 16 KiB limit.
  LD A,(0800H)
- CP 1
- JR NZ,M_DENY
- LD A,L
- OR A
+ DEC A
+ OR L
  JR NZ,M_DENY
  LD A,H
+ CP 60H
+ JP Z,LOAD6000
  CP 0A0H
  JR Z,M_SIZE
  CP 0C0H
@@ -600,15 +600,12 @@ M_SIZE:
  POP HL
 LOADSIZE:
  LD DE,(0814H)
+ ; (length-1) < 4000h also rejects zero. INC DE preserves carry.
+ DEC DE
  LD A,D
- OR E
- JR Z,M_DENY
- PUSH HL
- LD HL,04000H
- OR A
- SBC HL,DE
- POP HL
- JR C,M_DENY
+ CP 40H
+ INC DE
+ JR NC,M_DENY
  LD BC,(081EH)
  CALL ISHOS
  JP Z,HREAD
@@ -1077,17 +1074,17 @@ BSDSIZE:
  RET
 SAVEOBJ:
  PUSH DE
- ; B is the largest sector count, including any application footer.
+ ; C000h は16KiBの一括保存。F600h は領域確保後に42hで分割書込み。
  LD A,E
  OR A
  JR NZ,OBJBAD
- LD B,64
+ LD B,0C0H
  LD A,D
  CP 0C0H
  JR Z,OBJTYPE
  CP 0F6H
  JR NZ,OBJBAD
- LD B,160
+ LD B,0
 OBJTYPE:
  LD A,(0800H)
  DEC A
@@ -1097,12 +1094,15 @@ OBJTYPE:
 OBJBAD:
  JP M_DENY
 OBJLENGTH:
- ; floor((size-1)/256) rejects zero as well as oversized OBJ files.
+ ; サイズは非ゼロの16ビット値。一括保存だけ (size-1) の上位2ビットを検査。
  LD HL,(0814H)
+ LD A,H
+ OR L
+ JP Z,M_DENY
  DEC HL
  LD A,H
- CP B
- JP NC,M_DENY
+ AND B
+ JP NZ,M_DENY
 BTXALLOC:
  CALL NEWCHECK
  CALL ISHOS
@@ -1671,7 +1671,7 @@ OUTBUFFER: DS 256
 
 
 
-EREAD:
+ECHECK:
  LD A,D
  OR E
  JP Z,M_DENY
@@ -1701,6 +1701,9 @@ EREADN:
  JP NZ,M_DENY
 EREADOK:
  POP HL
+ RET
+EREAD:
+ CALL ECHECK
 EREADPAGE:
  LD A,I
  PUSH AF
@@ -1737,37 +1740,34 @@ EREADEXIT:
  XOR A
  RET
 
-EWRITE:
- LD A,D
- OR E
- JP Z,M_DENY
- PUSH HL
- LD H,B
- LD L,C
- LD A,E
- OR A
- LD A,D
- JR Z,EWRITEN
- INC A
- JP Z,M_DENY
-EWRITEN:
- ADD A,L
- LD L,A
- LD A,H
- ADC A,0
+; RST 18h maps 06/07 together. Direct HOS and EMM copies must see the
+; caller's RAM in slot 3, as does the FD/HD driver. IOCS exit restores MMU.
+LOAD6000:
+ LD A,(0583H)
+ CP 8
  JP C,M_DENY
- PUSH HL
- LD HL,DISKSIZE
- CP (HL)
- POP HL
- JR C,EWRITEOK
- JP NZ,M_DENY
- LD A,L
- OR A
- JP NZ,M_DENY
-EWRITEOK:
- POP HL
+ CP 32
+ JP NC,M_DENY
+ LD C,A
+ LD A,I
+ DI
+ PUSH AF
+ IN A,(0B4H)
+ LD B,A
+ LD A,3
+ OUT (0B4H),A
+ LD A,C
+ OUT (0B5H),A
+ LD A,B
+ OUT (0B4H),A
+ POP AF
+ JP PO,M_SIZE
+ EI
+ JP M_SIZE
+EWRITE:
+ CALL ECHECK
 EWRITEPAGE:
+
  LD A,I
  PUSH AF
  DI

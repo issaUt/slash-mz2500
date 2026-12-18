@@ -11,3 +11,9 @@ combined equ 1
  if $ > 5e00h
  .error Cursor overflow
  endif
+ ; Leave 144 bytes for the separately assembled HDD check.
+ defs 5e90h-$,0
+ include "ext78.inc"
+ if $ > 6000h
+ .error RS extension overflow
+ endif

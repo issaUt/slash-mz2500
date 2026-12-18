@@ -7,7 +7,7 @@ archive="slash-${version}-4000-hd8-preview.zip"
 source tools/dev-env.sh
 set -u
 build="$root/.build/hd8"
-[[ $# == 0 ]] || { echo "Usage: bash tools/build_standalone_hd8.sh" >&2; exit 2; }
+[[ $# == 0 || ( $# == 1 && $1 == --update-only ) ]] || { echo "Usage: bash tools/build_standalone_hd8.sh [--update-only]" >&2; exit 2; }
 export MEDIA_OUT="$root/dist/releases/standalone-hd8"
 mkdir -p "$build" "$MEDIA_OUT"
 work=$(mktemp -d "$build/media.XXXXXXXX")
@@ -19,7 +19,9 @@ test -n "$SOURCE_DATE_EPOCH"
 make BUILD_DIR="$build" shell4000 kernel commands messages
 cp "$src"/*.{rb,asm,inc,ASM} "$work/"
 cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/contents.csv" "$work/"
-cp "$build/shell4000/SLASH.obj" "$build/kernel/SLASHKRN.obj" "$work/"
+# 純正IOCS用カーネルと出力先を分け、分割保存は独立起動版だけで使用する。
+SLASH_KERNEL_OUTPUT="$build/kernel-hd8" ruby src/slash/kernel/build.rb --standalone
+cp "$build/shell4000/SLASH.obj" "$build/kernel-hd8/SLASHKRN.obj" "$work/"
 cp "$build/bin"/{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir}.obj "$work/caller/"
 cp "$build/bin/format.obj" "$work/format-base.obj"
 "$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MDRAW.SL" -o "$work/caller/mdraw" -L "$root/src/slash/runtime"
@@ -40,12 +42,15 @@ mkdir gx03
 echo '7623441c37796fd900d071220905205cfd714204ad4bb1356a175150ef5e45d5  gx03/gfx02.bin' | sha256sum -c -
 head -c 5120 gx03/gfx02.bin > graphics.bin
 head -c 1024 gx03/bank7.bin >> graphics.bin
-tail -c +1537 gx03/bank7.bin > cursor.bin
-test "$(stat -c%s cursor.bin)" -le 1024
+# 07h:5A00～5DFF はカーソル、5E00～5E8F はHD検査、5E90～5FFF は78h拡張。
+test "$(stat -c%s gx03/bank7.bin)" -le 3072
+dd if=gx03/bank7.bin of=cursor.bin bs=1 skip=1536 count=1024 status=none
 truncate -s 1024 cursor.bin
 asm hdcheck.asm hdcheck.bin
-test "$(stat -c%s hdcheck.bin)" -le 512
+test "$(stat -c%s hdcheck.bin)" -le 144
 cat hdcheck.bin >> cursor.bin
+truncate -s 1168 cursor.bin
+tail -c +2705 gx03/bank7.bin >> cursor.bin
 truncate -s 1536 cursor.bin
 ruby "$src/pack_shell.rb"
 
@@ -71,6 +76,12 @@ ruby plan.rb > plan.inc
 asm sys.asm caller/sys.obj
 test "$(stat -c%s caller/sys.obj)" -le 8192
 dest=$MEDIA_OUT
+if [[ $# == 1 ]]; then
+  ruby update_fd.rb
+  ruby "$root/tests/update_fd.rb" "$work"
+  cp UPDATE029.D88 "$dest/"
+  exit 0
+fi
 export MEDIA_OUT="$work/package"
 bash "$root/tools/build_companions.sh" "$root" "$build"
 ruby "$root/tools/media_notice.rb" NOTICE.TXT

@@ -27,7 +27,8 @@ module SlashDisk
   end
 
   class Volume
-    def initialize(unit, system, profile, sectors: SECTORS, music: false, system_only: false)
+    def initialize(unit, system, profile, sectors: SECTORS, music: false, system_only: false, update: false)
+      @update = update
       @prefix = unit + ':'
       @hd = unit.start_with?('HD')
       if @hd
@@ -113,12 +114,19 @@ module SlashDisk
       size = PROFILES.fetch(profile)
       rc << "emconf --1m --disk=#{size}\r" if size
       reserve(1) # Keep the initial command offsets stable.
-      COMMANDS.each_with_index do |name, i|
+      commands = @update ? %w[ls cat cp rm drvfile attr iocsstat sys] : COMMANDS
+      commands.each_with_index do |name, i|
         obj = SlashDisk.read("caller/#{name}.obj")
         obj = SlashDisk.configure(obj, 'DEV2', @prefix) if %w[algo algoinst fdisk sys format].include?(name)
         add(bin, i + 3, 1, name, obj, flags: 1)
       end
-      add(16, 4, 3, 'sample', "hello slash\r")
+      if @update
+        guide = "slash 0.29 standalone HD1 update (backup first)\rFD1:bin/sys --check FD1: HD1:\rFD1:bin/sys --update FD1: HD1:\rAfter Update verified, eject FD and IPL RESET.\r"
+        add(16, 4, 3, 'UPDATE.TXT', guide)
+        add(16, 5, 1, 'HD1SYS', SlashDisk.configure(SlashDisk.read('caller/sys.obj'), 'DEV2', 'HD1:'), flags: 1)
+      else
+        add(16, 4, 3, 'sample', "hello slash\r")
+      end
       count = @used
       add(16, 3, 3, 'SLASH.RC', rc)
       finish_system(system, start, count)
