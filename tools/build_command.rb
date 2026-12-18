@@ -16,7 +16,18 @@ if %w[asm app].include?(entry['kind'])
  args=[ENV.fetch('AILZ80ASM','AILZ80ASM'),root+'/'+entry.fetch('source'),'-f','-bin',out+'.obj','-sym',out+'.sym','-lst',out+'.lst','-ips',root+'/src/sdk/native',root+'/src/sdk/cross',build+'/engines',build+'/assets']
  args += [ENV['SLASH_COMPILER']+'/include'] if ENV['SLASH_COMPILER']
  args+=['-gap','0'] if entry['kind']=='app'
- raise 'ASM command failed: '+name unless system(*args,chdir:root)
+ # 非公開の移植ソースがない環境では、指定された2本だけを外部入力にできる。
+ supplied=ENV['SLASH_LANGUAGE_OBJS']
+ if %w[slang fuzzy].include?(name) && !supplied.to_s.empty?
+  input=File.expand_path(name+'.obj',supplied)
+  abort "Missing language OBJ: #{input}" unless File.file?(input)
+  abort "Language OBJ must be outside the output directory" if File.identical?(input,out+'.obj')
+  FileUtils.cp(input,out+'.obj')
+  puts "Using supplied OBJ: #{input}"
+ else
+  abort "Missing #{entry['source']}. See tools/BUILD_REQUIREMENTS.md (SLASH_LANGUAGE_OBJS)." if %w[slang fuzzy].include?(name) && !File.file?(root+'/'+entry.fetch('source'))
+  raise 'ASM command failed: '+name unless system(*args,chdir:root)
+ end
  raw=File.binread(out+'.obj');app=entry['kind']=='app';limit=app ? 49152 : (entry.fetch('abi')==6 ? 8192 : 16384)
  magic=app ? 'slashAPP' : 'slashCMD'
  raise 'ASM command size/footer mismatch' unless raw.bytesize<=limit && raw[-16,8]==magic && raw.getbyte(-8)==entry.fetch('abi') && raw.getbyte(-7)==entry.fetch('flags')

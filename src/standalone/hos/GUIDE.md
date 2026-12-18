@@ -2,6 +2,14 @@
 
 [利用ガイド](../../../docs/getting-started/INSTALL.md) ／ [媒体作成](../../../docs/tutorials/MEDIA.md) ／ [ALGO](../../../docs/tutorials/ALGO.md)
 
+## 更新専用FDだけを作る
+
+開発ツールと `build-config/toolchain.local.env` を用意して、ルートで `bash tools/build_standalone_hd8.sh --update-only` を実行します。出力は `dist/releases/standalone-hd8/UPDATE030.D88` です。以下の別リポジトリと元祖SLANG・FuzzyBASICは不要です。
+
+## フルセット用の言語処理系
+
+元祖SLANG・FuzzyBASICの移植ソースは非公開です。手元にソースがない場合は、[開発ツールの準備](../../../tools/BUILD_REQUIREMENTS.md)に従い `SLASH_LANGUAGE_OBJS` に移植済みOBJの場所を指定してください。
+
 ## 別リポジトリの準備
 
 Git と tar を用意し、slash のルートで次の3件を取得します。既に取得済みならその作業ツリーを使います。

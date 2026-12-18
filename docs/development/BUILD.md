@@ -2,7 +2,9 @@
 
 ## 4000h独立起動版の配布候補
 
-起動するだけなら[配布イメージ](../getting-started/INSTALL.md)を使います。開発者が候補を再生成する場合はリポジトリ内の `src/standalone/hos/GUIDE.md` に従い、ルートで `bash tools/build_standalone_hd8.sh` を実行します。コマンドとドライバもソースからビルドします。旧配布ZIPやBASIC-M25のディスクは不要です。出力先は `dist/releases/standalone-hd8/` です。
+起動するだけなら[配布イメージ](../getting-started/INSTALL.md)を使います。開発者が候補を再生成する場合はリポジトリ内の `src/standalone/hos/GUIDE.md` に従い、ルートで `bash tools/build_standalone_hd8.sh` を実行します。元祖SLANG・FuzzyBASICの移植ソースは公開ツリーに含まれません。フルセットでは、手元の移植済み `slang.obj` と `fuzzy.obj` があるフォルダを環境変数 `SLASH_LANGUAGE_OBJS` に指定できます。詳細は `tools/BUILD_REQUIREMENTS.md` を参照してください。旧配布ZIPやBASIC-M25のディスクは不要です。出力先は `dist/releases/standalone-hd8/` です。
+
+更新専用FDだけを作る場合は、開発ツールを設定後に `bash tools/build_standalone_hd8.sh --update-only` を実行します。別リポジトリと上記の2本のOBJは不要です。
 
 ## 本体のビルドと従来版のディスク生成
 

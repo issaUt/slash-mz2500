@@ -16,7 +16,12 @@ src="$root/src/standalone/hos"
 # 同一ビルドでは全媒体とsys転送表に同じ日時を使う。
 reference_epoch=$(sed -n 's/^# SOURCE_DATE_EPOCH=//p' "$src/media.sha256")
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
-make BUILD_DIR="$build" shell4000 kernel commands messages
+command_targets=(commands)
+if [[ $# == 1 ]]; then
+  # 更新FDには言語処理系を収録しない。後続の組み立てに必要なコマンドだけを生成する。
+  command_targets=(command-{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir,format,drvfile})
+fi
+make BUILD_DIR="$build" shell4000 kernel "${command_targets[@]}" messages
 cp "$src"/*.{rb,asm,inc,ASM} "$work/"
 cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/contents.csv" "$src/commands-20261216.sha256" "$work/"
 # 純正IOCS用カーネルと出力先を分け、分割保存は独立起動版だけで使用する。
