@@ -8,7 +8,7 @@ slash は、SHARP MZ-2500 で動作する独自のOS環境です。MZ-2500のフ
 
 ## 4000h 独立起動版 RC4 HD8
 
-この開発版（slash 0.29 ／ kernel 0.5）は、付属の互換IOCSを使い、**BASIC-M25のシステムディスクなしでFDまたはHDDから起動できます。**
+この開発版（slash 0.29 ／ kernel 0.6）は、付属の互換IOCSを使い、**BASIC-M25のシステムディスクなしでFDまたはHDDから起動できます。**
 
 エミュレータではMZ-2500モードを選び、お手元の `IPL.ROM` と `KANJI.ROM` を指定してください。ROM、BASIC-M25、純正ALGOは同梱していません。[純正ALGOアプリを追加する](docs/tutorials/ALGO.md)場合は、BASIC-M25のシステムディスクが必要です。
 
