@@ -4,6 +4,9 @@ native03 equ 1
  include "joined.inc"
  include "pack02.inc"
  org 6000h
+ jp gxstart
+ include "trbounds.inc"
+gxstart:
  ld a,4
  out (0b4h),a
  in a,(0b5h)

@@ -30,6 +30,12 @@ transfer:
  jp nz,bad
  ld e,(ix+7)
  ld d,(ix+8)
+ ld l,(ix+0)
+ ld h,(ix+1)
+ ld (trbase),hl
+ ld a,h
+ or l
+ jp nz,trmappedsize
  ld l,(ix+5)
  ld h,(ix+6)
  or a
@@ -39,6 +45,7 @@ transfer:
  sbc hl,bc
  jp c,bad
  ld (trsize),hl
+trmappedsize:
  ld l,(ix+2)
  ld h,(ix+3)
  add hl,de
@@ -47,9 +54,6 @@ transfer:
  adc a,0
  jp c,bad
  ld (trhigh),a
- ld l,(ix+0)
- ld h,(ix+1)
- ld (trbase),hl
  jp trbegin
 trmappedstart:
  ld e,0
@@ -142,14 +146,8 @@ checkrect:
  ex de,hl
 sizeop: ld hl,0
  ld bc,(trheight)
- or a
-sizerow:
- sbc hl,de
+ call 6003h ; shared array check in 03, five-byte header
  jp c,trbad
- dec bc
- ld a,b
- or c
- jr nz,sizerow
  ld a,(trwrite)
  or a
  jr nz,trstart

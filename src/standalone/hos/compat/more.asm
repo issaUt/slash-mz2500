@@ -744,6 +744,9 @@ transfer:
 
  ld e,(ix+7)
  ld d,(ix+8)
+ ld a,(ix+0)
+ or (ix+1)
+ jr nz,trmappedsize
  ld l,(ix+5)
  ld h,(ix+6)
  or a
@@ -762,6 +765,7 @@ trlength:
  sbc hl,bc
  jp c,error
  ld (trsize),hl
+trmappedsize:
  ld l,(ix+2)
  ld h,(ix+3)
  add hl,de
@@ -888,14 +892,14 @@ wide:
  ex de,hl
  ld hl,(trsize)
  ld bc,(trheight)
- or a
-sizerow:
- sbc hl,de
+ ld a,(mask)
+ cp 255
+ ld a,084h
+ jr z,trbounds03
+ inc a
+trbounds03:
+ call trbounds
  jp c,error
- dec bc
- ld a,b
- or c
- jr nz,sizerow
  ld a,(trwrite)
  or a
  jr nz,trstart

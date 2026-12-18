@@ -39,7 +39,7 @@ mkdir gx03
   ruby "$src/build_gfx.rb" "${PASMO:-pasmo}" "$src/compat"
   "${PASMO:-pasmo}" -I "$src/compat" --bin "$src/compat/bank7.asm" bank7.bin
 )
-echo '7623441c37796fd900d071220905205cfd714204ad4bb1356a175150ef5e45d5  gx03/gfx02.bin' | sha256sum -c -
+echo 'b4efa2d7f93c7ef7fb5374baaa1759f982952a724cb34111fed62969403b39d4  gx03/gfx02.bin' | sha256sum -c -
 head -c 5120 gx03/gfx02.bin > graphics.bin
 head -c 1024 gx03/bank7.bin >> graphics.bin
 # 07h:5A00～5DFF はカーソル、5E00～5E8F はHD検査、5E90～5FFF は78h拡張。
