@@ -41,7 +41,7 @@ Dir.chdir(ARGV.fetch(0)) do
         elsif expected_objs.delete(path)
           local = "caller/#{name}.obj"
           obj = File.binread(File.file?(local) ? local : "#{ENV.fetch('SLASH_BUILD')}/#{path}.obj")
-          if %w[algo algoinst fdisk sys format].include?(name)
+          if %w[algoinst fdisk sys format].include?(name)
             obj = SlashDisk.configure(obj,'DEV2',medium=='HD1' ? 'HD1:' : 'FD1:')
           end
           n = e[20,2].unpack1('v')

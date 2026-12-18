@@ -50,10 +50,10 @@ HD1:bin/sys --check FD1: HD1:
 
 #### ユーザー製ALGOアプリを使う場合
 
-`sys --update` では外部コマンドは更新されません。HD1から再起動し、更新FDをFD1に戻して、HD1用の [algo](algo.md) をコピーします。
+`sys --update` では外部コマンドは更新されません。HD1から再起動し、更新FDをFD1に戻して、FD・HDD共通の [algo](algo.md) をコピーします。
 
 ~~~text
-FD1:bin/cp -f FD1:HD1ALGO HD1:bin/algo
+FD1:bin/cp -f FD1:bin/algo HD1:bin/algo
 ~~~
 
 `algoinst` の差し替えや純正アプリの再取り込みは不要です。

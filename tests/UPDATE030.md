@@ -20,5 +20,6 @@
 | 互換性 | 6000h版で純正IOCS用カーネルを使うこと、既存OBJのコピーとBASIC復帰を確認 |
 | フォルダ改名 | 更新後のHDコピーで mv smusic music を実行し、親エントリと対象先頭の名前欄以外が全バイト一致すること。再起動後に music/testdata の一覧を確認。衝突、別親、カレント・祖先の拒否時には全媒体が一致すること |
 | 画面退避・復元 | 16色のブロック表指定で +05h が 0、1、4901 の場合に85×102画素を4,901バイトで転送できること。直接指定の容量不足と表の不正な次ページは拒否すること。更新後の試験用HDDで TIME ARGO と ALGO COLOR の開閉前後のVRAM全131,072バイトを比較する |
-| ユーザー製ALGO | HD1ALGO を HD1:bin/algo にコピー。monitor.algo と monitor の二重登録なし、TIME ARGO と純正 color の GGET/GPUT 成功、終了時のVRAM全量一致を確認。試験用アプリは配布対象外 |
+| ユーザー製ALGO | FD1:bin/algo を HD1:bin/algo にコピー。monitor.algo と monitor の二重登録なし、TIME ARGO と純正 color の GGET/GPUT 成功、終了時のVRAM全量一致を確認。試験用アプリは配布対象外 |
 | ALGO共通枠 | ユーザー製の別名9件とTIME ARGOを登録し、0キーで10番目を起動。11件目の拒否と満杯時の同名再登録を確認。monitor、color、editorの順で登録し、3キーで純正エディタを起動 |
+| ALGO登録元 | DISK1、HD1、更新FDの bin/algo を同じOBJと照合。FD1起動とHD1起動で異なるアプリを用意し、HD1起動後にFD1へ移動してFD上のコマンドを実行してもHD1から登録すること、FD1:の明示指定が優先されることを確認 |
