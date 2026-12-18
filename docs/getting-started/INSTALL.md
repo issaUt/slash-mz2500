@@ -1,6 +1,6 @@
-# slash 0.29 — ディスクの準備と起動
+# slash 0.30 — ディスクの準備と起動
 
-すでに独立起動版0.29のHDDをお使いの場合は、[UPDATE029.D88 による更新手順](../commands/system/sys.md)を参照してください。
+すでに独立起動版0.29のHDDをお使いの場合は、[UPDATE030.D88 による更新手順](../commands/system/sys.md)を参照してください。
 
 ## 免責事項
 
@@ -83,7 +83,7 @@ FD2:bin/slang samples/MDRAW.SL draw
 
 ### やりたいことから探す
 
-- [0.28のHDDから0.29への移行](../tutorials/HDD.md)
+- [0.28のHDDから0.30への移行](../tutorials/HDD.md)
 - [独立起動版のシステム更新](../commands/system/sys.md) — 既存環境はバックアップしてから更新します。
 - 描画機能は起動時に自動で有効になります。
 
@@ -94,7 +94,7 @@ FD2:bin/slang samples/MDRAW.SL draw
 - [EMMの設定と状態表示](../tutorials/EMM.md) — `emconf`、`emstat`、再初期化。FD・HDDとも初期値は宣言640 KiB、ディスク640 KiB
 - [PCとのファイル共有](../tutorials/SHARED_FOLDER.md) — 4000h版のHOSと6000h版のHOST
 - [トラブル対処と確認範囲](TROUBLESHOOTING.md)
-- 配布ZIPの `contents.csv` に収録ファイル、`slash-0.29/LICENSES.md` に配布条件、`SHA256SUMS` にチェックサムを掲載しています。
+- 配布ZIPの `contents.csv` に収録ファイル、`slash-0.30/LICENSES.md` に配布条件、`SHA256SUMS` にチェックサムを掲載しています。
 
 起動部分、カーネル、ファイル操作用モジュール、媒体管理コマンドは同じ版でそろえてください。
 <!-- end-package-readme -->

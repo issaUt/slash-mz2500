@@ -30,7 +30,7 @@ sha256sum -c SHA256SUMS
 
 シェル、カーネル、基本コマンド、FS06、ALGO、媒体管理コマンドはソースからビルドします。作業ファイルは `.build/hd8/` 以下です。配布対象は `dist/releases/standalone-hd8/` のZIPです。
 
-配布ZIPの `README.md` は [起動ガイド](../../../docs/getting-started/INSTALL.md) から生成します。`index.html` は `make manual` と共通の原稿を使います。配布条件の原稿は `src/standalone/hos/notices/` に置き、ZIPでは本体の版番号に合わせた `slash-0.29/` に収録します。収録表は同階層の `contents.csv` で管理します。
+配布ZIPの `README.md` は [起動ガイド](../../../docs/getting-started/INSTALL.md) から生成します。`index.html` は `make manual` と共通の原稿を使います。配布条件の原稿は `src/standalone/hos/notices/` に置き、ZIPでは本体の版番号に合わせた `slash-0.30/` に収録します。収録表は同階層の `contents.csv` で管理します。
 
 ## 変更時の確認
 

@@ -1,6 +1,6 @@
 # MMLC
 
-MMLCはslash 0.29の4000h独立起動版で、Z-MUSIC v2系のMMLソースからMZ-2500用の共通MSQ v0を作るコマンドです。FM・PSGの曲のほか、MIDI単独や混成の曲にも対応します。
+MMLCはslash 0.30の4000h独立起動版で、Z-MUSIC v2系のMMLソースからMZ-2500用の共通MSQ v0を作るコマンドです。FM・PSGの曲のほか、MIDI単独や混成の曲にも対応します。
 
 ## 配布媒体で試す
 

@@ -1,7 +1,7 @@
 # 4000h 独立起動版の更新試験
 
 通常のビルド環境で bash tools/build_standalone_hd8.sh --update-only を実行する。
-出力は dist/releases/standalone-hd8/UPDATE029.D88。生成中に tests/update_fd.rb で物理セクタを読み戻し、BOOT、シェル、ステージ、07h拡張、06h、カーネル、FD1用とHD1用の sys、補助コマンドを照合する。
+出力は dist/releases/standalone-hd8/UPDATE030.D88。生成中に tests/update_fd.rb で物理セクタを読み戻し、BOOT、シェル、ステージ、07h拡張、06h、カーネル、FD1用とHD1用の sys、補助コマンドを照合する。
 
 ## 媒体を変更する試験
 
