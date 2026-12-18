@@ -36,6 +36,7 @@ Dir.chdir(ARGV.fetch(0)) do
   sys = SlashDisk.read('caller/sys.obj')
   check.call(find.call(bin, 'sys'), SlashDisk.configure(sys, 'DEV2', 'FD1:'))
   check.call(find.call(16, 'HD1SYS'), SlashDisk.configure(sys, 'DEV2', 'HD1:'))
+  check.call(find.call(16, 'HD1ALGO'), SlashDisk.configure(SlashDisk.read('caller/algo.obj'), 'DEV2', 'HD1:'))
   %w[ls cat cp rm drvfile attr iocsstat].each { |n| check.call(find.call(bin, n), SlashDisk.read("caller/#{n}.obj")) }
   puts 'PASS UPDATE030 boot, shell, stage, cursor, FS, kernel and commands'
 end

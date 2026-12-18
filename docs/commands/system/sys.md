@@ -48,6 +48,16 @@ HD1:bin/sys --check FD1: HD1:
 
 `-f` は既存の sys を確認なしで置き換えます。コピー成功と `Update check passed` を確認してください。
 
+#### ユーザー製ALGOアプリを使う場合
+
+`sys --update` では外部コマンドは更新されません。HD1から再起動し、更新FDをFD1に戻して、HD1用の [algo](algo.md) をコピーします。
+
+~~~text
+FD1:bin/cp -f FD1:HD1ALGO HD1:bin/algo
+~~~
+
+`algoinst` の差し替えや純正アプリの再取り込みは不要です。
+
 ### 更新前に検査だけを行う
 
 更新元の DISK1 を FD1 に入れ、更新先を HD1 とする例です。更新元に収録された sys を使います。
