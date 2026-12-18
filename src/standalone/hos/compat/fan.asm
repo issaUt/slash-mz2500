@@ -156,12 +156,12 @@ skipadd:
  ex de,hl
  ret
  if defined split7
-cx equ gtemp+39
-cy equ gtemp+41
-theta equ gtemp+43
-lastangle equ gtemp+45
-radius equ gtemp+47
-target equ gtemp+48
+; cx is defined in work02.inc
+; cy is defined in work02.inc
+; theta is defined in work02.inc
+; lastangle is defined in work02.inc
+; radius is defined in work02.inc
+; target is defined in work02.inc
  else
 cx: dw 0
 cy: dw 0

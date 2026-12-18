@@ -1,8 +1,8 @@
 ; Planar tile rows, MSB left. Cache source before mapping the VRAM window.
 tilebuf equ 5e00h
-tilelen: db 0
-planes: db 0
-rowptr: dw 0
+; tilelen is in work03.inc
+; planes is in work03.inc
+; rowptr is in work03.inc
 boxpattern:
  ld l,(ix+11)
  ld h,(ix+12)
@@ -296,25 +296,22 @@ skipadd:
 noround:
  or a
  ret
-cx: dw 0
-cy: dw 0
-theta: dw 0
-lastangle: dw 0
-remaining: dw 0
-sweep: dw 0
-radius: dw 0
-firstx: dw 0
-firsty: dw 0
-radii: db 0
-
+; cx is in work03.inc
+; cy is in work03.inc
+; theta is in work03.inc
+; lastangle is in work03.inc
+; remaining is in work03.inc
+; sweep is in work03.inc
+; radius is in work03.inc
+; firstx is in work03.inc
+; firsty is in work03.inc
+; radii is in work03.inc
 ; Discover each maximal horizontal interval once, before changing VRAM.
 ; This also works when the tile contains the boundary or original colour.
-spans equ 5400h
-spanlimit equ spans+409*5
-borders equ 5380h
-tail: dw 0
-limitx: dw 0
-bordercount: db 0
+borders equ 5b80h
+; tail is in work03.inc
+; limitx is in work03.inc
+; bordercount is in work03.inc
 flood:
  xor a
  ld (tilelen),a
@@ -351,13 +348,32 @@ plainpaint:
  ld a,(ix+9)
  ld (colour),a
 discover:
+ call poolopen
+ jp discoveryready
+poolopen:
+ ; Border list and optional tile are staged before replacing slot 3.
+ ld a,3
+ out (0b4h),a
+ in a,(0b5h)
+ ld (poolold3),a
+ ld a,3
+ out (0b4h),a
+ ld a,workbank
+ out (0b5h),a
+ ld a,1
+ ld (poolactive),a
+ call lease
+ jp c,error
+ ret
+discoveryready:
  call initwrite
- ld hl,spans
+
+ ld hl,(leasebase)
  ld (tail),hl
  call eligible
  jp nz,ok
  call addspan
- ld ix,spans
+ ld ix,(leasebase)
 processspan:
  call unpack
  ld (limitx),de
@@ -371,7 +387,7 @@ processspan:
  call adjacent
  call nextspan
  jr nz,processspan
- ld ix,spans
+ ld ix,(leasebase)
 drawspan:
  call unpack
  ld (ay),hl
@@ -432,7 +448,7 @@ findrun:
  call eligible
  jr nz,stepone
  ; If the pixel is in a known run, skip to its end.
- ld iy,spans
+ ld iy,(leasebase)
 lookupspan:
  push iy
  pop hl
@@ -478,10 +494,15 @@ stepone:
  ret
 addspan:
  ld hl,(tail)
- ld de,spanlimit
+ ld de,4
+ add hl,de
+ ld de,(leaseend)
  or a
  sbc hl,de
- jp nc,error
+ jr c,spanfits
+ call growlease
+ jp c,error
+spanfits:
  ld hl,(ax)
  push hl
 extendleft:
@@ -541,9 +562,6 @@ outside:
  ld a,1
  or a
  ret
- if $ > spans-256
- .error Leave room for the sine table
- endif
 
 ; PATTR source and descriptor are copied before banking out page 3.
 pattern03:
@@ -651,15 +669,14 @@ ptforward:
  ; Compare the cached source position, independent of the caller's page.
  ld a,(ptend)
  cp l
- jp nz,ptglyph
+ jr nz,ptglyph
  jp ok
-ptdown: db 0
-ptmode: db 0
-ptheight: db 0
-ptfg: db 0
-ptbg: db 0
-ptend: db 0
-
+; ptdown is in work03.inc
+; ptmode is in work03.inc
+; ptheight is in work03.inc
+; ptfg is in work03.inc
+; ptbg is in work03.inc
+; ptend is in work03.inc
 angle:
  ld a,(hl)
  cp 84h
@@ -713,24 +730,35 @@ sines:
  db 243,244,244,245,245,246,246,247,248,248,249,249,249,250,250,251
  db 251,252,252,252,253,253,253,253,254,254,254,254,255,255,255,255
  db 255,255,255,255,255,255,255,255,255,255
-; 256-colour uses one byte per pixel. 16-colour self-contained format: little endian width, height,
-; then 2 pixels per byte (left pixel low). Row starts at byte boundary.
+; 256-colour retains width16,height16 followed by one byte per pixel.
+; 16-colour GGET is routed to bank 02. GPUT accepts its native five-byte header and B/R/G/I bytes.
 ; Zero table = logical address. Nonzero table indexes 8K RAM pages.
-trwrite: db 0
-trptr: dw 0
-trhigh: db 0
-trbase: dw 0
-trwidth: dw 0
-trheight: dw 0
-trhalf: db 0
-trbyte: db 0
+; trwrite is in work03.inc
+; trptr is in work03.inc
+; trhigh is in work03.inc
+; trbase is in work03.inc
+; trwidth is in work03.inc
+; trheight is in work03.inc
+; trsrcbit is in work03.inc
+; trbits is in work03.inc
+; IY points to four plane bytes following the leased arguments.
+; trhalf is in work03.inc
+; trbyte is in work03.inc
 transfer03:
  push ix
  pop hl
  ld de,tilebuf
  ld bc,17
  ldir
- ld ix,tilebuf
+ call poolopen
+ push hl
+ pop ix
+ ex de,hl
+ ld hl,tilebuf
+ ld bc,17
+ ldir
+ push de
+ pop iy
  ld a,(svc)
  cp 59h
  jr z,gget
@@ -757,6 +785,15 @@ transfer:
  sbc hl,de
  jp c,error
  ld bc,4
+ ld a,(mask)
+ cp 255
+ jr z,trlength
+ ld a,(trwrite)
+ or a
+ jr z,trlength
+ inc bc
+trlength:
+ or a
  sbc hl,bc
  jp c,error
  ld (trsize),hl
@@ -793,7 +830,16 @@ loadheader:
  ld (hl),a
  inc hl
  djnz loadheader
+ ld a,(mask)
+ cp 255
+ jr z,trloaded
+ call trread
+ cp 8
+ jp nc,error
+ ld (trsrcbit),a
+trloaded:
  jr checkrect
+
 makeheader:
  ld l,(ix+13)
  ld h,(ix+14)
@@ -852,10 +898,28 @@ checkrect:
  ld a,(mask)
  cp 255
  jr z,wide
+ ld a,(trwrite)
+ or a
+ jr z,trlegacy
+ ld a,(trsrcbit)
+ ld e,a
+ ld d,0
+ add hl,de
+ ld de,7
+ add hl,de
+ rept 3
+ srl h
+ rr l
+ endm
+ add hl,hl
+ add hl,hl
+ jr wide
+trlegacy:
  inc hl
  srl h
  rr l
 wide:
+
  ex de,hl
  ld hl,(trsize)
  ld bc,(trheight)
@@ -887,7 +951,26 @@ trrow:
  ld bc,(trwidth)
  xor a
  ld (trhalf),a
+ ld a,(mask)
+ cp 255
+ jr z,trdot
+ ld a,(trwrite)
+ or a
+ jr z,trdot
+ ld a,(trsrcbit)
+ or a
+ ld b,a
+ ld a,1
+ jr z,trfirstbit
+trshiftbit:
+ rlca
+ djnz trshiftbit
+trfirstbit:
+ ld (trbits),a
+ call trloadraw
+ ld bc,(trwidth)
 trdot:
+
  push bc
  ld a,(trwrite)
  or a
@@ -903,21 +986,31 @@ putdot:
  ld a,(mask)
  cp 255
  jr z,readbyte
- ld a,(trhalf)
- xor 1
- ld (trhalf),a
- jr z,highdot
- call trread
- ld (trbyte),a
- jr lowdot
-highdot:
- ld a,(trbyte)
- rrca
- rrca
- rrca
- rrca
-lowdot:
- and 15
+ push iy
+ pop hl
+ inc l
+ inc l
+ inc l
+ ld a,(trbits)
+ ld e,a
+ ld d,0
+ ld b,4
+trplanedecode:
+ ld a,(hl)
+ and e
+ jr z,trplanezero
+ scf
+ jr trplanebit
+trplanezero:
+ or a
+trplanebit:
+ rl d
+ dec hl
+ djnz trplanedecode
+ ld a,(trbits)
+ add a,a
+ ld (trbits),a
+ ld a,d
  jr writeit
 readbyte:
  call trread
@@ -946,8 +1039,25 @@ donedot:
  dec bc
  ld a,b
  or c
- jr nz,trdot
+ jr z,trrowdone
+ ld a,(mask)
+ cp 255
+ jp z,trdot
+ ld a,(trwrite)
+ or a
+ jp z,trdot
+ ld a,(trbits)
+ or a
+ jp nz,trdot
+ ld a,1
+ ld (trbits),a
+ push bc
+ call trloadraw
+ pop bc
+ jp trdot
+trrowdone:
  ld hl,(ay)
+
  inc hl
  ld (ay),hl
  ld hl,(trheight)
@@ -957,8 +1067,17 @@ donedot:
  or l
  jp nz,trrow
  jp ok
-trsize: dw 0
-
+trloadraw:
+ push iy
+ pop hl
+ ld b,4
+trloadloop:
+ call trread
+ ld (hl),a
+ inc hl
+ djnz trloadloop
+ ret
+; trsize is in work03.inc
 trread:
  scf
  jr traccess
@@ -978,16 +1097,24 @@ traccess:
  jr nz,trmapped
  ld a,b
  or a
- jr nz,trfail
+ jp nz,trfail
  ld a,h
  cp 10h
- jr c,trfail
+ jp c,trfail
  cp 40h
  jr c,trready
  cp 60h
- jr c,trfail
+ jp c,trfail
  cp 80h
- jr c,trready
+ jr nc,notcaller3
+ ld a,(poolold3)
+ ld c,a
+ call selectpage
+ ld a,h
+ xor 0e0h
+ ld h,a
+ jr trready
+notcaller3:
  cp 0a0h
  jr nc,trready
  call originalpage
@@ -995,7 +1122,7 @@ traccess:
 trmapped:
  ld a,b
  cp 32
- jr nc,trfail
+ jp nc,trfail
  rlca
  rlca
  rlca
@@ -1018,7 +1145,7 @@ trmapped:
  cp 60h
  jr c,trtablefail
 trtable:
- ld a,(hl)
+ call leasetable
  pop hl
  cp 32
  jr nc,trfail
@@ -1071,9 +1198,10 @@ originalpage:
  ld a,(oldbank)
  ld c,a
  jp selectpage
-old6: db 0
-arrbank: db 0
-arraymapped: db 0
+; old6 is in work03.inc
+; arrbank is in work03.inc
+; arraymapped is in work03.inc
+moreend:
  if $ > borders
  .error Overlap
  endif

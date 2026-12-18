@@ -74,7 +74,7 @@ FD2:bin/slang samples/MDRAW.SL draw
 ### やりたいことから探す
 
 - [独立起動版のシステム更新](../commands/system/sys.md) ・ [互換IOCSだけの更新](../commands/system/iocsinst.md) — 既存環境はバックアップしてから更新します。
-- [グラフィック拡張を有効にする](../commands/graphics/gfxext.md) — 起動後に `gfxext` を実行します。
+- 描画機能は起動時に自動で有効になります。
 
 - [純正ALGOを追加する](../tutorials/ALGO.md) — 初回の取り込み、電卓の登録、ALGOキー、起動時の自動登録
 - [コマンド一覧](../commands/README.md) — 各コマンドの用途と書式

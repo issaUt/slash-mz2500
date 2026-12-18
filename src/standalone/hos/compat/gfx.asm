@@ -1,3 +1,4 @@
+ include "iocswork.inc"
 org 4000h
 ; C=service, AF/HL as supplied. Private RAM, low stack.
 entry:
@@ -100,7 +101,7 @@ findmode:
  or a
  ld a,b
  jr nz,findmode
- jp bad
+ jr bad
 setup:
  ld (0cedh),a
  inc hl
@@ -108,6 +109,7 @@ setup:
  ld bc,9
  ldir
  xor a
+ ld (xorink),a
  ld (page),a
  ld (pagebase),a
  ld e,a
@@ -172,12 +174,12 @@ modes:
  dw 400,639,31999
  endif
  db 0
-mode: db 15h
-stride: db 40
-mask: db 15
-height: dw 200
-maxx: dw 319
-wrap: dw 7999
+; mode: persistent private state
+; stride: persistent private state
+; mask: persistent private state
+; height: persistent private state
+; maxx: persistent private state
+; wrap: persistent private state
 regs: db 0,0,200,0,0,80,0,0,0,0,0,0,0,0,200,0
 ; OPN port A bit 2
 waitopn:
@@ -356,12 +358,12 @@ setpage:
  ld (pagebase),a
  xor a
  ret
-page: db 0
-pagebase: db 0
+; page: persistent private state
+; pagebase: persistent private state
 ; Bank 02 only: transient words after the PAINT queue and before BOOT stubs.
  if defined split7
  gtemp equ 5a00h
- if gtemp+89 > 5a80h
+ if gtemp+121 > 5a80h
  .error Graphics work overlaps BOOT
  endif
  endif
@@ -371,3 +373,5 @@ pagebase: db 0
 
  include "extra.asm"
 extraend:
+
+ include "work02.inc"

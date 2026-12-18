@@ -2,16 +2,13 @@
 ; foreground work, end position and ALU colour. Edges use the scalar path.
 pattr8:
  ld a,(grows)
- cp 8
- jp nz,raster
+ cp 33
+ jp nc,raster
  ; Avoid switching out VRAM for each character when both the parameter
  ; and data are outside the C000h..DFFFh window (ALGO: 0CC0h/0B10h).
  push ix
  pop hl
  call ptwindow
- ld a,(ix+6)
- or a
- jp z,raster
  call inside
  jp c,raster
  ld hl,(right)
@@ -23,9 +20,18 @@ pattr8:
  jp c,raster
  ld hl,(bottom)
  ld de,(py)
+ ld a,(ix+6)
+ or a
+ jr nz,ptbounds
+ ld hl,(py)
+ ld de,(top)
+ptbounds:
  or a
  sbc hl,de
- ld de,7
+ ld a,(grows)
+ dec a
+ ld e,a
+ ld d,0
  sbc hl,de
  jp c,raster
  ld a,(ix+2)
@@ -33,7 +39,9 @@ pattr8:
  ld hl,(source)
  call ptwindow
  ld de,ptbits
- ld bc,8
+ ld a,(grows)
+ ld c,a
+ ld b,0
  ldir
  ld (source),hl
  call address
@@ -45,8 +53,17 @@ pattr8:
  ld a,(stride)
  ld e,a
  ld d,0
+ ld a,(ix+6)
+ or a
+ jr nz,ptstride
+ ld a,e
+ neg
+ ld e,a
+ dec d
+ptstride:
  ld iy,ptbits
- ld b,8
+ ld a,(grows)
+ ld b,a
  ld a,4
  out (0bch),a
 ptrow:
@@ -55,13 +72,12 @@ ptrow:
  inc iy
  ; Pattern MSB left -> graphics LSB left.
  ld c,a
- rept 7
- rra
- rl c
- endm
- rra
- ld a,c
+ ld b,8
+ xor a
+ptflip:
+ srl c
  rla
+ djnz ptflip
  ld c,a
  ld a,(px)
  and 7
@@ -129,8 +145,15 @@ ptnext:
 ptbank:
  bit 5,h
  ret z
+ ld a,(ix+6)
+ or a
+ jr z,ptprev
  ld h,0c0h
  inc c
+ jp selectpage
+ptprev:
+ ld h,0dfh
+ dec c
  jp selectpage
 ptwindow:
  ld a,h
@@ -141,7 +164,7 @@ ptwindow:
  cp 0bfh
  ret c
  ld a,l
- cp 0f9h
+ cp 0e1h
  jp nc,originalpage
  ret
 ptpart:
@@ -159,13 +182,13 @@ ptpart:
  ld (hl),a
  ret
  if defined split7
-ptbg equ gtemp+78
-ptmask equ gtemp+79
-ptrotated equ gtemp+80
-ptbits equ gtemp+81
+; ptbg is defined in work02.inc
+; ptmask is defined in work02.inc
+; ptrotated is defined in work02.inc
+; ptbits is defined in work02.inc
  else
 ptbg: db 0
 ptmask: db 0
 ptrotated: db 0
-ptbits: defs 8,0
+ptbits: defs 32,0
  endif

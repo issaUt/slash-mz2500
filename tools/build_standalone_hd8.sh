@@ -34,25 +34,21 @@ asm BOOT.ASM bridge.bin
 mkdir gx03
 (
   cd gx03
-  for part in bank7 gx03 bridge gfxext; do
-    output="$part.bin"
-    if [[ "$part" == gfxext ]]; then output=gfxext.obj; fi
-    "${PASMO:-pasmo}" -I "$src/compat" --bin "$src/compat/$part.asm" "$output"
-  done
+  ruby "$src/build_gfx.rb" "${PASMO:-pasmo}" "$src/compat"
+  "${PASMO:-pasmo}" -I "$src/compat" --bin "$src/compat/bank7.asm" bank7.bin
 )
-# Bank 07 reserves 5800h..59FFh for the two serial receive buffers.
-echo '03afdeee2541ce730e9c4f35561f04f71c71644274babe432ba447493a9ccd2e  gx03/bank7.bin' | sha256sum -c -
-head -c 6144 gx03/bank7.bin > graphics.bin
-tail -c +6657 gx03/bank7.bin > cursor.bin
+echo 'a1f16880f59bf4731d3d82a9f696f01599452ef4aa9b5c0b8f8d0b2b0eee9357  gx03/gfx02.bin' | sha256sum -c -
+head -c 5120 gx03/gfx02.bin > graphics.bin
+head -c 1024 gx03/bank7.bin >> graphics.bin
+tail -c +1537 gx03/bank7.bin > cursor.bin
 test "$(stat -c%s cursor.bin)" -le 1024
 truncate -s 1024 cursor.bin
 asm hdcheck.asm hdcheck.bin
 test "$(stat -c%s hdcheck.bin)" -le 512
 cat hdcheck.bin >> cursor.bin
 truncate -s 1536 cursor.bin
+ruby "$src/pack_shell.rb"
 
-cp gx03/gfxext.obj caller/
-echo 'b1f9715441c066bf0d2b6360991dc6ffe1e1f27d05a6960568b6f6c152020d34  caller/gfxext.obj' | sha256sum -c -
 test "$(stat -c%s cursor.bin)" -eq 1536
 # The shell reuses 2800h onward after BOOT copies the graphics module.
 test "$(stat -c%s bridge.bin)" -le 2048

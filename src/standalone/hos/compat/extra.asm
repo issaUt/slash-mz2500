@@ -10,7 +10,8 @@ possv:
  ld de,gx
  ld bc,4
  ldir
- jp ok
+ xor a
+ ret
 posread:
  ld hl,6
  add hl,sp
@@ -23,7 +24,8 @@ posread:
  ld (hl),e
  inc hl
  ld (hl),d
- jp ok
+ xor a
+ ret
 
 ; 56h uses the same inclusive format without the four-byte VIEW prefix.
 hview:
@@ -50,7 +52,8 @@ hwset:
  inc e
  ld a,13
  call gwrite
- jp ok
+ xor a
+ ret
 hw16:
  push af
  ld e,l
@@ -74,7 +77,11 @@ hwhalf:
  ret
 
 penon: db 0
+ if defined split7
+; penbits is defined in work02.inc
+ else
 penbits: defs 8,0
+ endif
 pense:
  ld (penon),a
  or a
@@ -84,7 +91,8 @@ pense:
  ld de,penbits
  ld bc,8
  ldir
- jp ok
+ xor a
+ ret
 penpoint:
  ld a,(xorink)
  or a
@@ -105,6 +113,15 @@ penpoint:
  ld (py),hl
  ret
 
+ if defined split7
+; source is defined in work02.inc
+; grows is defined in work02.inc
+; remain is defined in work02.inc
+; kind is defined in work02.inc
+; yscale is defined in work02.inc
+; xscale is defined in work02.inc
+; gangle is defined in work02.inc
+ else
 source: dw 0
 grows: db 0
 remain: db 0
@@ -112,6 +129,7 @@ kind: db 0
 yscale: db 1
 xscale: db 1
 gangle: db 0
+ endif
 gsetup:
  ld (kind),a
  xor a
@@ -177,6 +195,15 @@ textstart:
  ld a,(ix+0)
  ld (0cfdh),a ; IOCS foreground work byte
  ld (ink),a
+ ld a,(kind)
+ dec a
+ jr nz,textmap
+ ld a,(ix+1)
+ cp 2
+ jr nz,textmap
+ ld a,(ink)
+ ld (xorink),a
+textmap:
  call map
 nextglyph:
  ld hl,(gx)
@@ -240,7 +267,11 @@ fontshift:
 fontlong:
  ld (fontptr),hl
  ret
+ if defined split7
+; fontptr is defined in work02.inc
+ else
 fontptr: dw 0
+ endif
 originalpage:
  ld a,(oldbank)
  ld c,a
@@ -366,7 +397,11 @@ moveok:
  dec hl
  ld (hl),e
  ret
+ if defined split7
+; firstscan is defined in work02.inc
+ else
 firstscan: db 0
+ endif
  include "transfer.asm"
  if defined split7
  include "pattr8.asm"

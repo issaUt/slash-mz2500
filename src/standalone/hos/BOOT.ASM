@@ -2,7 +2,7 @@
 ; 標準ローダーが用意した低位スタックを維持する。
 ORG 02000H
     JP BOOT_START
-    DB 'slashBT4'
+    DB 'slashBT5'
     DB 1 ; 親なし
     JP LARGE_ENTRY
     DB 'MAP4'
@@ -19,6 +19,7 @@ BOOT_START:
     XOR A
     OUT (0B4H),A
     OTIR
+    CALL 07800H
     LD A,2
     OUT (0B4H),A
     LD A,6
@@ -38,9 +39,11 @@ BOOT_START:
     OUT (0B4H),A
     LD A,7
     OUT (0B5H),A
+    XOR A
+    LD (04BFFH),A ; 07h 前景用ワーク4枠の使用ビット
     LD HL,3C00H
     LD DE,5400H
-    LD BC,0400H
+    LD BC,0310H
     LDIR
     ; Copy the cursor and partition check modules from the end of the shell slot into bank 07.
     LD HL,9600H
@@ -64,10 +67,7 @@ BOOT_START:
     LD BC,3
     LDIR
     CALL COMPAT_INSTALL
-    LD A,2
-    OUT (0B4H),A
-    LD A,8
-    OUT (0B5H),A
+    CALL 0A000H
     LD HL,NEW_CPU+1
     LD B,7
 IPL_MARK:

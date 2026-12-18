@@ -336,6 +336,11 @@ pump:
  pop af
  ret
  include "mouse.asm"
+ if defined combined
+ if $ > 5710h
+ .error Serial overlaps graphics transfer code
+ endif
+ endif
  defs (256-($ & 255)) & 255,0
 bufa equ $
 bufb equ bufa+256

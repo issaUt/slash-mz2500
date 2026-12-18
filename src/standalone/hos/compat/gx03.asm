@@ -1,3 +1,4 @@
+ include "iocswork.inc"
 ; Bank 03, entered through standard three-byte IOCS vectors.
  org 4000h
  jp posck
@@ -69,6 +70,7 @@ setiff:
  xor a
  ld (paired),a
  ld (arraymapped),a
+ ld (poolactive),a
  ld a,2
  call bank
  ld hl,(93f5h)
@@ -142,6 +144,16 @@ ok:
  xor a
 finish:
  push af
+ ld a,(poolactive)
+ or a
+ jr z,poolrestored
+ call releaselease
+ ld a,3
+ out (0b4h),a
+ ld a,(poolold3)
+ out (0b5h),a
+poolrestored:
+
  ld a,(arraymapped)
  or a
  jr z,skip6
@@ -179,28 +191,27 @@ bank:
  ld (mapped),a
  out (0b5h),a
  ret
-svc: db 0
-inputcy: db 0
-inputa: db 0
-inputbc: dw 0
-inputde: dw 0
-usersp: dw 0
-selector: db 0
-oldbank: db 0
-mapped: db 0
-mode: db 0
-stride: db 0
-mask: db 0
-height: dw 0
-maxx: dw 0
-wrap: dw 0
-left: dw 0
-top: dw 0
-right: dw 0
-bottom: dw 0
-pagebase: db 0
-block: db 0
-
+; svc is in work03.inc
+; inputcy is in work03.inc
+; inputa is in work03.inc
+; inputbc is in work03.inc
+; inputde is in work03.inc
+; usersp is in work03.inc
+; selector is in work03.inc
+; oldbank is in work03.inc
+; mapped is in work03.inc
+; mode is in work03.inc
+; stride is in work03.inc
+; mask is in work03.inc
+; height is in work03.inc
+; maxx is in work03.inc
+; wrap is in work03.inc
+; left is in work03.inc
+; top is in work03.inc
+; right is in work03.inc
+; bottom is in work03.inc
+; pagebase is in work03.inc
+; block is in work03.inc
 ; HL=X DE=Y. Save the logical coordinates for address calculation.
 checkxy:
  ld (px),hl
@@ -221,8 +232,8 @@ checkxy:
  ld de,(py)
  sbc hl,de
  ret
-px: dw 0
-py: dw 0
+; px is in work03.inc
+; py is in work03.inc
 initread:
  ld a,7
  out (0bch),a
@@ -363,8 +374,8 @@ lowcolour:
 
 ; Access the second nibble through MMR5. Switch only after the source
 ; has been staged. GGET/GPUT may use A000h as a live data buffer.
-paired: db 0
-old5: db 0
+; paired is in work03.inc
+; old5 is in work03.inc
 lowerhalf:
  ld a,(paired)
  or a
@@ -488,10 +499,10 @@ repcol:
  or l
  jr nz,reprow
  jp ok
-x0: dw 0
-y0: dw 0
-width: dw 0
-lines: dw 0
+; x0 is in work03.inc
+; y0 is in work03.inc
+; width is in work03.inc
+; lines is in work03.inc
 lookup: defs 256,0
 
 ; MOVE uses sizes, not inclusive end coordinates. Reverse iteration for overlap.
@@ -637,20 +648,22 @@ lastxy:
  ld (iy+3),h
  ex de,hl
  ret
-srcx: dw 0
-srcy: dw 0
-mw: dw 0
-mh: dw 0
-dstx: dw 0
-dsty: dw 0
-sx: dw 0
-tx: dw 0
-origx: dw 0
-origy: dw 0
-stepxy: dw 0
-keep: db 0
-back: db 0
+; srcx is in work03.inc
+; srcy is in work03.inc
+; mw is in work03.inc
+; mh is in work03.inc
+; dstx is in work03.inc
+; dsty is in work03.inc
+; sx is in work03.inc
+; tx is in work03.inc
+; origx is in work03.inc
+; origy is in work03.inc
+; stepxy is in work03.inc
+; keep is in work03.inc
+; back is in work03.inc
  include "display03.asm"
  include "draw03.asm"
 
+ include "lease.inc"
  include "more.asm"
+ include "work03.inc"

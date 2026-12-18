@@ -84,7 +84,7 @@ divide:
  or (ix+4)
  or (iy+3)
  or (iy+4)
- jp nz,fnerror
+ jr nz,fnerror
  ld a,(ix+1)
  xor (iy+1)
  and 80h

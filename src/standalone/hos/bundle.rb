@@ -32,7 +32,7 @@ class SlashDisk::Volume
    next unless which=='HD1'||row['media']==which
    path=row['path']
    next if SlashDisk::COMMANDS.any?{|c|path=="bin/#{c}"}
-   if %w[bin/iocsstat bin/mtest bin/gfxext bin/mv].include?(path)
+   if %w[bin/iocsstat bin/mtest bin/mv].include?(path)
     name=File.basename(path)
     d=dirs.fetch('bin')
     slot=(1..63).find{|j|@data.getbyte(d*256+j*32)==0}

@@ -91,7 +91,7 @@ FD1:bin/sys --iocsonly FD1: HD1:
 
 転送元、転送先の順です。同じシステム配置の4000h版を使い、更新元はFD1～4・HD1～8、更新先はFD1～4・HD1～4から異なるドライブを指定します。確認画面で更新先と `IOCS update` を確認し、Yで実行、Nで中止します。`Update verified` の後、更新先から起動できる状態にして **IPL RESET** を行ってください。
 
-外部コマンド、`SLASH.RC`、ユーザーファイル、起動区画の指定は維持します。描画拡張の [gfxext](../graphics/gfxext.md) は更新元と同じ配布セットのものを使ってください。
+外部コマンド、`SLASH.RC`、ユーザーファイル、起動区画の指定は維持します。旧構成から初めて移行するときは、シェルの格納形式も変わるため、新しい DISK1 の `sys --update` を使用してください。移行後は `--iocsonly` で描画機能も更新できます。
 
 [fdisk](fdisk.md) ・ [転送内容と作成手順](../../tutorials/MEDIA.md) ・ [SLASH.RC](../../shell/STARTUP.md)
 

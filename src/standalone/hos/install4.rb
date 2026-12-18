@@ -94,7 +94,7 @@ module SlashDisk
       @data[32, 6] = [14, 8, 9, 10, 6, 255].pack('C*')
       @data[48, 7] = [0x34, 14, 0x36, 0x37, 10, 11, 6].pack('C*')
       write(start, SlashDisk.read('boot.bin'), 8192)
-      shell = SlashDisk.read('SLASH.obj')
+      shell = SlashDisk.read('shell.lz') + SlashDisk.read('gx03/start.bin') + SlashDisk.read('gx03/stage.bin')
       cursor = SlashDisk.read('cursor.bin')
       raise 'Shell overlaps the cursor module' if shell.bytesize > 22_016
       raise 'Invalid cursor module' unless cursor.bytesize == 2560

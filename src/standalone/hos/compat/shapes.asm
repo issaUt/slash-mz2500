@@ -91,9 +91,9 @@ bskip:
  jp finish
  if defined split7
  if defined split7
-boxfirst equ gtemp+25
-boxlast equ gtemp+27
-boxstop equ gtemp+29
+; boxfirst is defined in work02.inc
+; boxlast is defined in work02.inc
+; boxstop is defined in work02.inc
  else
 boxfirst: dw 0
 boxlast: dw 0
@@ -236,8 +236,8 @@ minusxy:
  sbc hl,de
  ret
  if defined split7
-rx equ gtemp+31
-ry equ gtemp+33
+; rx is defined in work02.inc
+; ry is defined in work02.inc
  else
 rx: dw 0
 ry: dw 0
@@ -261,10 +261,11 @@ paint:
  ld l,(ix+2)
  ld h,(ix+3)
  ld (py),hl
- ld hl,seeds
+ call seedlease
+ jp c,trpaintfail
  ld (tailptr),hl
  call eligible
- jp nz,finish
+ jp nz,paintdone
 fillrow:
  ld hl,(px)
  dec hl
@@ -300,29 +301,33 @@ fillnext:
  jr z,fillnext
 getseed:
  ld hl,(tailptr)
- ld de,seeds
+ ld de,(leasebase)
  or a
  sbc hl,de
- jp z,finish
+ jp z,paintdone
  add hl,de
- dec hl
- ld a,(hl)
+ ld de,3
+ or a
+ sbc hl,de
+ ld (tailptr),hl
+ call seedread
+ ld a,(seedbuf+2)
  rlca
  ld d,0
  rl d
- dec hl
- ld e,(hl)
+ ld a,(seedbuf+1)
+ ld e,a
  ld (py),de
- rrca
+ ld a,(seedbuf+2)
+ ; X high bits already occupy bits 0 and 1
  and 3
  ld d,a
- dec hl
- ld e,(hl)
+ ld a,(seedbuf)
+ ld e,a
  ld (px),de
- ld (tailptr),hl
  call eligible
  jr nz,getseed
- jr fillrow
+ jp fillrow
 neighbor:
  call eligible
  jr z,openrun
@@ -333,31 +338,32 @@ openrun:
  or a
  ret nz
  inc (iy+0)
- ld hl,(tailptr)
- ld de,seedend
- or a
- sbc hl,de
- jr nz,spaceleft
+ call seedroom
+ jr nc,spaceleft
  pop hl
  pop hl
+ call seedrelease
+trpaintfail:
  call finish
  jp bad
 spaceleft:
- add hl,de
- ; 10-bit X and 9-bit Y packed in three bytes. Keep 256 seeds.
  ld de,(px)
- ld (hl),e
+ ld a,e
+ ld (seedbuf),a
  ld a,d
- inc hl
  ld de,(py)
- ld (hl),e
- inc hl
+ ld (seedbuf+1),de
  rrc d
  or d
- ld (hl),a
+ ld (seedbuf+2),a
+ call seedwrite
+ ld hl,(tailptr)
+ inc hl
+ inc hl
  inc hl
  ld (tailptr),hl
  ret
+; seedbuf is defined in work02.inc
 eligible:
  call inside
  jr nc,readcolor
@@ -366,7 +372,7 @@ eligible:
  ret
 readcolor:
  call samplepixel
- jp compareink
+ jr compareink
 samplepixel:
  call address
  ; Direct read latches all planes. Memory returns blue (reg 07h=0).
@@ -414,18 +420,10 @@ blocked:
  or a
  ret
  if defined split7
-runs equ gtemp+35
-tailptr equ gtemp+37
+; runs is defined in work02.inc
+; tailptr is defined in work02.inc
  else
 runs: dw 0
 tailptr: dw 0
  endif
-if defined split7
- ; Serial is copied to bank 07 before graphics can use these 512 seeds.
- seeds equ 5400h
- seedend equ seeds+512*3
-else
- seeds: defs 768,0
- seedend:
-endif
 

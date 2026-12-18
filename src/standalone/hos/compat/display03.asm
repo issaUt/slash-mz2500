@@ -136,8 +136,8 @@ exact:
  pop af
  or a
  jp finish
-best: db 0
-code: db 0
+; best is in work03.inc
+; code is in work03.inc
 decode:
  ld e,a
  ld a,(block)

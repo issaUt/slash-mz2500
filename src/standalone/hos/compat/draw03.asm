@@ -365,19 +365,19 @@ op_xor:
  ld a,(colour)
  xor b
  jp writepixel
-colour: db 0
-operation: db 0
-linetype: db 0
-ax: dw 0
-ay: dw 0
-bx: dw 0
-by: dw 0
-xmin: dw 0
-ymin: dw 0
+; colour is in work03.inc
+; operation is in work03.inc
+; linetype is in work03.inc
+; ax is in work03.inc
+; ay is in work03.inc
+; bx is in work03.inc
+; by is in work03.inc
+; xmin is in work03.inc
+; ymin is in work03.inc
 pattern: dw 0ffffh
 savedstyle: dw 0ffffh
-dx: dw 0
-dy: dw 0
-incx: dw 0
-incy: dw 0
-err: dw 0
+; dx is in work03.inc
+; dy is in work03.inc
+; incx is in work03.inc
+; incy is in work03.inc
+; err is in work03.inc

@@ -61,15 +61,15 @@ axis:
  ld b,(ix+1)
  sbc hl,bc
  ret
-left: dw 0
-top: dw 0
-right: dw 319
-bottom: dw 199
+; left is in work02.inc
+; top is in work02.inc
+; right is in work02.inc
+; bottom is in work02.inc
  if defined split7
-ink equ gtemp+0
-oldbank equ gtemp+1
-px equ gtemp+2
-py equ gtemp+4
+; ink is defined in work02.inc
+; oldbank is defined in work02.inc
+; px is defined in work02.inc
+; py is defined in work02.inc
  else
 ink: db 0
 oldbank: db 0
@@ -120,11 +120,13 @@ map:
  out (0bdh),a
  ret
  if defined split7
-current equ gtemp+6
+; current is defined in work02.inc
  else
 current: db 0
  endif
 finish:
+ xor a
+ ld (xorink),a
  ld a,5
  out (0b4h),a
 restore5:
@@ -140,7 +142,7 @@ restoresel:
 point:
  call start
  call penpoint
- jp finish
+ jr finish
 plot:
  call inside
  ret c
@@ -194,7 +196,7 @@ xnext:
  jr nz,xplane
  ret
  if defined split7
-xorink equ gtemp+7
+; xorink is defined in work02.inc
  else
 xorink: db 0
  endif
@@ -202,7 +204,7 @@ replacepixel:
  ld (hl),e
  ret
  if defined split7
-pixelbits: db 1,2,4,8,16,32,64,128
+
  endif
 ; HL=window, E=one pixel mask. Skip redundant MMR writes.
 address:
@@ -222,18 +224,6 @@ rowready:
  ld de,(px)
  ld a,e
  and 7
- if defined split7
- ld c,1
- jr z,bitready
- push hl
- ld hl,pixelbits
- ld b,0
- ld c,a
- add hl,bc
- ld c,(hl)
- pop hl
-bitready:
- else
  ld b,a
  inc b
  ld a,80h
@@ -241,7 +231,6 @@ rotate:
  rlca
  djnz rotate
  ld c,a
- endif
  srl d
  rr e
  srl d
@@ -337,7 +326,7 @@ clearsp:
  jp restoresel
 clrmap: db 30h,31h,32h,33h
  if defined split7
-clrsave equ gtemp+8
+; clrsave is defined in work02.inc
  else
 clrsave: defs 4
  endif
@@ -364,7 +353,7 @@ span:
  if defined split7
  ld a,(xorink)
  or a
- jp nz,xorspan
+ jr nz,xorspan
  endif
  push de
  call address
@@ -372,13 +361,8 @@ span:
  push hl
  ld a,e
  and 7
- ld hl,endmasks
- add a,l
- ld l,a
- jr nc,maskready
- inc h
-maskready:
- ld b,(hl)
+ call endmask
+ ld b,a
  ld hl,(px)
  ld a,l
  and 7
@@ -425,7 +409,15 @@ lastbyte:
  and b
  ld (hl),a
  ret
-endmasks: db 1,3,7,15,31,63,127,255
+endmask:
+ ld b,a
+ inc b
+ ld a,255
+endmaskloop:
+ add a,a
+ djnz endmaskloop
+ cpl
+ ret
  if defined split7
 ; Exclusive upper bound is rounded only for the byte walk. Preserve
 ; neighbours in both partial bytes and reuse the direct-plane selector.
@@ -433,11 +425,7 @@ xorspan:
  ld (xend),de
  ld a,e
  and 7
- ld c,a
- ld b,0
- ld hl,endmasks
- add hl,bc
- ld a,(hl)
+ call endmask
  ld (xright),a
 xbyte:
  call address
@@ -471,8 +459,8 @@ xlast:
  ld a,(xorink)
  jp xormask
  if defined split7
-xright equ gtemp+12
-xend equ gtemp+13
+; xright is defined in work02.inc
+; xend is defined in work02.inc
  else
 xright: db 0
 xend: dw 0
@@ -540,8 +528,6 @@ linecheck:
  else
  call sloped
  endif
- xor a
- ld (xorink),a
  jp finish
 regularline:
  call start
@@ -688,11 +674,11 @@ delta:
  sbc hl,de
  ret
  if defined split7
-dx equ gtemp+15
-dy equ gtemp+17
-sx equ gtemp+19
-sy equ gtemp+21
-err equ gtemp+23
+; dx is defined in work02.inc
+; dy is defined in work02.inc
+; sx is defined in work02.inc
+; sy is defined in work02.inc
+; err is defined in work02.inc
  else
 dx: dw 0
 dy: dw 0

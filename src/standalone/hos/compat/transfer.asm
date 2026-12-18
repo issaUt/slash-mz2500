@@ -1,27 +1,18 @@
-; 16-colour self-contained format: little endian width, height,
-; then 2 pixels per byte (left pixel low). Row starts at byte boundary.
-; Zero table = logical address. Nonzero table indexes 8K RAM pages.
- if defined split7
-trwrite equ gtemp+63
-trptr equ gtemp+64
-trhigh equ gtemp+66
- else
-trwrite: db 0
-trptr: dw 0
-trhigh: db 0
- endif
+; Native 16-colour GGET/GPUT layout: width16,height16,source X bit, then
+; B/R/G/I bytes per covered VRAM byte, including partial edge bytes.
+; trwrite is defined in work02.inc
+; trptr is defined in work02.inc
+; trhigh is defined in work02.inc
 trbase equ baseop+1
- if defined split7
-trwidth equ gtemp+67
-trheight equ gtemp+69
-trhalf equ gtemp+71
-trbyte equ gtemp+72
- else
-trwidth: dw 0
-trheight: dw 0
-trhalf: db 0
-trbyte: db 0
- endif
+; trwidth is defined in work02.inc
+; trheight is defined in work02.inc
+; trhalf is defined in work02.inc
+; trbyte is defined in work02.inc
+; trfour is defined in work02.inc
+; IY points to the leased plane scratch.
+; trleft is defined in work02.inc
+; trright is defined in work02.inc
+; trrot is defined in work02.inc
 gput:
  ld a,(ix+13)
  or a
@@ -31,12 +22,9 @@ gput:
 gget:
  xor a
 transfer:
- ld (trsp),sp
  ld (trwrite),a
- if defined split7
  xor a
  ld (trfour),a
- endif
  ld a,(mask)
  cp 15
  jp nz,bad
@@ -47,7 +35,7 @@ transfer:
  or a
  sbc hl,de
  jp c,bad
- ld bc,4
+ ld bc,5
  sbc hl,bc
  jp c,bad
  ld (trsize),hl
@@ -62,7 +50,8 @@ transfer:
  ld l,(ix+0)
  ld h,(ix+1)
  ld (trbase),hl
- call map
+ jp trbegin
+trmappedstart:
  ld e,0
  ld a,7
  call gwrite
@@ -70,7 +59,7 @@ transfer:
  or a
  jr z,makeheader
  ld hl,trwidth
- ld b,4
+ ld b,5
 loadheader:
  call trread
  ld (hl),a
@@ -94,11 +83,13 @@ makeheader:
  sbc hl,de
  inc hl
  ld (trheight),hl
- jr checkrect
-trbad:
- call finish
- jp bad
+ ld a,(ix+9)
+ and 7
+ ld (trhalf),a
 checkrect:
+ ld a,(trhalf)
+ cp 8
+ jp nc,trbad
  ld l,(ix+9)
  ld h,(ix+10)
  ld (px),hl
@@ -106,44 +97,55 @@ checkrect:
  ld h,(ix+12)
  ld (py),hl
  call inside
- jr c,trbad
+ jp c,trbad
  ld hl,(trwidth)
  ld a,h
  or l
- jr z,trbad
+ jp z,trbad
  dec hl
  ld de,(px)
  add hl,de
- jr c,trbad
+ jp c,trbad
  ex de,hl
  ld hl,(right)
  or a
  sbc hl,de
- jr c,trbad
+ jp c,trbad
  ld hl,(trheight)
  ld a,h
  or l
- jr z,trbad
+ jp z,trbad
  dec hl
  ld de,(py)
  add hl,de
- jr c,trbad
+ jp c,trbad
  ex de,hl
  ld hl,(bottom)
  or a
  sbc hl,de
- jr c,trbad
+ jp c,trbad
+ ld a,(trhalf)
+ ld e,a
+ ld d,0
  ld hl,(trwidth)
- inc hl
+ add hl,de
+ ld de,7
+ add hl,de
+ rept 3
  srl h
  rr l
+ endm
+ ld a,l
+ ld (trbyte),a
+ add hl,hl
+ add hl,hl
  ex de,hl
 sizeop: ld hl,0
  ld bc,(trheight)
  or a
 sizerow:
  sbc hl,de
- jr c,trbad
+ jp c,trbad
  dec bc
  ld a,b
  or c
@@ -152,87 +154,184 @@ sizerow:
  or a
  jr nz,trstart
  ld hl,trwidth
- ld b,4
+ ld b,5
 saveheader:
  ld a,(hl)
  call trstore
  inc hl
  djnz saveheader
 trstart:
+ ld a,(trhalf)
+ ld e,a
+ ld a,(ix+9)
+ and 7
+ cp e
+ ld a,0
+ jr z,trmode
+ inc a
+trmode:
+ ld (trscalar+1),a
+ ; REPLACE patterns, bit mask 6, all four planes.
+ ld a,5
+ ld e,0fh
+ call gwrite
+ ld a,4
+ call gwrite
 trrow:
- if defined split7
  call trprepare
- endif
  ld l,(ix+9)
  ld h,(ix+10)
  ld (px),hl
- ld bc,(trwidth)
- if defined split7
- ld a,(trfour)
- or a
- jp nz,trgroup
- endif
- xor a
- ld (trhalf),a
-trpixel:
- push bc
  ld a,(trwrite)
  or a
- jr nz,paste
- call samplepixel
+ jr z,trraw
+trscalar: ld a,0
+ or a
+ jp nz,trpixels
+trraw:
  ld a,(trhalf)
  or a
- ld a,d
- jr nz,packhi
- ld (trbyte),a
- jr trnext
-packhi:
- rlca
- rlca
- rlca
- rlca
- ld hl,trbyte
- or (hl)
- call trstore
- jr trnext
-paste:
+ ld b,a
+ ld a,255
+ jr z,trleftready
+trleftloop:
+ add a,a
+ djnz trleftloop
+trleftready:
+ ld (trleft),a
  ld a,(trhalf)
- or a
- jr nz,unpackhi
- call trread
- ld (trbyte),a
- jr unpack
-unpackhi:
+ ld hl,trwidth
+ add a,(hl)
+ dec a
+ and 7
+ call endmask
+ ld (trright),a
+ call address
  ld a,(trbyte)
- rrca
- rrca
- rrca
- rrca
-unpack:
- and 15
+ ld b,a
+trgroup:
+ push bc
+ push hl
+ ld a,(trwrite)
+ or a
+ jr nz,trput8
+ ld b,(hl)
+ in a,(0bdh)
+ ld c,a
+ in a,(0beh)
+ ld d,a
+ in a,(0bfh)
  ld e,a
+ call trquick
+ jr nc,trgot4
+ push iy
+ pop hl
+ ld (hl),b
+ inc l
+ ld (hl),c
+ inc l
+ ld (hl),d
+ inc l
+ ld (hl),e
+ call trstore4
+trgot4:
+ pop hl
+ pop bc
+ jr trstep
+trput8:
+ call trread4
+ push iy
+ pop hl
+ ld a,80h
+ out (0bch),a
+ ld bc,04bdh
+ otir
+ pop hl
+ pop bc
+ ld a,(trleft)
+ ld e,a
+ ld a,b
+ dec a
+ ld a,e
+ jr nz,trmask
+ ld a,(trright)
+ and e
+trmask:
+ ld e,a
+ ld a,6
+ call gwrite
+ ld (hl),255
+ ld a,255
+ ld (trleft),a
+trstep:
+ inc hl
+ bit 5,h
+ jr z,trnext
+ ld h,0c0h
+ inc c
+ call selectpage
+trnext:
+ djnz trgroup
+ jr trnewline
+trpixels:
+ ld a,(trhalf)
+ or a
+ ld b,a
+ ld a,1
+ jr z,trpixstart
+trpixshift:
+ rlca
+ djnz trpixshift
+trpixstart:
+ ld (trrot),a
+ call trread4
+ ld bc,(trwidth)
+trpixel:
+ push bc
+ push iy
+ pop hl
+ inc l
+ inc l
+ inc l
+ ld a,(trrot)
+ ld e,a
+ ld d,0
+ ld b,4
+trdecode:
+ ld a,(hl)
+ and e
+ jr z,trzero
+ scf
+ jr trcombine
+trzero:
+ or a
+trcombine:
+ rl d
+ dec hl
+ djnz trdecode
+ ld a,5
+ ld e,4fh
+ call gwrite
+ ld e,d
  ld a,4
  call gwrite
  call put
-trnext:
  ld hl,(px)
  inc hl
  ld (px),hl
- ld a,(trhalf)
- xor 1
- ld (trhalf),a
  pop bc
  dec bc
  ld a,b
  or c
- jr nz,trpixel
- ld a,(trwrite)
- or a
- jr nz,trnewline
- ld a,(trhalf)
- or a
- ld a,(trbyte)
- call nz,trstore
+ jr z,trnewline
+ ld a,(trrot)
+ rlca
+ ld (trrot),a
+ jr nc,trpixel
+ push bc
+ call trread4
+ pop bc
+ jr trpixel
 trnewline:
  ld hl,(py)
  inc hl
@@ -243,120 +342,48 @@ trnewline:
  ld a,h
  or l
  jp nz,trrow
- jp finish
+ ld a,5
+ ld e,4fh
+ call gwrite
+ jp trend
+trbad:
+ jp trerror
 trsize equ sizeop+1
 
-trread:
+trread4:
  scf
- jr traccess
-trstore:
+ jr trfouraccess
+trstore4:
  or a
-traccess:
- push hl
- push bc
- push de
- push af
- ld hl,(trptr)
- ld bc,(trptr+1) ; B is the high byte of the 24-bit pointer
-baseop: ld de,0
- ld a,d
- or e
- jr nz,trmapped
- ld a,b
- or a
- jr nz,trfail
- ld a,h
- cp 10h
- jr c,trfail
- and 0e0h
- cp 40h
- jr z,trfail
- cp 0c0h
- jr nz,trready
- call originalpage
- jr trready
-trmapped:
- ld a,b
- cp 32
- jr nc,trfail
- rlca
- rlca
- rlca
- ld b,a
- ld a,h
- rlca
- rlca
- rlca
- and 7
- or b
- push hl
- ld l,a
- ld h,0
- add hl,de
- ld a,h
- and 0e0h
- cp 40h
- jr z,trtablefail
- sub 0a0h
- cp 40h
- jr c,trtablefail
-trtable:
- ld a,(hl)
- pop hl
- cp 32
- jr nc,trfail
- cp 2
- jr z,trfail
- ; Map the array through MMR5, leaving the current VRAM page in MMR6.
-cachepage:
- cp 0
- jr z,cached
- ld (cachepage+1),a
- ld c,a
- ld a,5
- out (0b4h),a
- ld a,c
- out (0b5h),a
-cached:
- ld a,h
- and 31
- or 0a0h
- ld h,a
-trready:
- if defined split7
+trfouraccess:
  ld a,(trfour)
  or a
- jr z,trsingle
- pop af
- jp trcopy4
-trsingle:
- endif
- pop af
- jr c,trfetch
- ld (hl),a
-trfetch:
- ld a,(hl)
- ld hl,(trptr)
- inc hl
-trincdone:
- ld (trptr),hl
- ld d,a
- ld a,h
- or l
- jr nz,trdone
- ld hl,trhigh
- inc (hl)
-trdone:
- ld a,d
- pop de
- pop bc
+ jp nz,traccess
+ push iy
  pop hl
+ ld b,4
+trfourbyte:
+ push af
+ ld a,(trwrite)
+ or a
+ jr nz,trfourget
+ ld a,(hl)
+ call trstore
+ jr trfouradvance
+trfourget:
+ call trread
+ ld (hl),a
+trfouradvance:
+ pop af
+ inc hl
+ djnz trfourbyte
  ret
-trtablefail:
-trfail:
-restoretr: ld sp,0
- jp trbad
+trread equ 5e00h
+trstore equ 5e03h
+traccess equ 5e06h
+baseop equ 5e09h
+cachepage equ 5e0ch
+restoretr equ 5e0fh
+trincdone equ 5e15h
 trsp equ restoretr+1
- if defined split7
  include "fastrect.asm"
- endif

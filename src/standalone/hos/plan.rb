@@ -59,11 +59,11 @@ def update_plan(f,h,full)
   hk,m=entry(h,16,1)
   raise unless n==m
   blocks=[[24,32,8192],[152,160,8192]]
-  # IOCS-only updates also need the last ten sectors of the shell slot.
+  # IOCS-only updates also need the last forty sectors of the shell slot.
   if full
     blocks += [[56,64,24576],[fk,hk,((n+255)/256)*256]]
   else
-    blocks << [142,150,2560]
+    blocks << [112,120,10240]
   end
   blocks.reverse_each do |fr,hr,len|
     (0...len).step(4096) do |off|

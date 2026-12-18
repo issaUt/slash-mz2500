@@ -106,7 +106,7 @@ Dir.chdir(ARGV.fetch(0)) do
         n=(s[4148,2].unpack1('v')+255)/256
         expected+=(start+32...start+128).to_a+(krn...krn+n).to_a
       else
-        expected+=(start+118...start+128).to_a
+        expected+=(start+88...start+128).to_a
       end
       actual=[]
       rows.each do |fr,hr,len,crc|
