@@ -8,6 +8,15 @@ module SlashDisk
   ROOT = __dir__
   # plan.rb と bundle.rb で同じビルド日時を使う。
   BUILD_TIME = MZTime.encode(Time.at(Integer(ENV.fetch('SOURCE_DATE_EPOCH') { Time.now.to_i })))
+  # 初回配布版と同じパス・内容の外部コマンドは初回の日時を維持する。
+  FIRST_RELEASE = MZTime.encode(Time.new(2026, 12, 16, 12, 55, 0, '+09:00'))
+  ORIGINAL_COMMANDS = File.readlines(File.join(ROOT, 'commands-20261216.sha256'), chomp: true).freeze
+
+  def self.command_time(path, bytes)
+    key = "#{path} #{Digest::SHA256.hexdigest(bytes)}"
+    ORIGINAL_COMMANDS.include?(key) ? FIRST_RELEASE : BUILD_TIME
+  end
+
   SECTORS = 65_280
   UNITS = %w[HD1 HD2 HD3 HD4 FD1].freeze
   COMMANDS = %w[ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo fdisk sys].freeze
@@ -82,7 +91,8 @@ module SlashDisk
 
     def add(dir, index, kind, name, data, flags: 0)
       record = reserve(data.bytesize)
-      entry(dir, index, kind, name, data.bytesize, record, flags)
+      stamp = kind == 1 && dir != 16 ? SlashDisk.command_time("bin/#{name}", data) : BUILD_TIME
+      entry(dir, index, kind, name, data.bytesize, record, flags, stamp)
       write(record, data, 65_535)
     end
 

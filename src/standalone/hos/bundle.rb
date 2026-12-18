@@ -103,6 +103,7 @@ class SlashDisk::Volume
      [name,'.','..'].each_with_index{|n,k|entry(r,k,k==0 ? 128 : 15,n,2048,k==2 ? d : r,129)}
     else
      kind=e['mode']
+     stamp=SlashDisk.command_time(path,b) if kind==1
      locked = path.start_with?("smusic/MMLC.B") || path == "bin/ERRORS.MSG" || (kind == 1 && %w[bin smusic].include?(File.dirname(path)))
      if kind==4
       add_brd(d,i,name,b,stamp,locked ? 1 : 0)

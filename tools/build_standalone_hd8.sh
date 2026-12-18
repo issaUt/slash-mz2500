@@ -18,7 +18,7 @@ reference_epoch=$(sed -n 's/^# SOURCE_DATE_EPOCH=//p' "$src/media.sha256")
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 make BUILD_DIR="$build" shell4000 kernel commands messages
 cp "$src"/*.{rb,asm,inc,ASM} "$work/"
-cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/contents.csv" "$work/"
+cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/contents.csv" "$src/commands-20261216.sha256" "$work/"
 # 純正IOCS用カーネルと出力先を分け、分割保存は独立起動版だけで使用する。
 SLASH_KERNEL_OUTPUT="$build/kernel-hd8" ruby src/slash/kernel/build.rb --standalone
 cp "$build/shell4000/SLASH.obj" "$build/kernel-hd8/SLASHKRN.obj" "$work/"

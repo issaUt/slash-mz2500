@@ -18,7 +18,16 @@ Dir.chdir(ARGV.fetch(0)) do
   find = lambda do |dir, name|
     entry = data[dir * 256, 2048].scan(/.{32}/mn).find { |e| e[1, 17].split(13.chr).first == name }
     raise name unless entry
-    raise "timestamp #{name}" unless entry[26, 4] == MZTime.encode(Time.at(Integer(ENV.fetch("SOURCE_DATE_EPOCH"))))
+    expected = SlashDisk::BUILD_TIME
+    if dir != 16
+      # 判定には生成元のファイルではなく、実際に読み出したOBJを使う。
+      bytes = data[entry[30, 2].unpack1('v') * 256, entry[20, 2].unpack1('v')]
+      original = SlashDisk::ORIGINAL_COMMANDS.include?("bin/#{name} #{Digest::SHA256.hexdigest(bytes)}")
+      if original
+        expected = [0x26, 0x92, 0xc9, 0x55].pack('C4')
+      end
+    end
+    raise "timestamp #{name}" unless entry[26, 4] == expected
     entry[30, 2].unpack1('v')
   end
   check.call(find.call(16, 'slashkrn'), SlashDisk.read('SLASHKRN.obj'))
