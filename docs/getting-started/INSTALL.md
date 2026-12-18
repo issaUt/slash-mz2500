@@ -24,9 +24,9 @@ Web版では手元のROMと展開済みのイメージを選びます。書き�
 
 | ファイル | セット先 | 収録内容 | 初期空き容量 |
 |---|---|---|---:|
-| `slash64.hdd` | HDD1 | HD1に下の2枚分のツール。HD2～HD4はデータ用 | HD1に13,792 KiB |
-| `DISK1.d88` | FD1 | 起動システム、ファイル操作、エディタ、音源、ドライバ、ALGO導入用コマンド | 127 KiB |
-| `DISK2.d88` | FD2 | SLANG、FuzzyBASIC、BBC BASIC、Z80AS、mmlc、ライブラリ、サンプル | 284 KiB |
+| `slash64.hdd` | HDD1 | HD1に下の2枚分のツール。HD2～HD4はデータ用 | HD1に13,792 KB |
+| `DISK1.d88` | FD1 | 起動システム、ファイル操作、エディタ、音源、ドライバ、ALGO導入用コマンド | 127 KB |
+| `DISK2.d88` | FD2 | SLANG、FuzzyBASIC、BBC BASIC、Z80AS、mmlc、ライブラリ、サンプル | 284 KB |
 
 **HDDで始める**　`slash64.hdd` をHDD1に接続し、FDを外してリセットします。`HD1:>` が表示されたら起動完了です。配布HDDは初期化済みです。
 
@@ -91,7 +91,7 @@ FD2:bin/slang samples/MDRAW.SL draw
 - [コマンド一覧](../commands/README.md) — 各コマンドの用途と書式
 - [空のD88から起動FDを作る・HDDの起動ドライブを設定する](../tutorials/MEDIA.md) — `fdisk`、`format`、`sys`、`HD5:`～`HD8:`
 - [SLASH.RC の書き方](../shell/STARTUP.md) — 新規媒体の初期設定、編集、保存と復旧
-- [EMMの設定と状態表示](../tutorials/EMM.md) — `emconf`、`emstat`、再初期化。FD・HDDとも初期値は宣言640 KiB、ディスク640 KiB
+- [EMMの設定と状態表示](../tutorials/EMM.md) — `emconf`、`emstat`、再初期化。FD・HDDとも初期値は宣言640 KB、ディスク640 KB
 - [PCとのファイル共有](../tutorials/SHARED_FOLDER.md) — 4000h版のHOSと6000h版のHOST
 - [トラブル対処と確認範囲](TROUBLESHOOTING.md)
 - 配布ZIPの `contents.csv` に収録ファイル、`slash-0.30/LICENSES.md` に配布条件、`SHA256SUMS` にチェックサムを掲載しています。

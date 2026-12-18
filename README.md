@@ -39,7 +39,7 @@ slash 0.30（kernel 0.7）は、付属の互換IOCSを使い、**BASIC-M25のシ
 
 HDDから起動するには、純正のSASIボードのROMイメージを使うか、あるいは、すーぱーたーぼ氏の [Enhanced SASI driver for MZ-2500](https://github.com/SuperTurboZ/Enhanced-SASI-driver-for-MZ-2500) を使用します。ドライバROMはslashの配布物に含まれていません。FDだけで使う場合は、この手順は不要です。以下、Enhanced SASI driver for MZ-2500 の導入方法になります。
 
-1. [公式配布ZIP](https://github.com/SuperTurboZ/Enhanced-SASI-driver-for-MZ-2500/releases/download/v20220524/MZ2500_EHSASI_20220524.zip) を展開し、`ROM/SASIROM.BIN`（32 KiB）を取り出します。[ROM単体](https://github.com/SuperTurboZ/Enhanced-SASI-driver-for-MZ-2500/blob/main/ROM/SASIROM.BIN) からも入手できます。
+1. [公式配布ZIP](https://github.com/SuperTurboZ/Enhanced-SASI-driver-for-MZ-2500/releases/download/v20220524/MZ2500_EHSASI_20220524.zip) を展開し、`ROM/SASIROM.BIN`（32 KB）を取り出します。[ROM単体](https://github.com/SuperTurboZ/Enhanced-SASI-driver-for-MZ-2500/blob/main/ROM/SASIROM.BIN) からも入手できます。
 2. `SASIROM.BIN` を `SASI.ROM` にリネームし、エミュレータのROMフォルダにある `IPL.ROM`、`KANJI.ROM` と同じ場所に置きます。
 3. エミュレータを起動し、配布イメージ `slash64.hdd` のコピーをHDD1に接続します。**初期化やフォーマットは不要です。**
 4. FDをすべて外し、IPL RESETを実行します。`HD1:>` が表示されたら起動完了です。

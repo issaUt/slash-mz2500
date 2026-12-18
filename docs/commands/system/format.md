@@ -12,9 +12,9 @@
 
 | 例 | 対象 | 確認方法 |
 |---|---|---|
-| `format FD2:` | 2DD・640 KiBの空のD88 | `Y` |
+| `format FD2:` | 2DD・640 KBの空のD88 | `Y` |
 | `format HD3:` | HDD1の第3区画。[fdisk](fdisk.md) で確保した容量が表示されます | `Y` |
-| `format EMM:` | [emconf](../drivers/emconf.md) で設定した640 KiBまたは1 MiBのディスク | `YES` とEnter |
+| `format EMM:` | [emconf](../drivers/emconf.md) で設定した640 KBまたは1 MBのディスク | `YES` とEnter |
 
 FD・HDの番号は1～4です。起動元と通常起動に指定されたHD区画は対象外です。FD・HDで `Format verified` と出れば完了です。起動用にする場合のみ、続けて [sys](sys.md) で同じ対象にシステムを転送します。
 

@@ -14,7 +14,7 @@ smiplay FD2:smusic/testdata/MONITOR.SMI
 
 ## 注意点
 
---emm-main は標準側ファイルシステムを上書きします。--emm-extra は1 MiB搭載時に上位384 KiBを上書きします。
+--emm-main は標準側ファイルシステムを上書きします。--emm-extra は1 MB搭載時に上位384 KBを上書きします。
 
 ## 収録先
 

@@ -41,9 +41,9 @@ cp FD1:SLASH.CFG FD2:COPY.CFG
 cp -obj -l6000 -x6000 HOST:DEMO.obj .
 ~~~
 
-## 16 KiB を超えるOBJ
+## 16 KB を超えるOBJ
 
-[更新専用FD](../system/sys.md)を適用した4000h独立起動版では、FDからHDへ48 KiBのOBJをコピーできます。コピー後はサイズ、LOAD、EXECを確認してください。コピー可能なサイズと実行時に確保できるメモリは別です。
+[更新専用FD](../system/sys.md)を適用した4000h独立起動版では、FDからHDへ48 KBのOBJをコピーできます。コピー後はサイズ、LOAD、EXECを確認してください。コピー可能なサイズと実行時に確保できるメモリは別です。
 
 ## 注意点
 
