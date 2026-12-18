@@ -17,9 +17,10 @@ ysend -typeext *.TXT
 
 ロード・実行位置は相手側で指定します。異なるアドレスのOBJをまとめる前に受信条件を分けてください。
 
-## 利用条件
+## 収録先
 
-`bin/ysend`　追加・6000　slashCMD 7　6000h　16,340 バイト
+- 4000h版　`DISK1` の `bin/ysend`（HDDでは `HD1:bin/ysend`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/ysend`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -29,4 +30,4 @@ ysend -typeext *.TXT
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

@@ -17,9 +17,10 @@ sndfxoff
 
 短い音は入力前に終了していることがあります。PSGの直接効果音には sndpsoff を使います。
 
-## 利用条件
+## 収録先
 
-`smusic/sndfxoff`　追加・6000　slashCMD 6　6000h　648 バイト
+- 4000h版　`DISK1` の `smusic/sndfxoff`（HDDでは `HD1:smusic/sndfxoff`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/sndfxoff`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -29,4 +30,4 @@ sndfxoff
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

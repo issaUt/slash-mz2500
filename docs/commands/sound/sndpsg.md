@@ -17,9 +17,10 @@ sndpsst
 
 曲側とのチャンネル競合が疑われる場合は曲を止めて比較します。
 
-## 利用条件
+## 収録先
 
-`smusic/sndpsg`　追加・6000　slashCMD 6　6000h　654 バイト
+- 4000h版　`DISK1` の `smusic/sndpsg`（HDDでは `HD1:smusic/sndpsg`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/sndpsg`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -29,4 +30,4 @@ sndpsst
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

@@ -16,9 +16,10 @@ time
 
 エミュレータでは再起動後にホスト時刻が使われる場合があります。
 
-## 利用条件
+## 収録先
 
-`bin/time`　追加・6000　slashCMD 6　6000h　4,149 バイト
+- 4000h版　`DISK1` の `bin/time`（HDDでは `HD1:bin/time`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/time`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -28,4 +29,4 @@ time
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

@@ -216,4 +216,4 @@ PCG拡張・実数式の言語組込みも未実装です。
 
 ---
 
-[アプリ一覧](README.md) ・ [fuzzy の書式](../docs/commands/languages/fuzzy.md) ・ [総合目次](../docs/README.md) ・ [困ったとき](../docs/FAQ.md)
+[アプリ一覧](README.md) ・ [fuzzy の書式](../docs/commands/languages/fuzzy.md) ・ [総合目次](../docs/README.md) ・ [トラブル対処](../docs/getting-started/TROUBLESHOOTING.md)

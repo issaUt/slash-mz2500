@@ -26,4 +26,4 @@ ESC または Ctrl+C で中断し、相手側の送信も停止します。残�
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

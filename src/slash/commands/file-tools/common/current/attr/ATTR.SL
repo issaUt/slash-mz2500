@@ -8,13 +8,14 @@ VAR WORD ATTR_FLAGS, ERROR, COUNT, DIR_ENTRY, KIND, LENGTH, LOADADR, EXECADR, FI
 #include "SLASH_ENUM.LIB"
 #include "CANCEL.LIB"
 
+VAR WORD LOCK_VALUE;
 VAR WORD ATTR_I,ATTR_J,ATTR_K,ATTR_MATCHES,ATTR_RESULT,ATTR_STATUS;
 VAR BYTE ATTR_PATH[127];
 VAR WORD ATTR_BACKEND, ATTR_PATH_FLAGS, ATTR_CLOSE;
 MAIN()
 {
  ATTR_FLAGS=0;
- IF (RAW_OPTIONS()==0) { PRINT("attr [-obj|-btx] [-lHHHH] [-xHHHH] file-or-pattern",/,"  no options: show attributes",/);RETURN 2; }
+ IF (RAW_OPTIONS()==0) { PRINT("attr [-obj|-btx] [-lHHHH] [-xHHHH] [-protect:on|-protect:off] file-or-pattern",/);RETURN 2; }
  ERROR=ATTR_NORMALIZE();IF (ERROR!=0) { PRINT("attr: invalid path ",HEX4$(ERROR),/);RETURN 2; }
  IF (ATTR_BACKEND!=0) { PRINT("attr: IOCS files only",/);RETURN 2; }
  HOST_SOURCE=ATTR_PATH;
@@ -70,19 +71,22 @@ ATTR_ONE()
  IF (ERROR!=0) { SLERR_API_DIAG(1,"attr",ERROR);RETURN 1; }
  IF (COUNT!=1) { PRINT("attr: one existing file required",/);RETURN 1; }
  IF (ATTR_FLAGS!=0) {
-  IF ((META[0]!=1) AND (META[0]!=2)) { PRINT("attr: only OBJ/BTX can be changed; conversion required",/);RETURN 2; }
-  IF ((RAW_KIND!=0) AND (RAW_KIND!=1) AND (RAW_KIND!=2)) { PRINT("attr: only OBJ/BTX type changes",/);RETURN 2; }
-  CHECK_BUFFER();IF (^HL==0) { PRINT("attr: buffer mapping unsupported",/);RETURN 1; }
-  ATTR_SIGNATURE();IF (^HL==0) { PRINT("attr: this IOCS supports display only",/);RETURN 1; }
-  STAGE_NAME(HOST_SOURCE);PREPARE_ATTR();IOCS_TRY();ERROR=^HL;
-  IF (ERROR!=0) { SLERR_API_DIAG(1,"attr",ERROR);RETURN 1; }
-  STAGE_NAME(HOST_SOURCE);PREPARE_INFO();IOCS_TRY();ERROR=^HL;
-  IF ((ERROR!=0) OR (COUNT!=1)) { PRINT("attr: reread failed",/);RETURN 1; }
+  IF ((META[0]<1) OR (META[0]>4)) { PRINT("attr: files only",/);RETURN 2; }
+  IF ((ATTR_FLAGS AND 7)!=0) {
+   IF (META[0]>2) { PRINT("attr: OBJ/BTX required",/);RETURN 2; }
+   CHECK_BUFFER();IF (^HL==0) { PRINT("attr: buffer mapping unsupported",/);RETURN 1; }
+   ATTR_SIGNATURE();IF (^HL==0) { PRINT("attr: unsupported IOCS",/);RETURN 1; }
+  }
+  // 明示的な解除を先に行い、保護は属性の書き込みが成功してから行う。
+  IF (((ATTR_FLAGS AND 8)!=0) AND (LOCK_VALUE==0)) { IF (APPLY_ATTR(1)!=0) { RETURN 1; } }
+  IF ((ATTR_FLAGS AND 7)!=0) { IF (APPLY_ATTR(0)!=0) { RETURN 1; } }
+  IF (((ATTR_FLAGS AND 8)!=0) AND (LOCK_VALUE!=0)) { IF (APPLY_ATTR(1)!=0) { RETURN 1; } }
  }
  PRINT("TYPE ");KIND=META[0];
  IF (KIND==1) { PRINT("OBJ"); } ELSE IF (KIND==2) { PRINT("BTX"); }
  ELSE IF (KIND==3) { PRINT("BSD"); } ELSE IF (KIND==4) { PRINT("BRD"); }
  ELSE IF (KIND==15) { PRINT("DIR"); } ELSE { PRINT(HEX2$(KIND)); }
+ IF ((KIND<=4) AND ((META[18] AND 1)!=0)) { PRINT("*"); }
  LENGTH=META[20]+META[21]*256;FILE_SIZE_SHIFT=0;IF (KIND==4) { FILE_SIZE_SHIFT=5; }
  PRINT(" BYTES ");FILE_SIZE_PRINT(LENGTH,FILE_SIZE_SHIFT);
  LOADADR=META[22]+META[23]*256;EXECADR=META[24]+META[25]*256;
@@ -188,6 +192,36 @@ AT_FS06_OK: DB 0
 AT_MAP_INDEX: DB 0
 AT_MAP_PAGE: DB 0
 AT_SIG_END:
+ #END
+}
+APPLY_ATTR(IS_LOCK)
+{
+ STAGE_NAME(HOST_SOURCE);
+ IF (IS_LOCK!=0) { PREPARE_LOCK(); } ELSE { PREPARE_ATTR(); }
+ IOCS_TRY();ERROR=^HL;
+ IF (ERROR!=0) { SLERR_API_DIAG(1,"attr",ERROR);RETURN 1; }
+ STAGE_NAME(HOST_SOURCE);PREPARE_INFO();IOCS_TRY();ERROR=^HL;
+ IF ((ERROR!=0) OR (COUNT!=1)) { PRINT("attr: reread failed",/);RETURN 1; }
+ IF ((IS_LOCK!=0) AND ((META[18] AND 1)!=LOCK_VALUE)) { PRINT("attr: lock verification failed",/);RETURN 1; }
+ RETURN 0;
+}
+PREPARE_LOCK()
+{
+ #ASM
+ LD HL,AT_SET_LOCK
+ LD (_HL),HL
+ JP AT_SET_END
+AT_SET_LOCK:
+ CALL CP_NAME_LEN
+ RST 18H
+ DB $2D
+ LD A,(_V_LOCK_VALUE)
+ RST 18H
+ DB $3F
+ RST 18H
+ DB $43
+ RET
+AT_SET_END:
  #END
 }
 PREPARE_ATTR()

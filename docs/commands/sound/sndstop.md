@@ -17,9 +17,10 @@ sndstat
 
 停止直後に使用中なら状態を読み直します。保持データの解放は sndrel です。
 
-## 利用条件
+## 収録先
 
-`smusic/sndstop`　追加・6000　slashCMD 6　6000h　562 バイト
+- 4000h版　`DISK1` の `smusic/sndstop`（HDDでは `HD1:smusic/sndstop`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/sndstop`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -29,4 +30,4 @@ sndstat
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

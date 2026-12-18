@@ -50,6 +50,6 @@ RUN
 
 行番号だけを入力するとその行を削除できます。終了は `*BYE` または `*QUIT` です。引数に指定するテキストプログラムには行番号と拡張子 `.BAS` を付けます。読込みエラーで対話モードに入った場合も `*BYE` で戻れます。
 
-Richard T. Russell 氏の BBCZ80 を MZ-2500 の IOCS に対応させた移植版です。配布 ZIP の `native4000/bbc/licence.txt` に原作者のライセンスを収録しています。
+Richard T. Russell 氏の BBCZ80 を MZ-2500 の IOCS に対応させた移植版です。配布 ZIP の `native4000/bbc/bbc/licence.txt` に原作者のライセンスを収録しています。
 
 [言語処理系を選ぶ](README.md)

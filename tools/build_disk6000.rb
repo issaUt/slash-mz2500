@@ -48,4 +48,11 @@ JSON.parse(File.read('samples/smusic/tracks.json')).each do |t|
   add.call('smusic/testdata/'+f,'samples/smusic/'+f,t.fetch('mode'),t.fetch('load'),t.fetch('exec'),t.fetch('sha256'))
 end
 require_relative 'disk6000_writer'
-write_disk6000(inputs, out, version)
+require_relative 'media_notice'
+FileUtils.mkdir_p(out)
+Dir.mktmpdir('slash-notice-', out) do |tmp|
+  notice = File.join(tmp,'NOTICE.TXT')
+  File.binwrite(notice,MediaNotice.data)
+  add.call('NOTICE.TXT',notice,3,0,0,Digest::SHA256.file(notice).hexdigest)
+  write_disk6000(inputs, out, version)
+end

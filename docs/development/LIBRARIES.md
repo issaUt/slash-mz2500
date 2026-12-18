@@ -24,4 +24,4 @@ APP.LIB を使う最小例で起動と終了を確認した後、用途ごとに
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

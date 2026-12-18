@@ -21,4 +21,4 @@ Ctrl+X Ctrl+S で保存したことを確認してから終了し、`cat NOTES.T
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

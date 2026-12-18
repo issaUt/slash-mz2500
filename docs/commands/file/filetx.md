@@ -17,9 +17,10 @@ filetx pending
 
 状態は予約、書込み中、公開中、完了、中止、失敗、不確定を区別します。応答がない場合はPC側の実体を調べ、無条件の再送・中止・解放を避けます。
 
-## 利用条件
+## 収録先
 
-`bin/filetx`　追加・6000　slashCMD 7　6000h　8,383 バイト
+- 4000h版　`DISK1` の `bin/filetx`（HDDでは `HD1:bin/filetx`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/filetx`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -29,4 +30,4 @@ filetx pending
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

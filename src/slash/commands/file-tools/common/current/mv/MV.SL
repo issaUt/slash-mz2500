@@ -246,6 +246,10 @@ IOCS_MAIN()
     IF (ERROR != 0) { REPORT_ERROR(); RETURN 1; }
     IF (COUNT != 1) { SO_STDERR=1; PRINT("mv: source not found",/); SO_STDERR=0; RETURN 1; }
     MV_KIND = META[0];
+    // 保護されたファイルは、別ディレクトリへのコピーを始める前に止める。
+    IF ((MV_KIND!=15) AND ((META[18] AND 1)!=0)) {
+        SO_STDERR=1; PRINT("mv: file protected",/); SO_STDERR=0; RETURN 1;
+    }
     IF (MV_KIND == 15) {
         IF (MV_DIRECTORY_GUARD() == 0) { SO_STDERR=1; PRINT("mv: current directory or ancestor refused",/); SO_STDERR=0; RETURN 1; }
     }

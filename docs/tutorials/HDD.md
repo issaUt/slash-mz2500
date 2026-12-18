@@ -1,6 +1,40 @@
-# 従来版0.28のHDD更新（SLASHBOOT方式）
+# 0.28のHDDからユーザーファイルを移す
 
-**独立起動版の `slash64.hdd` には以下の手順を使わないでください。** 独立起動版の更新は [sys --update](../commands/system/sys.md)、互換IOCSだけの更新は [iocsinst --update](../commands/system/iocsinst.md)、空のHDDへの新規導入は[媒体の準備](MEDIA.md)を参照してください。
+**公開版0.28から0.29へは `sys --update` で直接更新できません。** BASIC-M25を使って作成した0.28のHDDと、独立起動版0.29のHDDでは起動領域とカーネルの配置が異なります。旧HDDはそのまま残し、必要なファイルを新HDDにコピーします。
+
+1. エミュレータを終了し、旧HDDイメージをバックアップします。
+2. HDD1に新しい `slash64.hdd` のコピー、HDD2に旧HDDのコピーを接続します。HDD2は書き込み禁止にします。どちらもフォーマットは不要です。
+3. FDを外してIPL RESETし、`slash 0.29` と `HD1:>` が表示されることを確認します。
+
+HDD1・HDD2は装置名です。2台目に接続した旧HDDの先頭4区画は次の名前で参照できます。
+
+| 旧HDDを1台目で使っていたとき | 2台目に接続したとき |
+|---|---|
+| `HD1:` | `HD5:` |
+| `HD2:` | `HD6:` |
+| `HD3:` | `HD7:` |
+| `HD4:` | `HD8:` |
+
+たとえば旧 `HD4:work/hoge/` のファイルを、新HDDのデータ用区画 `HD2:` に移します。ファイル名とディレクトリ名は手元のものに読み替え、既にあるディレクトリの `mkdir` は省略してください。
+
+```text
+ls HD8:work/hoge/
+cd HD2:
+mkdir work
+cd work
+mkdir hoge
+cd hoge
+cp HD8:work/hoge/hoge.txt .
+ls
+```
+
+同じ階層のファイルをまとめてコピーする場合は、上の `cp` を `cp HD8:work/hoge/* .` に替えます。サブディレクトリは自動でコピーされないため、階層ごとに移してください。同名ファイルは上書きせずスキップするので、コピー後の件数を確認します。
+
+起動ファイルや標準コマンドは0.29付属のものを使います。旧 `SLASH.RC` の設定はドライブ名やパスを確認し、必要な行だけ新しい設定に反映してください。移行後は旧HDDを外し、新HDDだけで起動してファイルを確認します。
+
+## 0.28同士の更新（SLASHBOOT方式）
+
+**独立起動版の `slash64.hdd` には以下の手順を使わないでください。** 独立起動版の更新は [sys --update](../commands/system/sys.md)、互換IOCSだけの更新は [sys --iocsonly](../commands/system/sys.md)、空のHDDへの新規導入は[媒体の準備](MEDIA.md)を参照してください。
 
 **対象は既に起動可能な slash のHDDです。** 新品のHDD、初期化していないイメージ、現在の起動方式が分からない媒体には、この手順を適用しないでください。初回導入のための領域作成や BASIC 系の専用インストーラは別の作業です。
 
@@ -25,4 +59,4 @@ FD1:bin/sys --check FD1: HD4:
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

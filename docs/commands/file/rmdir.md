@@ -19,11 +19,13 @@ rmdir EMPTY
 
 ## 注意点
 
+
 配下にファイルや別のディレクトリがあれば内容を確認します。再帰削除を前提にしないでください。
 
-## 利用条件
+## 収録先
 
-`bin/rmdir`　追加・6000　slashCMD 6　6000h　5,736 バイト
+- 4000h版　`DISK1` の `bin/rmdir`（HDDでは `HD1:bin/rmdir`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/rmdir`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -33,4 +35,4 @@ rmdir EMPTY
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

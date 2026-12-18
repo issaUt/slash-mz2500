@@ -16,9 +16,10 @@ sndnois
 
 PSGには共有資源があるため、同時使用時の結果と単独試験を分けます。
 
-## 利用条件
+## 収録先
 
-`smusic/sndnois`　追加・6000　slashCMD 6　6000h　654 バイト
+- 4000h版　`DISK1` の `smusic/sndnois`（HDDでは `HD1:smusic/sndnois`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/sndnois`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -28,4 +29,4 @@ PSGには共有資源があるため、同時使用時の結果と単独試験�
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

@@ -1,8 +1,16 @@
 # slash 0.29 — ディスクの準備と起動
 
+## 免責事項
+
+本ソフトウェアは現状のまま提供され、動作の保証はありません。使用により生じたデータの消失、破損、その他の損害について、作者は法令で認められる範囲で責任を負いません。
+
+使用前に、ディスクイメージとPCの共有フォルダにある重要なデータをバックアップしてください。
+
 ## 4000h版を配布イメージから起動する
 
 **4000h独立起動版は、BASIC-M25なしでFDまたはHDDから起動できます。** 電卓などの[純正ALGOアプリを追加する](../tutorials/ALGO.md)場合、手元のBASIC-M25システムFDを使います。6000h版は別途BASIC-M25から起動します。
+
+配布時の外部コマンドと `slashkrn` には誤削除を防ぐためファイル保護を設定しています。`ls` の `OBJ*` は保護中の印です。そのまま実行できます。外部コマンドの更新には [cp -f](../commands/file/cp.md)、保護したファイルの削除には [rm -f](../commands/file/rm.md) を使えます。保護状態の変更は [attr](../commands/file/attr.md) を参照してください。
 
 ### 最初に使うディスクを選ぶ
 
@@ -14,9 +22,9 @@ Web版では手元のROMと展開済みのイメージを選びます。書き�
 
 | ファイル | セット先 | 収録内容 | 初期空き容量 |
 |---|---|---|---:|
-| `slash64.hdd` | HDD1 | HD1に下の2枚分のツール。HD2～HD4はデータ用 | HD1に14,000 KiB |
-| `DISK1.d88` | FD1 | 起動システム、ファイル操作、エディタ、音源、ドライバ、ALGO導入用コマンド | 129 KiB |
-| `DISK2.d88` | FD2 | SLANG、FuzzyBASIC、BBC BASIC、Z80AS、ライブラリ、サンプル | 390 KiB |
+| `slash64.hdd` | HDD1 | HD1に下の2枚分のツール。HD2～HD4はデータ用 | HD1に13,792 KiB |
+| `DISK1.d88` | FD1 | 起動システム、ファイル操作、エディタ、音源、ドライバ、ALGO導入用コマンド | 127 KiB |
+| `DISK2.d88` | FD2 | SLANG、FuzzyBASIC、BBC BASIC、Z80AS、mmlc、ライブラリ、サンプル | 284 KiB |
 
 **HDDで始める**　`slash64.hdd` をHDD1に接続し、FDを外してリセットします。`HD1:>` が表示されたら起動完了です。配布HDDは初期化済みです。
 
@@ -55,13 +63,13 @@ FD2:bin/fuzzy fuzzy/samples/common/HELLO.BAS
 
 [BBC BASIC](../languages/BBC.md) は `FD2:bin/zbasic FD2:bbc/SQUARE.BAS` で平方数を表示します。メキシカンハットの描画など[サンプル6本](../languages/BBC.md)を収録しています。[Z80AS](../languages/Z80AS.md) では `z80as/HELLO.AS` から実行ファイルを作れます。
 
-配布HDDでは `FD2:` を `HD1:` に読み替えます。SLANGとFuzzyBASICの説明は `slang/README.TXT` と `fuzzy/README.TXT` にあります。音源・MIDI用のコマンドはDISK1の `smusic/`、データはDISK2の `smusic/testdata/` にあります。
+配布HDDでは `FD2:` を `HD1:` に読み替えます。SLANGとFuzzyBASICの説明は `slang/README.TXT` と `fuzzy/README.TXT` にあります。音源・MIDI用のコマンドはDISK1の `smusic/`、mmlcとそのブロックファイルはDISK2の `smusic/`、データはDISK2の `smusic/testdata/` にあります。
 
 ### マウス描画デモ MDRAW
 
 DISK2なら `FD2:samples/mdraw`、HDDなら `HD1:samples/mdraw` を実行します。起動時の互換IOCSで実行できます。対応するSDL版では `Mouse: IOCS coordinates` のまま、Ctrl+Enterでマウスを取り込みます。互換IOCSの座標を認識しない版では、Optionから `Mouse: Relative movement` を選んでください。マウス入力だけを調べるには `mtest` を実行します。`Missing IOCS` が表示される場合は [iocsstat](../commands/system/iocsstat.md) で登録先を確認してください。
 
-上部の色見本を左クリックして色を選びます。下の描画領域で左クリックすると、始点からマウスまで仮線が伸びます。もう一度左クリックすると選択色で確定します。純正IOCS登録時は仮線を表示せず、2回のクリックで直線を描きます。右ドラッグで円を描き、左右同時押しで消去します。SPACEで指定を取り消し、QまたはESCで終了します。起動時と終了時にグラフィック画面を消去します。
+上部の色見本を左クリックして色を選びます。下の描画領域で左クリックすると、始点からマウスまで仮線が伸びます。もう一度左クリックすると選択色で確定します。右ドラッグで円を描き、左右同時押しで消去します。SPACEで指定を取り消し、QまたはESCで終了します。起動時と終了時にグラフィック画面を消去します。
 
 同梱の実行版はPCでビルド済みです。`samples/MDRAW.SL` はMZ上の元祖SLANG用で、付属の `slang/lib/GRAPH.SL` を使います。書き込み可能なDISK2のコピーで次のようにコンパイルできます。HDDの場合は `FD2:` を `HD1:` に読み替えます。出力名 `draw` は未使用の名前を選んでください。
 
@@ -73,7 +81,8 @@ FD2:bin/slang samples/MDRAW.SL draw
 
 ### やりたいことから探す
 
-- [独立起動版のシステム更新](../commands/system/sys.md) ・ [互換IOCSだけの更新](../commands/system/iocsinst.md) — 既存環境はバックアップしてから更新します。
+- [0.28のHDDから0.29への移行](../tutorials/HDD.md)
+- [独立起動版のシステム更新](../commands/system/sys.md) — 既存環境はバックアップしてから更新します。
 - 描画機能は起動時に自動で有効になります。
 
 - [純正ALGOを追加する](../tutorials/ALGO.md) — 初回の取り込み、電卓の登録、ALGOキー、起動時の自動登録
@@ -81,7 +90,7 @@ FD2:bin/slang samples/MDRAW.SL draw
 - [空のD88から起動FDを作る・HDDの起動ドライブを設定する](../tutorials/MEDIA.md) — `fdisk`、`format`、`sys`、`HD5:`～`HD8:`
 - [SLASH.RC の書き方](../shell/STARTUP.md) — 新規媒体の初期設定、編集、保存と復旧
 - [EMMの設定と状態表示](../tutorials/EMM.md) — `emconf`、`emstat`、再初期化。FD・HDDとも初期値は宣言640 KiB、ディスク640 KiB
-- [PCとのファイル共有](../tutorials/HOST.md) — 4000h版のHOSと6000h版のHOST
+- [PCとのファイル共有](../tutorials/SHARED_FOLDER.md) — 4000h版のHOSと6000h版のHOST
 - [トラブル対処と確認範囲](TROUBLESHOOTING.md)
 - 配布ZIPの `contents.csv` に収録ファイル、`slash-0.29/LICENSES.md` に配布条件、`SHA256SUMS` にチェックサムを掲載しています。
 
@@ -96,7 +105,7 @@ FD2:bin/slang samples/MDRAW.SL draw
 
 [MZ-2500 Web](https://issaut.github.io/mz2500-emu/web/) の「slash運用ディスク作成」タブを開きます。タブのない版では作成できません。用途と収録内容を選び、「ディスクを作成」を押して「作成したD88を保存」を選びます。Web版の標準セットと配布用データディスクでは収録内容が異なります。
 
-すでに `BASIC_SLASH.D88` があれば、6000h版の手順2から開始できます。`SLASH_UPDATE.D88` は[従来版0.28のHDD更新](../tutorials/HDD.md)に使用するデータディスクです。起動用の `SLASH_BOOT.D88` と区別してください。
+すでに `BASIC_SLASH.D88` があれば、6000h版の手順2から開始できます。`SLASH_UPDATE.D88` は[0.28同士のHDD更新](../tutorials/HDD.md)に使用するデータディスクです。起動用の `SLASH_BOOT.D88` と区別してください。
 
 ### オフライン生成キットをお持ちの場合
 
@@ -157,4 +166,4 @@ Webエミュレータの生成画面では「ディスクの種類」から上�
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](TROUBLESHOOTING.md)

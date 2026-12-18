@@ -4,16 +4,16 @@
 
 |ファイル|バイト|形式|作業|スタック|SHA-256|
 |---|---:|---|---:|---:|---|
-|bin/ls|8986|slashCMD 7|2048|992|`6e32d41f5c9fb48c56ebf563caed633774118e713b3e98889e7e2cac185c1a82`|
+|bin/ls|10675|slashCMD 7|2048|992|`ce31292abbecf2bc95c59f6186782b43396bad3698f955c73faec617f86c3a2f`|
 |bin/cat|4416|slashCMD 6|1792|992|`5a81405b85ec22af721b1e579c261ffb0d2190439faf970554ac386dec95f003`|
 |bin/less|9269|slashCMD 7|3072|992|`0435e329ce3cf0351344563a3faea073df90a85e81a82adc23e5adf40697ce42`|
 |bin/cp|12628|slashCMD 7|3072|992|`c42325495fbd9517cbe187e27ed3771813d1d9f709c075d9dcd65a78453c8797`|
-|bin/mv|14106|slashCMD 7|2816|992|`f5e7b0279c4e79ffba30cfc185f75fb7964c5a5334f406c45458dad015d646eb`|
-|bin/rm|8927|slashCMD 7|1792|992|`8cd1145e5d8d03327cde37894e699e8956fc0396aeb3ef22db1ef9a2367084a2`|
+|bin/mv|14372|slashCMD 7|2816|992|`a4096981c6f1b29cf9883af278f3246ab4f10e6f9436bf88ec92fed23fc5b020`|
+|bin/rm|9108|slashCMD 7|1792|992|`ca012b0eee9611d540b190b910d8b37b319c9c1fd35554ccac26e7c369a44bfc`|
 |bin/mkdir|6798|slashCMD 6|1536|992|`048e1dab495950a5b5ed0d2fc099144b141ede2bd4393f0d273433852fb53642`|
 |bin/rmdir|6798|slashCMD 6|1536|992|`4df51d9ebe4208e540f639077c48773216eb7e30eed7ee902a52173ddfeda9f7`|
 |bin/tree|4929|slashCMD 6|1024|992|`c009d6cf5b4ab9c514bd52a6435c3fe544c79b194ab3c7c8ce20b8e852e3155d`|
-|bin/attr|7581|slashCMD 6|1536|992|`04469845a802e1c5ebb0212f3d85538a1b2862a15ce691af7292339fa46dee51`|
+|bin/attr|8011|slashCMD 6|1536|992|`7170591cead51eb310353d29dc277836be6d5676879c4f696f042efa4315e740`|
 |bin/df|4337|slashCMD 6|768|992|`9cb4b0953a5c7f5d379e8b84f5cb5c70008f341179fe0dd23b078819d952cda6`|
 |bin/dump|7300|slashCMD 6|1024|992|`19aa4d343a4fd0d598405a79affa99fdd8b6db737d7dde945e079a13197da9c4`|
 |bin/filetx|8383|slashCMD 7|3840|992|`322af9ad90af2b8b4e78c74688591fdbf93163cbc55622a96f39404dbf3febca`|
@@ -41,7 +41,7 @@
 |bin/slang|49152|slashAPP 1|―|―|`03591dc8efea916b3f6280d03d161e07a98af842bbb671c0cb1eb35fb7d488b9`|
 |bin/fuzzy|47088|slashAPP 1|―|―|`2d2079826601e7699e0f37435d02ec7e714e100a12ad2bf84822941bb2928ceb`|
 |bin/drvman|3998|slashCMD 6|768|992|`23f7267d71460e706ac6ce1838a4cb2fc59abe5d145cdef1dab5c801c59ebf6d`|
-|bin/drvfile|16104|slashCMD 7|4096|992|`65ea87c27668773517f59ac8da5b70fa130a254579a888463fb559eda428af2b`|
+|bin/drvfile|16102|slashCMD 7|4096|992|`8c22f189edf7eff9cab78eed2113907e9bfbcd63ee6e43262954ca3168b3b51d`|
 |smusic/drvsnd|16380|slashCMD 7|512|992|`f8bc3812a0ad9a146c403585ae692d13b62fc9f7a17b7aa6459ec2c34f038c9d`|
 |smusic/drvmidi|7004|slashCMD 6|1024|992|`a7cfbb7407fc6e2d5f5b25fffca6c456f8b9cf29e0bba6baa8544787fa511bc2`|
 |bin/emstat|4060|slashCMD 6|1024|992|`00706c0ad78db3695efe379cc438c116324f319ffc7182b5e75baf7ab8045ea4`|
@@ -71,4 +71,4 @@
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

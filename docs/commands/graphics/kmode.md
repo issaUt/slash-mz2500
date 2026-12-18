@@ -18,9 +18,10 @@ kmode 1
 
 UTF-8 などのファイルを自動変換する機能はありません。PC側で文字コードを確認します。
 
-## 利用条件
+## 収録先
 
-`bin/kmode`　追加・6000　slashCMD 6　6000h　3,579 バイト
+- 4000h版　`DISK1` の `bin/kmode`（HDDでは `HD1:bin/kmode`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/kmode`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -30,4 +31,4 @@ UTF-8 などのファイルを自動変換する機能はありません。PC側
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

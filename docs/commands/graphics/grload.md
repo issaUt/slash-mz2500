@@ -20,9 +20,10 @@ grload --graph 320 200 256 --cblock 1 OLD
 
 default は即終了、wait はキー待ち後に画像保持、return はキー待ち後に文字画面へ復帰します。--check は描画しません。途中中止は ESC です。
 
-## 利用条件
+## 収録先
 
-`bin/grload`　追加・6000　slashCMD 7　6000h　14,464 バイト
+- 4000h版　`DISK1` の `bin/grload`（HDDでは `HD1:bin/grload`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/grload`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -32,4 +33,4 @@ default は即終了、wait はキー待ち後に画像保持、return はキー
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

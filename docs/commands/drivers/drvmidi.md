@@ -17,9 +17,10 @@ midctl --status
 
 -r の前に演奏を終了します。別の常駐サービスが同じ出力を使用中の場合は drivers を確認します。
 
-## 利用条件
+## 収録先
 
-`smusic/drvmidi`　追加・6000　slashCMD 6　6000h　7,004 バイト
+- 4000h版　`DISK1` の `smusic/drvmidi`（HDDでは `HD1:smusic/drvmidi`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/drvmidi`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -29,4 +30,4 @@ midctl --status
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

@@ -9,6 +9,28 @@
 |PCでコンパイルし、MZへ送って実行する|[SLANGクロスコンパイラ](../development/SDK.md)|PCの slangbuild|
 |6000h版のシェルを起動する|BASIC-M25|手元のBASICから StartSlash.bas|
 
+## mmlc で演奏データを作る
+
+4000h版の DISK2 と配布HDDには、`smusic/` に `mmlc` と `MMLC.B0` ～ `MMLC.B6` を収録しています。移動や更新の際は同じビルドの8ファイルをまとめて扱います。6000h版では使用できません。
+
+配布HDDで付属のMIDI用サンプルを変換する例です。出力には未使用の名前を指定します。
+
+~~~text
+cd HD1:smusic/
+mmlc -m testdata/MIDI_TEST.ZMS demo.msq
+~~~
+
+FDの場合は書き込み可能な DISK2 のコピーを FD2 に入れます。
+
+~~~text
+cd FD2:smusic/
+./mmlc -m testdata/MIDI_TEST.ZMS demo.msq
+~~~
+
+[MMLCマニュアル](../../manuals/MMLC.md) に作曲・再生の実習、全オプション、必要メモリをまとめています。
+
+`-m` は MIDI または混成曲に指定します。作業ディレクトリを変える場合は `-b HD1:smusic/MMLC` のようにブロックファイル名の拡張子より前を指定します。
+
 ## 最初の練習
 
 FuzzyBASIC では `fuzzy` のあとに次を入力します。最後の MON は実行が終わってから入力してください。
@@ -37,4 +59,4 @@ MAIN()
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

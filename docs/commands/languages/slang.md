@@ -19,9 +19,10 @@ slang HELLO.SL HELLO
 
 上書き承認後に保存に失敗すると旧版を失う恐れがあります。新しい名前を指定します。
 
-## 利用条件
+## 収録先
 
-`bin/slang`　追加　slashAPP 1　4000h　49,152 バイト
+- 4000h版　`DISK2` の `bin/slang`（HDDでは `HD1:bin/slang`）
+- 6000h版　収録していません
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -31,4 +32,4 @@ slang HELLO.SL HELLO
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

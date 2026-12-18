@@ -19,17 +19,17 @@ MAIN()
 slangbuild -E mz25slash6 hello.sl -o hello
 ~~~
 
-生成される hello.obj を PC 側の共有フォルダに置きます。4000h独立起動版で drvfile を登録し、次のように試します。従来版0.28では `HOS:` を `HOST:` に読み替えます。
+生成される hello.obj を PC 側の共有フォルダに置きます。4000h独立起動版で drvfile を登録し、次のように試します。従来版0.28では `HOST:hello.obj` を指定します。
 
 ~~~text
 ls HOS:
-HOS:hello.obj
+HOS:hello
 ~~~
 
 文字列が一度だけ出てプロンプトへ復帰することを確認します。ディスクからも試す場合は、書込み可能な作業場所に移り、同名がないことを確認します。
 
 ~~~text
-cp -obj HOS:hello.obj .
+cp HOS:hello .
 ls hello
 ./hello
 ./hello > HELLO.TXT
@@ -65,4 +65,4 @@ WSL の Bash、Git、.NET 10 SDK、実行可能な AILZ80ASM を用意し、dotn
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

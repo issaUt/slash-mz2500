@@ -17,9 +17,10 @@ sndpsst
 
 BGM全体の停止には sndstop を使います。
 
-## 利用条件
+## 収録先
 
-`smusic/sndpsoff`　追加・6000　slashCMD 6　6000h　654 バイト
+- 4000h版　`DISK1` の `smusic/sndpsoff`（HDDでは `HD1:smusic/sndpsoff`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/sndpsoff`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -29,4 +30,4 @@ BGM全体の停止には sndstop を使います。
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

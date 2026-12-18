@@ -1,6 +1,6 @@
 # GRFを表示し、旧画像も読む
 
-以下は6000h版の `HOST:` を使う例です。4000h版でのファイルの取り込みは [HOSの操作例](HOST.md) を参照してください。PCで `DEMO.GRF.BRD` を共有し、drvfile 登録後に次を実行します。
+以下は6000h版の `HOST:` を使う例です。4000h版でのファイルの取り込みは [HOSの操作例](SHARED_FOLDER.md) を参照してください。PCで `DEMO.GRF.BRD` を共有し、drvfile 登録後に次を実行します。
 
 ~~~text
 grload --check HOST:DEMO.GRF.BRD
@@ -32,4 +32,4 @@ grload --graph 320 200 256 --cblock 0 OLD256
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

@@ -7,8 +7,11 @@
 ```text
 smimon FD2:smusic/testdata/MONITOR.SMI
 smimon -s FD2:smusic/testdata/MONITOR.SMI
+smimon HOS:sound/BWV846.SMI
 smimon HOST:music/SONG.SMI
 ```
+
+4000h版の `HOS:` から再生する場合、PC側のファイル名を `sound/BWV846.SMI.BRD` とします。`ls HOS:sound/` で `BWV846.SMI` の種類が `BRD` と表示されることを確認します。末尾の `.BRD` がないと `BSD` として扱われ、`SMI required` が表示されます。再生を途中で止めたときも、操作待ちから終了すると入力を閉じます。
 
 ファイル名は1個、63バイトまでです。HOST:から直接再生するには、共通FILE対応の配布一式と、アクセス先の設定が必要です。SMIに変換済みのデータを指定してください。MIQを再生監視する場合は [SNDMON](SNDMON.md) を使います。
 
@@ -34,4 +37,4 @@ smimon HOST:music/SONG.SMI
 
 ---
 
-[アプリ一覧](README.md) ・ [smimon の書式](../docs/commands/sound/smimon.md) ・ [総合目次](../docs/README.md) ・ [困ったとき](../docs/FAQ.md)
+[アプリ一覧](README.md) ・ [smimon の書式](../docs/commands/sound/smimon.md) ・ [総合目次](../docs/README.md) ・ [トラブル対処](../docs/getting-started/TROUBLESHOOTING.md)

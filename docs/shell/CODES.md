@@ -55,7 +55,7 @@
 |9705|File not found|
 |970B|Host I/O error|
 |970C|Destination already exists|
-|9712|Shared folder is read-only; enable writes with drvfile -w|
+|9712|Share read-only. Run drvfile -r then drvfile -w to write.|
 |9715|Directory not empty|
 |9A02|Invalid file service request|
 |9A04|File service operation unavailable|
@@ -65,6 +65,7 @@
 
 |番号|表示文|
 |---|---|
+|9A04|Share busy. Check other emulators for drvfile -w or open files.|
 |9A0F|Shared folder not found|
 |9A10|Shared folder access denied|
 |9A11|Invalid shared folder path|
@@ -197,4 +198,4 @@
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

@@ -17,9 +17,10 @@ midtest
 
 音源側の音量とポートを確認します。送信が成功しても発音したかは相手で確認します。
 
-## 利用条件
+## 収録先
 
-`smusic/midtest`　追加・6000　slashCMD 6　6000h　4,004 バイト
+- 4000h版　`DISK1` の `smusic/midtest`（HDDでは `HD1:smusic/midtest`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/midtest`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -29,4 +30,4 @@ midtest
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

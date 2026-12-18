@@ -11,7 +11,7 @@ cp: 0106 Destination already exists
 |症状|最初の確認|次の操作|
 |---|---|---|
 |cd の 00A8|親の ls に対象があるか|DIR 属性、コロン、ドライブ名を確認|
-|HOST 書込みの 9712|共有先が読取り専用か|書込みが必要で安全な場所に限って drvfile -w|
+|HOST 書込みの 9712|共有先が読取り専用か|書き込む場合は drvfile -r で解除後、drvfile -w で再登録|
 |exec: not found|ファイル名と PATH|フルパスで起動を試す|
 |exec: incompatible ABI|属性とアドレス、末尾の形式|送信元サイズと比較し正しい属性で再転送|
 |exec: memory unavailable|mem の主記憶候補|不要な常駐処理を停止し構成を見直す|
@@ -27,4 +27,4 @@ error FD1:bin/ERRORS.MSG iocs 00A8 cd
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

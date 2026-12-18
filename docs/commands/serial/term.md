@@ -17,9 +17,10 @@ term -cB -b9600 echo crlf
 
 Ctrl+] または BREAK で終了します。ESC と Ctrl+C は相手に送ります。文字変換や VT100 解釈はありません。
 
-## 利用条件
+## 収録先
 
-`bin/term`　追加・6000　slashCMD 6　6000h　5,508 バイト
+- 4000h版　`DISK1` の `bin/term`（HDDでは `HD1:bin/term`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/term`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -29,4 +30,4 @@ Ctrl+] または BREAK で終了します。ESC と Ctrl+C は相手に送りま
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

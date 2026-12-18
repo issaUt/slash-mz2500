@@ -47,4 +47,4 @@ HOST:の文書はローカル媒体へコピーして編集します。
 
 ---
 
-[アプリ一覧](README.md) ・ [edit の書式](../docs/commands/editor/edit.md) ・ [総合目次](../docs/README.md) ・ [困ったとき](../docs/FAQ.md)
+[アプリ一覧](README.md) ・ [edit の書式](../docs/commands/editor/edit.md) ・ [総合目次](../docs/README.md) ・ [トラブル対処](../docs/getting-started/TROUBLESHOOTING.md)

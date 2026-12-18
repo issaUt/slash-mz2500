@@ -21,4 +21,4 @@ slash は MZ-2500 でファイルを扱い、プログラムを起動するた�
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](TROUBLESHOOTING.md)

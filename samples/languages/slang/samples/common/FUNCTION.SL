@@ -1,0 +1,2 @@
+DOUBLE(X) { RETURN(X*2); }
+MAIN() { VAR I; FOR I=1 TO 3 DO PRINT(DOUBLE(I)," "); NEXT; PRINT(/); }

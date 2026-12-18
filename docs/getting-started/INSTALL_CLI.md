@@ -36,4 +36,4 @@
 
 ---
 
-[ディスクの準備と起動に戻る](INSTALL.md) ・ [総合目次](../README.md) ・ [困ったとき](../FAQ.md)
+[ディスクの準備と起動に戻る](INSTALL.md) ・ [総合目次](../README.md) ・ [トラブル対処](TROUBLESHOOTING.md)

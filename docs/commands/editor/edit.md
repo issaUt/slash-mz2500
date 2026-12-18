@@ -18,9 +18,10 @@ edit NOTES.TXT
 
 最初はローカルの BSD のコピーで試します。Ctrl+G で操作を取り消し、HELP または ESC に続けて ? でキーを確認します。詳しい練習は編集の章にあります。
 
-## 利用条件
+## 収録先
 
-`bin/edit`　追加・6000　slashCMD 7　6000h　14,771 バイト
+- 4000h版　`DISK1` の `bin/edit`（HDDでは `HD1:bin/edit`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/edit`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -30,4 +31,4 @@ edit NOTES.TXT
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

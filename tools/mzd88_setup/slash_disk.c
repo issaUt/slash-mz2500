@@ -86,10 +86,41 @@ void begin_disk(int is_boot,int year,int month,int day,int hour,int minute){
     memcpy(image,path,strlen(path)>17?17:strlen(path));
 }
 
+// 配布するOBJだけに純正LOCKを設定する。既存のALGOや階層下のデータには触れない。
+static void protect_item(const uint8_t raw[32]){
+    const char *slash=strchr(path,'/');
+    int start=16;
+    if(slash){
+        if(strchr(slash+1,'/') || (strncmp(path,"bin/",4) && strncmp(path,"smusic/",7)))return;
+        char name[18];uint8_t entry[32];
+        int found=0;
+        for(int i=0;i<64;i++){
+            if(mzd88_root_entry(i,name,entry) && entry[0]==15 &&
+               strlen(name)==(size_t)(slash-path) && !strncmp(name,path,strlen(name))){
+                start=le16(entry+30);found=1;break;
+            }
+        }
+        if(!found){mzd88_error("missing command directory");return;}
+    }else if(strcmp(path,"SLASH") && strcmp(path,"slashkrn") && strcmp(path,"slash6000"))return;
+    for(int record=start;record<start+8;record++){
+        uint8_t sector[256];
+        mzd88_read(record,sector);
+        for(int off=0;off<256;off+=32){
+            if(memcmp(sector+off,raw,32))continue;
+            sector[off+18]|=1;
+            mzd88_write(record,sector);
+            return;
+        }
+    }
+    mzd88_error("missing file to protect");
+}
+
 void add_item(int mode,int length,int load,int exec){
     if(mode==15){mzd88_mkdir(path);return;}
     if(mode<1||mode>4||length<0||length>65535)mzd88_error("invalid file");
-    mzd88_add(path,buf,length,mode,load,exec,NULL);
+    uint8_t raw[32];
+    mzd88_add(path,buf,length,mode,load,exec,raw);
+    if(mode==1 || !strcmp(path,"bin/ERRORS.MSG"))protect_item(raw);
     if(boot&&!strcmp(path,"SLASHBOOT")){
         mzd88_add("slash           ",buf,length,mode,load,exec,embedded);
         embedded[0]=4;embedded[17]=0;bridge=1;

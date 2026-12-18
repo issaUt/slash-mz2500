@@ -6,6 +6,7 @@
 |---|---|---|
 |[SLANG](SLANG.md)|元祖SLANGでソースをコンパイルして実行する|[slang](../docs/commands/languages/slang.md)|
 |[FUZZYBASIC](FUZZYBASIC.md)|FuzzyBASICで入力・保存・実行する|[fuzzy](../docs/commands/languages/fuzzy.md)|
+|[MMLC](MMLC.md)|MMLからMZ-2500用の演奏データを作る|[mmlcの起動例](../docs/languages/README.md)|
 |[EDIT](EDIT.md)|文書を編集して保存する|[edit](../docs/commands/editor/edit.md)|
 |[LESS](LESS.md)|長い文書を読み、文字列を検索する|[less](../docs/commands/file/less.md)|
 |[SMIMON](SMIMON.md)|SMIを再生しMIDIチャンネルを監視する|[smimon](../docs/commands/sound/smimon.md)|

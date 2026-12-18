@@ -21,7 +21,7 @@ sndplay FD2:smusic/testdata/BillSPECIAL.MSQ
 sndplay FD2:smusic/testdata/BillBGM.MSQ
 ~~~
 
-前二つは短いジングル、最後はループを確認する曲です。MSQ は変換済みなので MML コンパイラの実行は不要です。ループが一周するまで待ち、演奏中にも ls が使えるか確認します。
+前二つは短いジングル、最後はループを確認する曲です。MSQ は変換済みなので MML コンパイラの実行は不要です。自分の曲を変換する手順は [MMLCマニュアル](../../manuals/MMLC.md) を参照してください。ループが一周するまで待ち、演奏中にも ls が使えるか確認します。
 
 ~~~text
 sndstat
@@ -51,4 +51,4 @@ BWV846 は変換済みの試聴例です。短く確認するには MONITOR.SMI 
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

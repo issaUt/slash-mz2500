@@ -16,12 +16,12 @@ cgen 0
 
 文字の見え方が変わったときは以前の値を指定し直します。ファイルの文字コード変換には使えません。
 
-## 利用条件
+## 対応版
 
-シェル内蔵　両版
+4000h版・6000h版のシェルに内蔵
 
 [関連する解説](../../shell/BASIC.md)　[help](help.md) ・ [history](history.md) ・ [exit](exit.md) ・ [cls](cls.md) ・ [width](width.md) ・ [set](set.md) ・ [path](path.md) ・ [pwd](pwd.md) ・ [cd](cd.md) ・ [rc](rc.md) ・ [run](run.md) ・ [run40](run40.md)
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

@@ -37,4 +37,4 @@ sndmon FD2:smusic/testdata/MIDI_TEST.MIQ
 
 ---
 
-[アプリ一覧](README.md) ・ [sndmon の書式](../docs/commands/sound/sndmon.md) ・ [総合目次](../docs/README.md) ・ [困ったとき](../docs/FAQ.md)
+[アプリ一覧](README.md) ・ [sndmon の書式](../docs/commands/sound/sndmon.md) ・ [総合目次](../docs/README.md) ・ [トラブル対処](../docs/getting-started/TROUBLESHOOTING.md)

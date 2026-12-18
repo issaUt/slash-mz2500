@@ -27,4 +27,4 @@ CPU速度、主記憶、増設GVRAM、EMM、ALGO起動時の選択、ドライ�
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

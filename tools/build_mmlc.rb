@@ -1,8 +1,8 @@
 # MMLC owns its build/layout; keep SLASH integration free of a second bank list.
 require 'fileutils'
 root=File.expand_path('..',__dir__)
-music=File.expand_path(ENV.fetch('SLASH_MUSIC_ROOT',File.expand_path('../slash-music',root)))
-music=File.expand_path("../slash-music",root) if ENV["SLASH_MUSIC_ROOT"].to_s.empty?
+music=File.expand_path(ENV.fetch('SLASH_MUSIC_ROOT',File.expand_path('projects/mml-mz2500',root)))
+music=File.expand_path("projects/mml-mz2500",root) if ENV["SLASH_MUSIC_ROOT"].to_s.empty?
 raise 'MML companion checkout required' unless File.file?(music+'/Makefile')
 build=File.expand_path(ENV.fetch('BUILD_DIR',root+'/.build/modern'));out=build+'/mmlc'
 args=['make','-C',music,"SLASH_ROOT=#{root}","MML_BUILD_DIR=#{out}"]

@@ -96,7 +96,7 @@ EXECUTE_COMMAND()
                 PRINT("cp src dst | mv src dst | rm pattern",/);
                 PRINT("mkdir path | rmdir path | attr | drvfile",/);
                 PRINT("set | path | rc | emconf | emstat | format",/);
-                PRINT("algoinst srcFD dest | iocsinst [srcFD] dest | iocsstat",/);
+                PRINT("algoinst srcFD dest | iocsstat | sys",/);
                 PRINT("algo calc|editor|calendar|color|directory (register)",/);
                 PRINT("cls | width 40/80 | cgen 0/1",/);
 

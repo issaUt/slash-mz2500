@@ -1,0 +1,4 @@
+HELLO: greeting and 5.
+INPUT: enter 7; prints SEVEN and 8.
+CONTROL: FOR/NEXT and GOSUB/RETURN; prints 2, 4, 6.
+ARRAY: stores two values and prints 30.

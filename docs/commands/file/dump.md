@@ -18,9 +18,10 @@ dump -b 0 0 32
 
 待機中は q または ESC で中断します。dump 自身がマップされた状態なので、シェル待機中の配置とは異なります。
 
-## 利用条件
+## 収録先
 
-`bin/dump`　追加・6000　slashCMD 6　6000h　7,300 バイト
+- 4000h版　`DISK1` の `bin/dump`（HDDでは `HD1:bin/dump`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/dump`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -30,4 +31,4 @@ dump -b 0 0 32
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

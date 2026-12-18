@@ -16,9 +16,10 @@ args one "two words" three
 
 コピーや転送の前に引用符の扱いを安全に確認できます。各コマンド固有の展開は別途確認します。
 
-## 利用条件
+## 収録先
 
-`bin/args`　追加・6000　slashCMD 6　6000h　4,452 バイト
+- 4000h版　`DISK1` の `bin/args`（HDDでは `HD1:bin/args`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/args`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -28,4 +29,4 @@ args one "two words" three
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

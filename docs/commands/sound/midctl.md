@@ -18,9 +18,10 @@ midctl --test
 
 機器を抜き差ししたら一覧を取り直します。接続が失われたときは --reconnect を試します。
 
-## 利用条件
+## 収録先
 
-`smusic/midctl`　追加・6000　slashCMD 6　6000h　8,085 バイト
+- 4000h版　`DISK1` の `smusic/midctl`（HDDでは `HD1:smusic/midctl`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/midctl`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -30,4 +31,4 @@ midctl --test
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

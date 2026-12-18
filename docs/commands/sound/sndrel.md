@@ -18,9 +18,10 @@ sndrel
 
 再演奏には改めて sndplay で曲を読みます。ドライバを外す操作は drvsnd -r です。
 
-## 利用条件
+## 収録先
 
-`smusic/sndrel`　追加・6000　slashCMD 6　6000h　562 バイト
+- 4000h版　`DISK1` の `smusic/sndrel`（HDDでは `HD1:smusic/sndrel`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/sndrel`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -30,4 +31,4 @@ sndrel
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

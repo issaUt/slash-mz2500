@@ -2,6 +2,8 @@
 
 ## 4000h 独立起動版
 
+**公開版0.28のHDDから0.29への直接更新には使えません。** 起動領域の配置が異なります。[HDDを2台接続してユーザーファイルを移す手順](../../tutorials/HDD.md)を参照してください。
+
 `sys`、`sys -h`、`sys --help` で使い方を表示します。FD1のコマンドを直接確認する場合は `FD1:bin/sys` と入力します。引数の数やドライブ指定に誤りがある場合は `sys: invalid arguments` と使い方を表示し、書き込みを行いません。
 
 ```text
@@ -48,20 +50,25 @@ FD2:bin/sys --update FD2: HD1:
 HD5:/bin/sys --update HD5: HD1:
 ```
 
-`sys` 自身を含む外部コマンドは自動更新されません。更新成功後は更新先から IPL RESET で起動し直してから、同じ配布版の `bin/attr`、`bin/ls`、`bin/rm`、`bin/mv`、`bin/drvfile`、`bin/sys` を別途コピーしてください。
+確認画面で対象を確認してから Y を押します。`Update verified` が表示されたら更新先から IPL RESET で起動し直します。`--update` は保護中の `slashkrn` も更新します。サイズと日時は更新元に合わせ、保護状態は維持します。
 
-`--update` では保護中の `slashkrn` も確認後に更新します。既存コマンドと `slashkrn` の保護状態は変わりません。カーネルのサイズと日時は更新元に合わせます。更新前にバックアップを取り、更新元が読めることを確認します。保護中のコマンドを差し替える例です。
+#### 外部コマンドの更新
+
+`sys` 自身を含む外部コマンドは自動更新されません。新しい配布HDDを2台目に接続した例では、**更新元の** [cp -f](../file/cp.md) を使います。旧版の `cp` は `-f` に対応していません。
 
 ~~~text
-ls HD5:bin/drvfile
-attr -protect:off HD1:bin/drvfile
-rm HD1:bin/drvfile
-cp HD5:bin/drvfile HD1:bin/.
-attr -protect:on HD1:bin/drvfile
-ls HD1:bin/drvfile
+HD5:bin/cp -f HD5:bin/drvfile HD1:bin/.
+HD5:bin/ls HD1:bin/drvfile
 ~~~
 
-各操作の成功を確認してから次に進んでください。最後に `OBJ*` を確認します。`attr`、`rm`、`cp` 自体を置き換えるときは、更新元の `HD5:bin/attr`、`HD5:bin/rm`、`HD5:bin/cp` を使用できます。
+標準コマンド一式を揃える場合は次のように実行します。新しい DISK1 を FD2 に入れた場合は、更新元の `HD5:` をすべて `FD2:` に読み替えます。
+
+~~~text
+HD5:bin/cp -f HD5:bin/* HD1:bin/.
+HD5:bin/cp -f HD5:smusic/* HD1:smusic/.
+~~~
+
+同名ファイルは確認なしで置き換えられ、コピー元の保護状態を引き継ぎます。更新先だけにあるファイルとサブディレクトリの中身は残ります。各行のコピー件数とエラーを確認してください。事前に [rm -f](../file/rm.md) で削除する必要はありません。
 
 HOS: の入力解放に関する修正には、互換IOCSとカーネルの両方が必要です。`--update` を使用し、IPL RESET 後に上記の手順で `bin/drvfile` と `bin/sys` を差し替えます。旧版の `drvfile` には `--close` がありません。[共有フォルダの操作例](../../tutorials/SHARED_FOLDER.md)も参照してください。
 
@@ -93,7 +100,7 @@ FD1:bin/sys --iocsonly FD1: HD1:
 
 転送元、転送先の順です。同じシステム配置の4000h版を使い、更新元はFD1～4・HD1～8、更新先はFD1～4・HD1～4から異なるドライブを指定します。確認画面で更新先と `IOCS update` を確認し、Yで実行、Nで中止します。`Update verified` の後、更新先から起動できる状態にして **IPL RESET** を行ってください。
 
-外部コマンド、`SLASH.RC`、ユーザーファイル、起動区画の指定は維持します。旧構成から初めて移行するときは、シェルの格納形式も変わるため、新しい DISK1 の `sys --update` を使用してください。移行後は `--iocsonly` で描画機能も更新できます。
+外部コマンド、`SLASH.RC`、ユーザーファイル、起動区画の指定は維持します。独立起動版の旧配置（BT4）から初めて移行するときは、シェルの格納形式も変わるため、新しい DISK1 の `sys --update` を使用してください。移行後は `--iocsonly` で描画機能も更新できます。
 
 [fdisk](fdisk.md) ・ [転送内容と作成手順](../../tutorials/MEDIA.md) ・ [SLASH.RC](../../shell/STARTUP.md)
 

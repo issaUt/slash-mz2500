@@ -1112,6 +1112,18 @@
     },
     {
       "domain": "file-config",
+      "code": "9A04",
+      "message": "Share busy. Check other emulators for drvfile -w or open files.",
+      "evidence": [
+        {
+          "path": "src/slash/drivers/file/current/DRVFILE.SL",
+          "contains": "DF_STATUS==$9A04"
+        }
+      ],
+      "review": "source-confirmed"
+    },
+    {
+      "domain": "file-config",
       "code": "9A0F",
       "message": "Shared folder not found",
       "evidence": [
@@ -1305,7 +1317,7 @@
     {
       "domain": "file",
       "code": "9712",
-      "message": "Shared folder is read-only; enable writes with drvfile -w",
+      "message": "Share read-only. Run drvfile -r then drvfile -w to write.",
       "evidence": [
         {
           "path": "data/messages/evidence/native_file_readonly.md",

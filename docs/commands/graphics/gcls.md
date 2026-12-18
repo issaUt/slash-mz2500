@@ -19,9 +19,10 @@ gcls -p
 
 表示している画像を後で使う場合は元ファイルを残します。文字面だけなら cls を使います。
 
-## 利用条件
+## 収録先
 
-`bin/gcls`　追加・6000　slashCMD 6　6000h　3,601 バイト
+- 4000h版　`DISK1` の `bin/gcls`（HDDでは `HD1:bin/gcls`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/gcls`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -31,4 +32,4 @@ gcls -p
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

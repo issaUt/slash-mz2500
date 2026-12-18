@@ -1,0 +1,1 @@
+MAIN() { PRINT("NUMBER? "); PRINT(INPUT()+1,/); }

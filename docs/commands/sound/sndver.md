@@ -16,9 +16,10 @@ sndver
 
 シェル、カーネル、登録コマンドの表示版と API の版は別々に記録します。
 
-## 利用条件
+## 収録先
 
-`smusic/sndver`　追加・6000　slashCMD 6　6000h　624 バイト
+- 4000h版　`DISK1` の `smusic/sndver`（HDDでは `HD1:smusic/sndver`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/sndver`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -28,4 +29,4 @@ sndver
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

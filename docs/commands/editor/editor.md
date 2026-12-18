@@ -16,9 +16,10 @@ editor
 
 ALGO未導入の構成や通常のテキスト編集には edit を選びます。ALGO側の保存操作はその環境で確認してください。
 
-## 利用条件
+## 収録先
 
-`bin/editor`　追加・6000　slashCMD 6　6000h　159 バイト
+- 4000h版　`DISK1` の `bin/editor`（HDDでは `HD1:bin/editor`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/editor`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -28,4 +29,4 @@ ALGO未導入の構成や通常のテキスト編集には edit を選びます�
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

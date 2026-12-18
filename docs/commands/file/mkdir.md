@@ -20,11 +20,13 @@ pwd
 
 ## 注意点
 
+
 作成後の移動は cd で行います。媒体の空きと書込み保護を確認してください。
 
-## 利用条件
+## 収録先
 
-`bin/mkdir`　追加・6000　slashCMD 6　6000h　5,736 バイト
+- 4000h版　`DISK1` の `bin/mkdir`（HDDでは `HD1:bin/mkdir`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/mkdir`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -34,4 +36,4 @@ pwd
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

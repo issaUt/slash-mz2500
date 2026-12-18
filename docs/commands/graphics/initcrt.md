@@ -18,9 +18,10 @@ initcrt graph 640 400 16
 
 まず引数なしで用法を確認します。256色時は文字幅にも注意します。grload の上下連結画像には専用の表示処理があります。
 
-## 利用条件
+## 収録先
 
-`bin/initcrt`　追加・6000　slashCMD 7　6000h　5,512 バイト
+- 4000h版　`DISK1` の `bin/initcrt`（HDDでは `HD1:bin/initcrt`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/initcrt`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -30,4 +31,4 @@ initcrt graph 640 400 16
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

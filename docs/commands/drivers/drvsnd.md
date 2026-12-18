@@ -18,9 +18,10 @@ sndplay
 
 -r は常駐解除です。演奏と効果音を止め、状態を確認してから実行します。
 
-## 利用条件
+## 収録先
 
-`smusic/drvsnd`　追加・6000　slashCMD 7　6000h　16,380 バイト
+- 4000h版　`DISK1` の `smusic/drvsnd`（HDDでは `HD1:smusic/drvsnd`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/drvsnd`
 
 標準出力の転送フラグはありません。画面で確認してください。
 
@@ -30,4 +31,4 @@ sndplay
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

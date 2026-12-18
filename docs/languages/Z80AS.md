@@ -27,6 +27,6 @@ z80as -o demo z80as/HELLO.AS
 - 上書き確認は `y` で続行、`n` または Enter で中止します。書込み中に失敗すると元の出力が失われる場合があります。大切な出力は別名で保管してください。
 - `IOCS I/O error` が出たら、まず出力先の書込み保護と空き容量を確認します。
 
-Ladislau Szilagyi 氏の Z80AS を slash 向けに移植しています。配布 ZIP 内の `native4000` にソース、ビルド手順、ライセンスを収録しています。
+Ladislau Szilagyi 氏の Z80AS を slash 向けに移植しています。配布 ZIP 内の `native4000/z80as` にソース、ビルド手順、ライセンスを収録しています。
 
 [言語処理系を選ぶ](README.md)

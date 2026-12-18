@@ -1,0 +1,8 @@
+common/HELLO: prints HELLO FROM ORIGINAL SLANG.
+common/INPUT: enter 7; prints 8.
+common/FUNCTION: prints 2 4 6.
+common/SCREEN: prints POSITION and character code 80 (P).
+platform/STDIO: prints arguments to stdout and diagnostic to stderr.
+platform/FILEIO: writes and reads SLANG FILE IO plus CR, preserving existing file.
+platform/GRAPHICS: point, line, box; press key to restore text.
+platform/FLOAT: prints 1000/4=250, error=00.

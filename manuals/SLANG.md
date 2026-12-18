@@ -156,4 +156,4 @@ S-OS固有のSOS/SOSW等、未対応APIは診断して停止します。生のS-
 
 ---
 
-[アプリ一覧](README.md) ・ [slang の書式](../docs/commands/languages/slang.md) ・ [総合目次](../docs/README.md) ・ [困ったとき](../docs/FAQ.md)
+[アプリ一覧](README.md) ・ [slang の書式](../docs/commands/languages/slang.md) ・ [総合目次](../docs/README.md) ・ [トラブル対処](../docs/getting-started/TROUBLESHOOTING.md)

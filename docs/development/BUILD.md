@@ -2,7 +2,7 @@
 
 ## 4000h独立起動版の配布候補
 
-起動するだけなら[配布イメージ](../getting-started/INSTALL.md)を使います。開発者が候補を再生成する場合はリポジトリ内の `src/standalone/hos/GUIDE.md` に従い、ルートで `bash tools/build_standalone_hd8.sh` を実行します。入力は公開版0.28のZIPで、BASIC-M25のディスクは使いません。出力先は `dist/releases/standalone-hd8/` です。
+起動するだけなら[配布イメージ](../getting-started/INSTALL.md)を使います。開発者が候補を再生成する場合はリポジトリ内の `src/standalone/hos/GUIDE.md` に従い、ルートで `bash tools/build_standalone_hd8.sh` を実行します。コマンドとドライバもソースからビルドします。旧配布ZIPやBASIC-M25のディスクは不要です。出力先は `dist/releases/standalone-hd8/` です。
 
 ## 本体のビルドと従来版のディスク生成
 
@@ -59,13 +59,18 @@ make shell6000
 make kernel
 ~~~
 
-既定の出力先は `.build/modern` です。通常は `data/sound/` の音階・効果音データを使用します。別管理の slash-music からこの2点を再生成する場合だけ、次のように指定します。
+既定の出力先は `.build/modern` です。標準ビルドは `data/sound/` の音階・効果音データを使用します。配布イメージの生成には Git、tar と、次の3つのリポジトリが必要です。既に取得している場合はそのまま使用できます。
 
 ~~~sh
-make all SLASH_MUSIC_ROOT=/path/to/slash-music
+git clone https://github.com/issaUt/bbc-mz2500.git projects/bbc
+git clone https://github.com/issaUt/z80as-mz2500.git projects/z80as
+git clone https://github.com/issaUt/mml-mz2500.git projects/mml-mz2500
+bash tools/build_standalone_hd8.sh
 ~~~
 
-all は両本体、カーネル、エンジン、外部コマンド、メッセージ、検査をまとめます。mmlc は明示して作る別対象です。通常は make を使い、個別の開発試験には別途 Python 等が必要な場合があります。
+別の場所に取得したときは、配布生成用の環境変数 `SLASH_BBC_ROOT`、`SLASH_Z80AS_ROOT`、`SLASH_MMLC_ROOT` に各リポジトリの絶対パスを指定します。配布ZIPの `native4000/REVISIONS.txt` に採用コミットを記録します。
+
+all は両本体、カーネル、エンジン、外部コマンド、メッセージ、検査をまとめます。単体の mmlc は `make command-mmlc` で作成します。4000h版の配布生成では別リポジトリの zbasic、z80as、mmlc もビルドしてDISK2とHD1へ収録します。通常は make を使い、個別の開発試験には別途 Python 等が必要な場合があります。
 
 ## 配布ZIPの作成
 
@@ -111,4 +116,4 @@ make package-setup SETUP_WEB=../mz2500-emu-core/web SETUP_OUT=dist/offline-setup
 
 ---
 
-[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [困ったとき](../FAQ.md)
+[総合目次](../README.md) ・ [コマンド一覧](../commands/README.md) ・ [トラブル対処](../getting-started/TROUBLESHOOTING.md)

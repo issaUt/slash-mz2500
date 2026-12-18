@@ -1,0 +1,14 @@
+#INCLUDE "../../lib/GRAPH.SL"
+MAIN()
+{ VAR E;
+ E=IOCS_GRAPH_INIT($4000);
+ IF (E==0) { E=IOCS_GINIT(640,200,16); }
+ IF (E==0) { E=IOCS_CLS(0); }
+ IF (E==0) { E=IOCS_PSET(40,40,7); }
+ IF (E==0) { E=IOCS_LINE(40,40,200,100,4); }
+ IF (E==0) { E=IOCS_BOX(220,40,400,140,2,0); }
+ IF (E==0) { PRINT("PRESS A KEY",/); INKEY(0); }
+ IOCS_CLS(0);
+ IOCS_INITSCREEN();
+ RETURN(E);
+}

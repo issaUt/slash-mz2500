@@ -16,9 +16,10 @@ mem
 
 GFREE を主記憶に足さないでください。ドライバの前後で比較すると常駐分を見積もれます。
 
-## 利用条件
+## 収録先
 
-`bin/mem`　追加・6000　slashCMD 6　6000h　5,481 バイト
+- 4000h版　`DISK1` の `bin/mem`（HDDでは `HD1:bin/mem`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/mem`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -28,4 +29,4 @@ GFREE を主記憶に足さないでください。ドライバの前後で比�
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

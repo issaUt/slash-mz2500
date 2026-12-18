@@ -37,4 +37,4 @@ less HOST:docs/NOTES.TXT
 
 ---
 
-[アプリ一覧](README.md) ・ [less の書式](../docs/commands/file/less.md) ・ [総合目次](../docs/README.md) ・ [困ったとき](../docs/FAQ.md)
+[アプリ一覧](README.md) ・ [less の書式](../docs/commands/file/less.md) ・ [総合目次](../docs/README.md) ・ [トラブル対処](../docs/getting-started/TROUBLESHOOTING.md)

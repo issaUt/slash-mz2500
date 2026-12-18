@@ -16,9 +16,10 @@ tree FD1:bin/
 
 深いディスクでは読込みが増えます。直下だけの調査には ls が便利です。
 
-## 利用条件
+## 収録先
 
-`bin/tree`　追加・6000　slashCMD 6　6000h　4,929 バイト
+- 4000h版　`DISK1` の `bin/tree`（HDDでは `HD1:bin/tree`）
+- 6000h版　`BASIC_SLASH.D88` の `bin/tree`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -28,4 +29,4 @@ tree FD1:bin/
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

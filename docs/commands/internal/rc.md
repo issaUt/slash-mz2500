@@ -17,12 +17,12 @@ path
 
 起動時に動かした外部コマンドやドライバ登録の再実行は個別に確認してください。
 
-## 利用条件
+## 対応版
 
-シェル内蔵　4000h
+4000h版のシェルに内蔵
 
 [関連する解説](../../shell/BASIC.md)　[help](help.md) ・ [history](history.md) ・ [exit](exit.md) ・ [cls](cls.md) ・ [width](width.md) ・ [cgen](cgen.md) ・ [set](set.md) ・ [path](path.md) ・ [pwd](pwd.md) ・ [cd](cd.md) ・ [run](run.md) ・ [run40](run40.md)
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)

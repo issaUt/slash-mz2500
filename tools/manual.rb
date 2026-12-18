@@ -6,7 +6,7 @@ require 'fileutils'
 require 'kramdown'
 require 'kramdown-parser-gfm'
 Dir.chdir(File.expand_path('..', __dir__))
-files = Dir['docs/**/*.md'].select { |p| p.match?(%r{^docs/(README.md|FAQ.md|(?:commands|shell|getting-started|languages|development|tutorials|hardware)/.+\.md)$}) }
+files = Dir['docs/**/*.md'].select { |p| p.match?(%r{^docs/(README.md|(?:commands|shell|getting-started|languages|development|tutorials|hardware)/.+\.md)$}) }
 files.sort_by! { |p| [p=='docs/README.md' ? 0 : 1, p] }
 files.concat(Dir['manuals/*.md'].sort_by { |p| [p == 'manuals/README.md' ? 0 : 1, p] })
 ids = files.each_with_index.to_h { |p,i| [p,"s#{i}"] }

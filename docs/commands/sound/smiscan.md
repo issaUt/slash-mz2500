@@ -4,21 +4,22 @@
 smiscan file.smi
 ~~~
 
-MIDI出力を用意し、drvmidi の登録状態を確認します。SMI ストリームを読み、演奏に入る前に入力形式を調べます。読込みの失敗と出力機器の問題を分けるのに便利です。
+SMI1形式のストリームを検査します。MIDI出力やdrvmidiの登録は不要です。読込みの失敗と出力機器の問題を分けるのに便利です。
 
 ## 操作例
 
 ~~~text
-smiscan FD2:smusic/testdata/MONITOR.SMI
+smiscan FD2:smusic/testdata/BWV846.SMI
 ~~~
 
 ## 注意点
 
-検査に成功しても実時間の発音は別途確認が必要です。
+SMI2形式の `MONITOR.SMI` は検査対象外です。`smimon` で再生を確認してください。検査に成功しても実時間の発音は別途確認が必要です。
 
-## 利用条件
+## 収録先
 
-`smusic/smiscan`　追加・6000　slashCMD 6　6000h　7,111 バイト
+- 4000h版　`DISK1` の `smusic/smiscan`（HDDでは `HD1:smusic/smiscan`）
+- 6000h版　`BASIC_SLASH.D88` の `smusic/smiscan`
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 
@@ -28,4 +29,4 @@ smiscan FD2:smusic/testdata/MONITOR.SMI
 
 ---
 
-[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [困ったとき](../../FAQ.md)
+[総合目次](../../README.md) ・ [コマンド一覧](../README.md) ・ [トラブル対処](../../getting-started/TROUBLESHOOTING.md)
