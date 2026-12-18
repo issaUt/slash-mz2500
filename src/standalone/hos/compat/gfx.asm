@@ -5,22 +5,10 @@ entry:
  jp graphentry
  jp fncentry
 graphentry:
- push bc
- push de
- push hl
- push ix
- push iy
  push af
- ld a,i
- di
- jp po,off
- ld a,0fbh
- jr saveiff
-off: xor a
-saveiff:
- ld (restore),a
- push hl
- pop ix
+ xor a
+ jp joinentry
+normaldispatch:
  ; Indexed dispatch. Unassigned services share the original error exit.
  ld a,c
  sub 45h
@@ -40,21 +28,10 @@ dispatch:
  inc hl
  ld d,(hl)
  pop af
- ld hl,done
- push hl
  push de
  ret
 invalid:
  pop af
- call bad
-done:
- pop iy
- pop ix
- pop hl
- pop de
- pop bc
-restore: nop
- ret
 bad: ld a,0f2h
  scf
  ret

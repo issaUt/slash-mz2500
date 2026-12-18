@@ -15,7 +15,7 @@ split7 equ 1
  include "rows02.inc"
  include "glyph02.inc"
 pool02end:
- if $ > 5900h
+ if $ > joinvars
  .error Private work overlap
  endif
  org 5e00h

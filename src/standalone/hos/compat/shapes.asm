@@ -251,16 +251,24 @@ paint:
  ld a,(ix+9)
  and 15
  ld (ink),a
- call map
- ld e,0
- ld a,7
- call gwrite
+ ld l,(ix+4)
+ ld h,(ix+5)
+ ld c,(ix+6)
+ ld b,0
+ ld de,gtemp+64
+ call usercopy
+ ld a,(ix+6)
+ ld (gtemp+80),a
  ld l,(ix+0)
  ld h,(ix+1)
  ld (px),hl
  ld l,(ix+2)
  ld h,(ix+3)
  ld (py),hl
+ call map
+ ld e,0
+ ld a,7
+ call gwrite
  xor a
  ld (seedodd),a
  ld hl,workbase
@@ -338,10 +346,7 @@ openrun:
  inc (iy+0)
  call seedroom
  jr nc,spaceleft
- pop hl
- pop hl
- call finish
- jp bad
+ jp paintfail
 spaceleft:
  jp pushseed
 ; seedbuf is defined in work02.inc
@@ -359,6 +364,7 @@ readcolor:
  ret
 samplepixel:
  call address
+sharednibble:
  ; Direct read latches all planes. Memory returns blue (reg 07h=0).
  ld d,0
  ld a,(hl)
@@ -388,9 +394,9 @@ compareink:
  ld a,(ink)
  cp d
  jr z,blocked
- ld l,(ix+4)
- ld h,(ix+5)
- ld b,(ix+6)
+ ld hl,gtemp+64
+ ld a,(gtemp+80)
+ ld b,a
 boundloop:
  ld a,(hl)
  cp d

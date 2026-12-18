@@ -1,4 +1,4 @@
-; Independent additions. 47h carry reads through saved HL/DE in graphentry.
+; 47h carry returns HL/DE via the common graphics exit.
 ; ALGO writes the current position directly to the IOCS work area.
 gx equ 0d03h
 gy equ 0d05h
@@ -13,17 +13,10 @@ possv:
  xor a
  ret
 posread:
- ld hl,6
- add hl,sp
- ld de,(gy)
- ld (hl),e
- inc hl
- ld (hl),d
- inc hl
- ld de,(gx)
- ld (hl),e
- inc hl
- ld (hl),d
+ ld hl,(gy)
+ ld (joinhl),hl
+ ld hl,(gx)
+ ld (joinde),hl
  xor a
  ret
 
@@ -240,7 +233,7 @@ textdone:
 fontaddr:
  call originalpage
  ld hl,(source)
- ld a,(hl)
+ call userread
  inc hl
  ld (source),hl
  ld l,a
@@ -282,7 +275,7 @@ rowbits:
  jr z,fontrow
  call originalpage
  ld hl,(source)
- ld a,(hl)
+ call userread
  inc hl
  ld (source),hl
  ret

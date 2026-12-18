@@ -26,7 +26,7 @@ hook:
  ld a,5ch
  ld (de),a
  djnz hook
- ; 03hを窓2へ。両バンクで同じ位置にブリッジを置く。
+ ; Load physical 03 through slot 2. Code runs in slot 3, entries via 02.
  ld a,2
  out (0b4h),a
  inc a
@@ -35,12 +35,8 @@ hook:
  ld hl,graph
  ld de,4000h
  call group
- ld hl,bridge
- ld de,5c00h
- ld bc,bend-bridge
- ldir
  ld hl,ids
- ld de,4000h
+ ld de,5c09h
 register:
  ld a,(hl)
  or a
@@ -59,8 +55,11 @@ register:
  inc hl
  ld (hl),d
  inc hl
- ld (hl),3
+ ld (hl),2
  pop hl
+ inc de
+ inc de
+ inc de
  inc de
  inc de
  inc de

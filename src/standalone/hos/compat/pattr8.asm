@@ -42,7 +42,7 @@ ptbounds:
  ld a,(grows)
  ld c,a
  ld b,0
- ldir
+ call usercopy
  ld (source),hl
  call address
  ; HL = first byte, C = logical page, E = 1 << (X mod 8)

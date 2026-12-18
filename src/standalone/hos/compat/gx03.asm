@@ -1,100 +1,16 @@
 native03 equ 1
- include "work03.inc"
  include "iocswork.inc"
-; Bank 03, entered through standard three-byte IOCS vectors.
- org 4000h
- jp posck
- jp point
- jp crep
- jp move
- jp pri
- jp cocnv
- jp hroll
- jp draw03
- db "GX03",3
-draw03:
- push af
- ld a,c
- jr enter
-posck: push af
- ld a,46h
- jr enter
-point: push af
- ld a,4eh
- jr enter
-crep: push af
- ld a,57h
- jr enter
-move: push af
- ld a,5bh
- jr enter
-pri: push af
- ld a,5ch
- jr enter
-cocnv: push af
- ld a,5fh
- jr enter
-hroll: push af
- ld a,60h
-enter:
- ld (svc),a
- ld a,i
- di
- jp po,noei
- ld a,0fbh
- jr setiff
-noei:
- xor a
-setiff:
- ld (leaveiff),a
- pop af
- ld (inputde),de
- ld (inputbc),bc
- ld (inputa),a
- push af
- pop bc
- ld a,c
- and 1
- ld (inputcy),a
- push hl
- push ix
- push iy
- push hl
- pop ix
- ld (usersp),sp
- ld sp,5ff0h
- in a,(0b4h)
- ld (selector),a
+ include "work03.inc"
+ include "joined.inc"
+ org 6000h
  ld a,4
  out (0b4h),a
  in a,(0b5h)
  ld (oldbank),a
+ ld (mapped),a
  xor a
  ld (paired),a
  ld (arraymapped),a
- ld a,2
- call bank
- ld hl,(93f5h)
- ld de,8000h
- add hl,de
- ld de,mode
- ld bc,9
- ldir
- ld hl,(93f7h)
- ld de,8000h
- add hl,de
- ld de,left
- ld bc,8
- ldir
- ld hl,(93f9h)
- ld de,8000h
- add hl,de
- ld a,(hl)
- ld (pagebase),a
- ld a,(93feh)
- ld (block),a
- ld a,(oldbank)
- call bank
  ld a,(svc)
  cp 4ah
  jp z,pattern03
@@ -165,16 +81,8 @@ skip6:
 onepage:
  ld a,(oldbank)
  call bank
- ld a,(selector)
- out (0b4h),a
  pop af
- ld sp,(usersp)
- pop iy
- pop ix
- pop hl
- ld bc,(inputbc)
- ld de,(inputde)
-leaveiff: nop
+ ld sp,59feh
  ret
 bank:
  push af
@@ -209,24 +117,7 @@ bank:
 checkxy:
  ld (px),hl
  ld (py),de
- ld de,(left)
- or a
- sbc hl,de
- ret c
- ld hl,(right)
- ld de,(px)
- sbc hl,de
- ret c
- ld hl,(py)
- ld de,(top)
- sbc hl,de
- ret c
- ld hl,(bottom)
- ld de,(py)
- sbc hl,de
- ret
-; px is in work03.inc
-; py is in work03.inc
+ jp inside
 initread:
  ld a,7
  out (0bch),a
@@ -303,7 +194,7 @@ selectpage:
  jp bank
 readpixel:
  call address
- call nibble
+ call sharednibble
  ld b,a
  ld a,(mask)
  cp 255
@@ -315,32 +206,8 @@ readpixel:
  rlca
  ld b,a
  call lowerhalf
- call nibble
+ call sharednibble
  or b
- ret
-nibble:
- ld d,0
- ld a,(hl)
- and e
- neg
- rr d
- in a,(0bdh)
- and e
- neg
- rr d
- in a,(0beh)
- and e
- neg
- rr d
- in a,(0bfh)
- and e
- neg
- rr d
- ld a,d
- rrca
- rrca
- rrca
- rrca
  ret
 writepixel:
  push af
@@ -454,9 +321,12 @@ identity:
  add hl,de
 pairs:
  dec hl
- ld a,(hl)
+ call userread
+ push af
  dec hl
- ld e,(hl)
+ call userread
+ ld e,a
+ pop af
  push hl
  ld hl,workbase
  add hl,de
@@ -631,7 +501,6 @@ validate:
  ld (iy+3),h
  ret
 invalid:
- ld sp,5ff0h
  jp error
 firstxy:
  ld l,(iy+0)
@@ -674,5 +543,4 @@ lastxy:
  include "display03.asm"
  include "draw03.asm"
 
- include "lease.inc"
  include "more.asm"

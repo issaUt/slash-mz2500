@@ -140,7 +140,7 @@ exact:
 ; code is in work03.inc
 decode:
  ld e,a
- ld a,(block)
+ ld a,(53feh)
  ld d,a
  ld hl,0
  ld b,3

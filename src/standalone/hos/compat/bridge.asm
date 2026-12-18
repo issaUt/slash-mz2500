@@ -1,9 +1,52 @@
-; Copied to the same PC range in 02 and 03. Normal calls stay in 02.
+; Single dispatcher in 02. Direct service entries follow CRTI.
  org 5c00h
- jp route
- jp crti
-route:
+ jp autoentry
+ jp crtentry
+ include "joinaddr.inc"
+ jp extentry
  push af
+ ld a,46h
+ jp joinentry
+ push af
+ ld a,4eh
+ jp joinentry
+ push af
+ ld a,57h
+ jp joinentry
+ push af
+ ld a,5bh
+ jp joinentry
+ push af
+ ld a,5ch
+ jp joinentry
+ push af
+ ld a,5fh
+ jp joinentry
+ push af
+ ld a,60h
+ jp joinentry
+ if $ != jointail
+ .error Dispatcher address changed
+ endif
+ cp 1
+ jr z,route
+ cp 2
+ jp z,crti
+ pop af
+ jp 6000h
+autoentry:
+ push af
+ ld a,1
+ jp joinentry
+crtentry:
+ push af
+ ld a,2
+ jp joinentry
+extentry:
+ push af
+ ld a,c
+ jp joinentry
+route:
  ld a,(0cedh)
  bit 5,a
  jp nz,extended
@@ -134,44 +177,16 @@ isarc:
  jp nz,extended
 
 normal:
- pop af
- jp 4000h
+ jp normaldispatch
 extended:
+ ld a,c
+ ld (joinsvc),a
  pop af
- push af
- ld a,i
- di
- jp po,off
- ld a,0fbh
- jr irq
-off: xor a
-irq:
- ld (restore),a
- in a,(0b4h)
- ld (saved),a
- ld a,2
- out (0b4h),a
- ld a,3
- out (0b5h),a
- ; Executing the identical copy in 03, caller's stack remains visible.
- pop af
- call 4015h
- push af
- ld a,2
- out (0b4h),a
- out (0b5h),a
- ld a,(saved)
- out (0b4h),a
- pop af
-restore: nop
- ret
-saved: db 0
+ jp 6000h
 
 ; CRTI accepts a zero-terminated CRT2: string or its suffix.
 crti:
- push bc
- push de
- push hl
+ pop af
  call skip
  and 0dfh
  cp 43h
@@ -237,16 +252,9 @@ next:
 invalid:
  ld a,0f2h
  scf
- jr done
-apply:
- ld c,51h
- or a
- call 4000h
-done:
- pop hl
- pop de
- pop bc
  ret
+apply:
+ jp init
 skip:
  ld a,(hl)
  cp 32

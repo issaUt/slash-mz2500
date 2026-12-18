@@ -1,27 +1,6 @@
  include "lease.inc"
 poolold3: db 0
 poolsel: db 0
-; Save stack before hiding caller memory. Private stack grows down from 5A00.
-poolenter:
- in a,(0b4h)
- ld (poolsel),a
- ld a,3
- out (0b4h),a
- in a,(0b5h)
- ld (poolold3),a
- ld a,3
- out (0b4h),a
- ld a,workbank
- out (0b5h),a
- ret
-poolleave:
- ld a,3
- out (0b4h),a
- ld a,(poolold3)
- out (0b5h),a
- ld a,(poolsel)
- out (0b4h),a
- ret
 seedroom:
  ld hl,(tailptr)
  ld de,workbase+workbytes
@@ -36,23 +15,17 @@ seedfits:
  or a
  ld hl,(tailptr)
  ret
+paintfail:
+ ld sp,59feh
+ call finish
+ jp bad
 paintdone:
  jp finish
-; Transfer: stage arguments while original slot 3 is visible.
 trbegin:
- ld (callertr+1),sp
- ld sp,5a00h
  push ix
  pop hl
- ld de,gtemp+25
- ld bc,17
- ldir
- call poolenter
- ld hl,workbase
- push hl
- pop ix
- ex de,hl
- ld hl,gtemp+25
+ ld de,workbase
+ ld ix,workbase
  ld bc,17
  ldir
  push de
@@ -61,17 +34,10 @@ trbegin:
  call map
  jp trmappedstart
 trend:
- call finish
- or a
- jr trleave
+ jp finish
 trerror:
  call finish
- scf
-trleave:
- call poolleave
-callertr: ld sp,0
- jp c,bad
- jp ok
+ jp bad
 trreadyaux equ 5e97h
 trdirect:
  cp 60h
@@ -164,3 +130,109 @@ popseed:
 popfirst:
  ld (tailptr),hl
  jp seedread
+; 02 stays visible throughout. A nested caller pointer may refer to
+; the hidden page. Only the individual byte access remaps slot 3.
+usercopy:
+ ld a,h
+ and 0e0h
+ cp 60h
+ jr z,userbyte
+ ldir
+ ret
+userbyte:
+ call userread
+ ld (de),a
+ inc de
+ inc hl
+ dec bc
+ ld a,b
+ or c
+ jr nz,userbyte
+ ret
+userread:
+ push bc
+ call leasetable
+ pop bc
+ ret
+; Single entry and exit. FNC at 4003h is not a graphics service.
+joinsvc equ gtemp+96
+joincy equ gtemp+97
+joinflags equ gtemp+98
+joina equ joinflags+1
+joinbc equ gtemp+100
+joinde equ gtemp+102
+joinhl equ gtemp+104
+joinentry:
+ ld (joinsvc),a
+ ld a,i
+ di
+ jp po,joindi
+ ld a,0fbh
+ jr joiniff
+joindi:
+ xor a
+joiniff:
+ ld (joinret),a
+ ld (joinbc),bc
+ ld (joinde),de
+ ld (joinhl),hl
+ pop bc
+ ld (joinflags),bc
+ ld a,c
+ and 1
+ ld (joincy),a
+ push ix
+ push iy
+ ld (joinsp+1),sp
+ ld sp,5a00h
+ ; Copy a hidden descriptor into the bottom of the private stack page.
+ ; 54h has the largest list (count + 16 x 4). Others fit in 24 bytes.
+ ld a,h
+ and 0e0h
+ cp 60h
+ jr nz,visible
+ ld de,5900h
+ ld bc,65
+ ldir
+ ld hl,5900h
+visible:
+ push hl
+ pop ix
+ in a,(0b4h)
+ ld (poolsel),a
+ ld a,3
+ out (0b4h),a
+ in a,(0b5h)
+ ld (poolold3),a
+ ld a,3
+ out (0b4h),a
+ out (0b5h),a
+ ld hl,joinleave
+ push hl
+ ld hl,(joinflags)
+ push hl
+ push ix
+ pop hl
+ ld bc,(joinbc)
+ ld de,(joinde)
+ ld a,(joinsvc)
+ or a
+ jp z,normaldispatch
+ jp jointail
+joinleave:
+ push af
+ ld a,3
+ out (0b4h),a
+ ld a,(poolold3)
+ out (0b5h),a
+ ld a,(poolsel)
+ out (0b4h),a
+ pop af
+joinsp: ld sp,0
+ pop iy
+ pop ix
+ ld bc,(joinbc)
+ ld de,(joinde)
+ ld hl,(joinhl)
+joinret: nop
+ ret

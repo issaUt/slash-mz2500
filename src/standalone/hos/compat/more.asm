@@ -27,7 +27,7 @@ planesok:
  and c
  jp nz,error
  ld de,workbase
- ldir
+ call usercopy
  ret
 tilerow:
  ld hl,(ay)
@@ -354,14 +354,14 @@ discover:
  ld b,0
  ld l,(ix+4)
  ld h,(ix+5)
- ld a,(hl)
+ call userread
  ld (borderfirst+1),a
  inc hl
  ld (borderlist),de
  ld a,c
  or a
  jr z,queuebase
- ldir
+ call usercopy
 queuebase:
  ld (spanbase),de
  ld (tail),de
@@ -723,7 +723,7 @@ divpt:
  pop hl
  pop bc
  ld iy,workbase
- ldir
+ call usercopy
  call initwrite
 ptglyph:
  ld hl,(0d05h)
@@ -873,7 +873,7 @@ sines:
 ; trhalf is in work03.inc
 ; trbyte is in work03.inc
 transfer03:
- ; Native 03 keeps the caller window visible.
+ ; IX already addresses a visible descriptor.
  ld hl,workbase
  ex de,hl
  push ix
@@ -1230,7 +1230,7 @@ traccess:
  cp 60h
  jp c,trfail
  cp 80h
- jr c,trready
+ jr c,trslot
  cp 0a0h
  jr nc,trready
  call originalpage
@@ -1261,7 +1261,7 @@ trmapped:
  cp 60h
  jr c,trtablefail
 trtable:
- ld a,(hl)
+ call userread
  pop hl
  cp 32
  jr nc,trfail
@@ -1284,6 +1284,11 @@ arrready:
  and 31
  or 0c0h
  ld h,a
+ jr trready
+trslot:
+ pop af
+ call userio
+ jr trnext
 trready:
 
  pop af
@@ -1291,6 +1296,7 @@ trready:
  ld (hl),a
 trfetch:
  ld a,(hl)
+trnext:
  ld hl,(trptr)
  inc hl
 trincdone:
