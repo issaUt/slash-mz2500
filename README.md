@@ -14,11 +14,11 @@ slash は、SHARP MZ-2500 で動作する独自のOS環境です。MZ-2500のフ
 
 ## 4000h 独立起動版
 
-この開発版（slash 0.30 ／ kernel 0.7）は、付属の互換IOCSを使い、**BASIC-M25のシステムディスクなしでFDまたはHDDから起動できます。**
+slash 0.30（kernel 0.7）は、付属の互換IOCSを使い、**BASIC-M25のシステムディスクなしでFDまたはHDDから起動できます。**
 
 エミュレータではMZ-2500モードを選び、お手元の `IPL.ROM` と `KANJI.ROM` を指定してください。ROM、BASIC-M25、純正ALGOは同梱していません。[純正ALGOアプリを追加する](docs/tutorials/ALGO.md)場合は、BASIC-M25のシステムディスクが必要です。
 
-公開版0.29の独立起動HDDには[更新専用FDの手順](docs/commands/system/sys.md)があります。0.28からの移行とは手順が異なります。
+[0.30のダウンロード](https://github.com/issaUt/slash-mz2500/releases/tag/v0.30)から、新規導入用のフルセットまたは更新専用FDを取得できます。0.29の独立起動HDDには[更新専用FDの手順](docs/commands/system/sys.md)があります。0.28からの移行とは手順が異なります。
 
 ## 起動方法
 
