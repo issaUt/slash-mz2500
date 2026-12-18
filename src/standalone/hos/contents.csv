@@ -1,7 +1,7 @@
 media,path,bytes
 DISK1,NOTICE.TXT,3734
 DISK1,bin/ERRORS.MSG,3342
-DISK1,bin/algo,1907
+DISK1,bin/algo,1869
 DISK1,bin/algoinst,1040
 DISK1,bin/args,4452
 DISK1,bin/attr,8011
