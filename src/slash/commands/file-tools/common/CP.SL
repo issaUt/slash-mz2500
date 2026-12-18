@@ -16,7 +16,7 @@ MAIN()
   CC_VERSION=ARGV[1];
   IF ((CC_VERSION[0]==45) AND (CC_VERSION[1]==86) AND (CC_VERSION[2]==0)) { PRINT("cp 0.25 common-I/O",/);RETURN 0; }
  }
- IF (RAW_OPTIONS()==0) { PRINT("cp [-obj|-btx|-bsd|-brd] [-lHHHH] [-xHHHH] src dst",/);RETURN 2; }
+ IF (RAW_OPTIONS()==0) { PRINT("cp [-f] [-obj|-btx|-bsd|-brd] [-lHHHH] [-xHHHH] src dst",/);RETURN 2; }
  CC_STATUS=CC_NORMALIZE();IF (CC_STATUS!=0) { PRINT("cp: invalid path ",HEX4$(CC_STATUS),/);RETURN 2; }
  IF ((CC_BACKEND>1) OR (CC_DEST_BACKEND>1)) { PRINT("cp: device unavailable",/);RETURN 3; }
  IF ((CC_DEST_FLAGS AND 2)!=0) { PRINT("cp: wildcard destination invalid",/);RETURN 2; }
