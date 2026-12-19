@@ -1,5 +1,4 @@
-; 独立起動・40KBアプリ用の実験ブリッジ。FIX版は変更しない。
-; 標準ローダーが用意した低位スタックを維持する。
+; 独立起動版の低位ブリッジ。4000h以上は実行時にアプリへ渡す。
 ORG 02000H
     JP BOOT_START
     DB 'slashBT5'
@@ -92,7 +91,7 @@ IPL_MARK:
     LD DE,0580H
     LD BC,8
     LDIR
-    ; 自分が確保した6000h..FFFFhだけを初期化。コード/スタックは範囲外。
+    ; アプリが4000h～FFFFhを使っても復帰できるように低位スタックを使う。
     LD HL,(BOOT_SP)
     LD (0592H),HL
     LD HL,BOOT_RETURN
@@ -111,8 +110,31 @@ IPL_MARK:
     LD HL,27FFH
     LD (HL),0
     LD (0596H),HL
-    LD A,1
-    LD (READY),A
+#IF DIRECT_OBJ.@EXISTS
+    ; 専用FDではシェルの代わりに展開された起動名を低位に保持する。
+    LD HL,4000H
+    LD DE,LARGE_NAME
+    LD BC,22
+    LDIR
+    LD HL,BOOT_ERROR
+    LD (059EH),HL
+    CALL OPEN_LOCAL
+    CALL READ_LOCAL
+    JR C,BAD_IMAGE
+    LD HL,(APP_ENTRY)
+    LD BC,0
+    LD DE,0
+    CALL LARGE_CALL
+BOOT_RETURN:
+    LD SP,(BOOT_SP)
+    EI
+    JR STOP
+BAD_IMAGE:
+    LD DE,IMAGE_ERROR
+    RST 18H
+    DB 05H
+    JR BOOT_RETURN
+#ELSE
 START_SLASH:
     LD HL,BOOT_ERROR
     LD (059EH),HL
@@ -133,18 +155,11 @@ WAIT_COMMAND:
     CP 'R'
     JR Z,START_SLASH
     JR WAIT_COMMAND
-BAD_IMAGE:
-    RST 18H
-    DB 43H
-    LD DE,IMAGE_ERROR
-    JR BOOT_FAIL
+#ENDIF
 BOOT_ERROR:
     LD (LAST_ERROR),A
     DI
     LD SP,(BOOT_SP)
-    LD A,(READY)
-    OR A
-    JR Z,LOAD_FAILED
     EI
     LD DE,APP_ERROR
     RST 18H
@@ -152,46 +167,8 @@ BOOT_ERROR:
     LD A,(LAST_ERROR)
     CALL HEX_BYTE
     JP BOOT_RETURN
-LOAD_FAILED:
-    LD DE,IO_ERROR
-BOOT_FAIL:
-    PUSH DE
-    DI
-    LD HL,OLD_CPU
-    LD BC,08B5H
-    XOR A
-    OUT (0B4H),A
-    OTIR
-    LD HL,OLD_SOFT
-    LD DE,0570H
-    LD BC,24
-    LDIR
-    LD A,(OWNED)
-    OR A
-    JR Z,FAILED_CLEAN
-    LD B,A
-    LD IX,PAGES
-FREE_PAGE:
-    LD A,(IX+0)
-    INC IX
-    LD H,5
-    ADD A,40H
-    LD L,A
-    LD (HL),40H
-    DJNZ FREE_PAGE
-FAILED_CLEAN:
-    POP DE
-    EI
-    RST 18H
-    DB 05H
 STOP:
     HALT
-    JR STOP
-BAD_STACK:
-    EI
-    LD DE,STACK_ERROR
-    RST 18H
-    DB 05H
     JR STOP
 REFERENCED:
     LD A,(HL)
@@ -221,26 +198,15 @@ HEX_OUTPUT:
     RST 18H
     DB 03H
     RET
-DIAG_TEXT: DB 13,10,'BOOT SP=',0
-MAP_TEXT: DB ' CPU=',0
-FILE_NAME: DB 'SLASH',0
 RETURN_TEXT: DB 13,10,'slash returned to boot bridge; R to restart',13,10,0
-NO_MEMORY: DB 'boot: no RAM',13,10,0
-IO_ERROR: DB 'boot: IOCS load error',13,10,0
-IMAGE_ERROR: DB 'boot: invalid slash image',13,10,0
-STACK_ERROR: DB 'boot: low stack / block0 required',13,10,0
+IMAGE_ERROR: DB 'boot: invalid OBJ address or size',13,10,0
 APP_ERROR: DB 'boot: uncaught IOCS error ',0
 BOOT_SP: DW 0
 LAST_ERROR: DB 0
-OWNED: DB 0
-READY: DB 0
-PAGES: DS 6
-OLD_CPU: DS 8
 NEW_CPU: DB 0,14,8,9,10,11,12,13
-OLD_SOFT: DS 24
     DB 0
 
-; 6000h..FFFFhをアプリへ明け渡す間も、slot1の低位ブリッジは残す。
+; 4000h..FFFFhをアプリへ明け渡す間も、slot1の低位ブリッジは残す。
 LARGE_ENTRY:
     LD (SAVED_SP),SP
     LD (SAVED_IX),IX
@@ -317,30 +283,11 @@ LARGE_CWD_TERMINATE:
     LD HL,LARGE_NAME
     CALL 030BFH
     JP Z,LARGE_HOST
-    LD HL,LARGE_NAME
-    LD DE,0A01H
-    LD BC,64
-    LDIR
-    LD DE,0A01H
-    LD B,0
-    LD HL,LARGE_NAME
-LARGE_LENGTH:
-    LD A,(HL)
-    OR A
-    JR Z,LARGE_OPEN
-    INC HL
-    INC B
-    JR LARGE_LENGTH
-LARGE_OPEN:
-    RST 18H
-    DB 2DH
-    RST 18H
-    DB 2FH
+    CALL OPEN_LOCAL
     LD A,(0800H)
     CP 1
     JP NZ,LARGE_BAD_IMAGE
     LD HL,(0816H)
-    LD (APP_ENTRY),HL
     LD A,(084BH)
     CP 79
     JR NZ,BR_LOCAL
@@ -353,11 +300,15 @@ LARGE_OPEN:
     LDIR
     JP LARGE_HOST
 BR_LOCAL:
+    ; slashAPP は従来どおり、配置先・入口・フッターを照合する。
+    LD A,(02EFFH)
+    OR A
+    JR Z,BR_RAW
     LD DE,04000H
     OR A
     SBC HL,DE
     JR Z,LARGE_ADDRESS_OK
-    LD HL,(APP_ENTRY)
+    LD HL,(0816H)
     LD DE,06000H
     OR A
     SBC HL,DE
@@ -368,44 +319,16 @@ LARGE_ADDRESS_OK:
     SBC HL,DE
     JP NZ,LARGE_BAD_IMAGE
     LD HL,(0814H)
-    LD A,(02EFFH)
-    OR A
-    JR Z,LARGE_RAW_SIZE
     LD DE,17
     OR A
     SBC HL,DE
     JP C,LARGE_BAD_IMAGE
-    LD HL,(0814H)
-LARGE_RAW_SIZE:
-    LD A,H
-    OR L
-    JP Z,LARGE_BAD_IMAGE
-    LD DE,(APP_ENTRY)
-    ADD HL,DE
-    JR NC,LARGE_SIZE_OK
-    LD A,H
-    OR L
-    JP NZ,LARGE_BAD_IMAGE
-LARGE_SIZE_OK:
-    LD DE,LARGE_START_TEXT
-    RST 18H
-    DB 05H
-    LD B,2
-    RST 18H
-    DB 23H
-    DI
-    LD HL,04000H
-    LD DE,04001H
-    LD BC,0BFFFH
-    LD (HL),0
-    LDIR
-    EI
-    JP LOAD_LOCAL
-    NOP
-    NOP
+BR_RAW:
+    CALL READ_LOCAL
+    JP C,LARGE_BAD_IMAGE
 LARGE_VALIDATE:
     LD SP,(SAVED_SP)
-    LD HL,(APP_ENTRY)
+    LD HL,(APP_LOAD)
     LD BC,(0814H)
     CALL 03000H
     JP C,LARGE_BAD_IMAGE
@@ -427,12 +350,17 @@ LARGE_RETURN:
     DB 05H
     JP LARGE_RESTART
 LARGE_BAD_IMAGE:
+    ; シェル復帰後に一度だけ表示する。run 実行中に run を勧めない。
+    LD A,(02EFFH)
+    OR A
     LD A,3
+    JR NZ,IMAGE_STATUS
+    LD A,7
+IMAGE_STATUS:
     LD (LARGE_STATE),A
     RST 18H
     DB 43H
-    LD DE,LARGE_IMAGE_TEXT
-    JP LARGE_FAIL_TEXT
+    JP LARGE_RESTART
 ; HOST APP streams use the shell's reserved slot7 for context+buffer while all
 ; six application pages are populated through a temporary C000h target window.
 LARGE_HOST:
@@ -469,6 +397,7 @@ LARGE_HOST_DONE:
     OR L
     JR NZ,LARGE_HOST_FAIL
     LD HL,4000H
+    LD (APP_LOAD),HL
     LD (APP_ENTRY),HL
     LD HL,(03590H)
     LD (0814H),HL
@@ -502,11 +431,6 @@ LARGE_ERROR:
     RST 18H
     DB 03H
     JP LARGE_RESTART
-LARGE_FAIL_TEXT:
-    LD SP,(SAVED_SP)
-    EI
-    RST 18H
-    DB 05H
 LARGE_RESTART:
     JP RESTORE_SHELL
 LARGE_MAP:
@@ -531,6 +455,7 @@ LARGE_MAP:
 ROOT_NAME: DB 'FD1:',0
 LARGE_NAME: DS 66
 LARGE_BAD_NAME: DB 'run: name too long',13,0
+RAW_IMAGE_TEXT: DB 'run: check OBJ type, LOAD, EXEC and size',13,0
 LARGE_IMAGE_TEXT: DB 'exec: unsupported image (legacy: use run)',13,0
 LARGE_ERROR_TEXT: DB 'run: IOCS error ',0
 LARGE_START_TEXT: DB 'exec: starting',13,0
@@ -548,6 +473,9 @@ LARGE_REPORT:
     JR Z,LARGE_REPORT_HOST
     CP 5
     LD DE,APP_MEMORY_TEXT
+    JR Z,LARGE_REPORT_TEXT
+    LD DE,RAW_IMAGE_TEXT
+    CP 7
     JR Z,LARGE_REPORT_TEXT
     LD DE,LARGE_IMAGE_TEXT
     CP 3
@@ -733,6 +661,7 @@ APP_FREED:
     LD SP,(SAVED_SP)
     EI
     RET
+APP_LOAD: DW 0
 APP_ENTRY: DW 0
 APP_OWNED: DB 0
 APP_CPU: DS 8
@@ -747,11 +676,70 @@ CWD_LENGTH: DB 0
 APP_MEMORY_TEXT: DB "run: no RAM",13,0
 
 
-LOAD_LOCAL:
+OPEN_LOCAL:
+    LD HL,LARGE_NAME
+    LD DE,0A01H
+    LD BC,64
+    LDIR
+    LD DE,0A01H
+    LD B,0
+    LD HL,LARGE_NAME
+LARGE_LENGTH:
+    LD A,(HL)
+    OR A
+    JR Z,LARGE_OPEN
+    INC HL
+    INC B
+    JR LARGE_LENGTH
+LARGE_OPEN:
+    RST 18H
+    DB 2DH
+    RST 18H
+    DB 2FH
+    RET
+
+; run と専用FDで同じOBJディレクトリを解釈。失敗時はCY=1。
+READ_LOCAL:
+    LD A,(0800H)
+    CP 1
+    JR NZ,INVALID_LOCAL
+    LD DE,(0816H)
+    LD A,D
+    CP 40H
+    RET C
+    LD (APP_LOAD),DE
+    LD (LOAD_TO),DE
+    ; EXEC - LOAD < 長さ。空ファイルもここで拒否する。
+    LD HL,(0818H)
+    LD (APP_ENTRY),HL
+    OR A
+    SBC HL,DE
+    RET C
+    LD BC,(0814H)
+    OR A
+    SBC HL,BC
+    JR NC,INVALID_LOCAL
+    LD H,D
+    LD L,E
+    ADD HL,BC
+    JR NC,LOCAL_FITS
+    LD A,H
+    OR L
+    JR NZ,INVALID_LOCAL
+LOCAL_FITS:
+#IF !DIRECT_OBJ.@EXISTS
+    LD DE,LARGE_START_TEXT
+    RST 18H
+    DB 05H
+#ENDIF
+    LD B,2
+    RST 18H
+    DB 23H
+    DI
+    CALL LARGE_CLEAR
+    EI
     ; FS06 uses 4000h-7FFFh during the IOCS call. Stage a sector
     ; below that window and copy it only after the app map returns.
-    LD HL,(APP_ENTRY)
-    LD (LOAD_TO),HL
     LD BC,(081EH)
     LD DE,(0814H)
 LOAD_NEXT:
@@ -785,7 +773,10 @@ LOAD_FULL:
     LD A,D
     OR E
     JR NZ,LOAD_NEXT
-    JP LARGE_VALIDATE
+    RET
+INVALID_LOCAL:
+    SCF
+    RET
 LOAD_TO: DW 0
 
 ; Save IPL service 78h in bank 02 before replacing its vector.

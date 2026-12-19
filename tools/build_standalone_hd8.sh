@@ -1,5 +1,17 @@
 #!/usr/bin/env bash
 set -eo pipefail
+direct=false
+case "${1:-}:$#" in
+  :0|--update-only:1) ;;
+  --boot-obj:5)
+    direct=true
+    # 入出力パスは呼び出し側を基準にする。
+    obj=$(realpath -e -- "$2")
+    output=$(realpath -m -- "$5")
+    [[ ! -e "$output" ]] || { echo "Output already exists: $output" >&2; exit 1; }
+    ;;
+  *) echo "Usage: bash tools/build_standalone_hd8.sh [--update-only | --boot-obj FILE LOAD EXEC OUTPUT.d88]" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")/.."
 root=$PWD
 version=$(cat src/slash/VERSION)
@@ -7,7 +19,6 @@ archive="slash-${version}-4000-hd8-preview.zip"
 source tools/dev-env.sh
 set -u
 build="$root/.build/hd8"
-[[ $# == 0 || ( $# == 1 && $1 == --update-only ) ]] || { echo "Usage: bash tools/build_standalone_hd8.sh [--update-only]" >&2; exit 2; }
 export MEDIA_OUT="$root/dist/releases/standalone-hd8"
 mkdir -p "$build" "$MEDIA_OUT"
 work=$(mktemp -d "$build/media.XXXXXXXX")
@@ -21,22 +32,30 @@ if [[ $# == 1 ]]; then
   # 更新FDには言語処理系を収録しない。後続の組み立てに必要なコマンドだけを生成する。
   command_targets=(command-{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir,format,drvfile})
 fi
-make BUILD_DIR="$build" shell4000 kernel "${command_targets[@]}" messages
 cp "$src"/*.{rb,asm,inc,ASM} "$work/"
-cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/contents.csv" "$src/commands-20261216.sha256" "$work/"
-# 純正IOCS用カーネルと出力先を分け、分割保存は独立起動版だけで使用する。
-SLASH_KERNEL_OUTPUT="$build/kernel-hd8" ruby src/slash/kernel/build.rb --standalone
-cp "$build/shell4000/SLASH.obj" "$build/kernel-hd8/SLASHKRN.obj" "$work/"
-cp "$build/bin"/{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir}.obj "$work/caller/"
-cp "$build/bin/format.obj" "$work/format-base.obj"
-"$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MDRAW.SL" -o "$work/caller/mdraw" -L "$root/src/slash/runtime"
-"$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MTEST.SL" -o "$work/caller/mtest" -L "$root/src/slash/runtime"
-cp samples/mdraw/NATIVE.SL "$work/MDRAW.SL"
+cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/commands-20261216.sha256" "$work/"
+# 専用FDにはシェル、カーネル、外部コマンドは収録しない。
+if ! $direct; then
+  make BUILD_DIR="$build" shell4000 kernel "${command_targets[@]}" messages
+  cp "$src/contents.csv" "$work/"
+  # 純正IOCS用カーネルと出力先を分け、分割保存は独立起動版だけで使用する。
+  SLASH_KERNEL_OUTPUT="$build/kernel-hd8" ruby src/slash/kernel/build.rb --standalone
+  cp "$build/shell4000/SLASH.obj" "$build/kernel-hd8/SLASHKRN.obj" "$work/"
+  cp "$build/bin"/{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir}.obj "$work/caller/"
+  cp "$build/bin/format.obj" "$work/format-base.obj"
+  "$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MDRAW.SL" -o "$work/caller/mdraw" -L "$root/src/slash/runtime"
+  "$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MTEST.SL" -o "$work/caller/mtest" -L "$root/src/slash/runtime"
+  cp samples/mdraw/NATIVE.SL "$work/MDRAW.SL"
+  cp "$build/bin/drvfile.obj" "$work/caller/drvfile.obj"
+fi
 cd "$work"
 export SLASH_ROOT="$root" SLASH_BUILD="$build"
-cp "$build/bin/drvfile.obj" caller/drvfile.obj
 asm() { "$AILZ80ASM" -f -i "$1" -o "$2"; }
-asm BOOT.ASM bridge.bin
+if $direct; then
+  "$AILZ80ASM" -f -i BOOT.ASM -o bridge.bin -dl DIRECT_OBJ=1
+else
+  asm BOOT.ASM bridge.bin
+fi
 # Keep the boot bridge and the optional GX03 bridge in separate directories.
 mkdir gx03
 (
@@ -57,7 +76,7 @@ cat hdcheck.bin >> cursor.bin
 truncate -s 1168 cursor.bin
 tail -c +2705 gx03/bank7.bin >> cursor.bin
 truncate -s 1536 cursor.bin
-ruby "$src/pack_shell.rb"
+if ! $direct; then ruby "$src/pack_shell.rb"; fi
 
 test "$(stat -c%s cursor.bin)" -eq 1536
 # The shell reuses 2800h onward after BOOT copies the graphics module.
@@ -75,6 +94,10 @@ mv layout.bin cursor.bin
 test "$(stat -c%s cursor.bin)" -eq 2560
 
 test "$(stat -c%s fs.bin)" -le 8192
+if $direct; then
+  ruby boot_obj.rb "$obj" "$3" "$4" "$output"
+  exit 0
+fi
 ruby embed.rb
 for cmd in algo algoinst iocsstat fdisk format; do asm "$cmd.asm" "caller/$cmd.obj"; done
 ruby plan.rb > plan.inc

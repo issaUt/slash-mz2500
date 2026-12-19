@@ -2,6 +2,20 @@
 
 [利用ガイド](../../../docs/getting-started/INSTALL.md) ／ [媒体作成](../../../docs/tutorials/MEDIA.md) ／ [ALGO](../../../docs/tutorials/ALGO.md)
 
+## OBJを直接起動する専用FDを作る（開発版）
+
+[開発ツールの準備](../../../tools/BUILD_REQUIREMENTS.md)を済ませ、リポジトリのルートで実行します。例ではヘッダーなしの機械語ファイルを4000hに読み込み、C000hから実行します。
+
+~~~sh
+bash tools/build_standalone_hd8.sh --boot-obj GAME.obj 4000 C000 GAME.d88
+~~~
+
+引数の順序は入力ファイル、LOAD、EXEC、新規出力先です。アドレスは16進数で、4000、4000h、0x4000 のいずれも使えます。空のファイル、4000h未満へのロード、FFFFhを超える読み込み、読込範囲外のEXECは指定できません。既存の出力ファイルは上書きしません。
+
+入力名から末尾の .obj または .bin を除いた名前をFDのルートに登録します。半角英数字とアンダースコアで始まる17文字以内の名前を使い、2文字目以降はピリオドとハイフンも使えます。データ部はそのまま格納し、LOAD と EXEC はOBJのディレクトリに記録します。先頭にジャンプ命令を追加する必要はありません。
+
+作成した2DDのD88をFD1に入れ、FDからIPL起動してください。互換IOCSを初期化した後、登録した名前でOBJを読み込みます。起動対象のファイル名は変更しないでください。プログラムが戻ると停止し、再実行にはIPLリセットが必要です。slashのシェルとカーネルは収録しないため、slash専用のサービスを必要とするアプリやシステム更新には使えません。
+
 ## 更新専用FDだけを作る
 
 開発ツールと `build-config/toolchain.local.env` を用意して、ルートで `bash tools/build_standalone_hd8.sh --update-only` を実行します。出力は `dist/releases/standalone-hd8/UPDATE030.D88` です。以下の別リポジトリと元祖SLANG・FuzzyBASICは不要です。

@@ -36,7 +36,7 @@ module SlashDisk
   end
 
   class Volume
-    def initialize(unit, system, profile, sectors: SECTORS, music: false, system_only: false, update: false)
+    def initialize(unit, system, profile, sectors: SECTORS, music: false, system_only: false, update: false, program: nil)
       @update = update
       @prefix = unit + ':'
       @hd = unit.start_with?('HD')
@@ -54,7 +54,7 @@ module SlashDisk
 
       64.times { |i| entry(16, i, i.zero? ? 128 : 0, '', 0, 0) }
       if system
-        install(system, profile, music, system_only)
+        install(system, profile, music, system_only, program)
       elsif @hd
         @data.setbyte(0, 4)
         (17..23).each { |r| @data.setbyte(r * 256, 128) }
@@ -70,11 +70,11 @@ module SlashDisk
 
     private
 
-    def entry(dir, index, kind, name, length, record, flags = 0, stamp = BUILD_TIME)
+    def entry(dir, index, kind, name, length, record, flags = 0, stamp = BUILD_TIME, load: nil, exec: nil)
       stamp = 0.chr*4 if kind == 0 || kind == 128
-      addr = kind == 1 ? 0x6000 : 0
+      load ||= kind == 1 ? 0x6000 : 0
       @data[dir * 256 + index * 32, 32] =
-        [kind, name.ljust(17, "\r"), flags, length, addr, addr, stamp, record].pack('Ca17v4a4v')
+        [kind, name.ljust(17, "\r"), flags, length, load, exec || load, stamp, record].pack('Ca17v4a4v')
     end
 
     def write(record, bytes, limit)
@@ -96,7 +96,7 @@ module SlashDisk
       write(record, data, 65_535)
     end
 
-    def install(system, profile, music, system_only)
+    def install(system, profile, music, system_only, program)
       start = @hd ? 32 : 24
       @data[0, 13] = "\x01IPLPROslash\r"
       @data[20, 2] = [40_960].pack('v')
@@ -110,6 +110,14 @@ module SlashDisk
       raise 'Shell overlaps the cursor module' if shell.bytesize > 22_016
       raise 'Invalid cursor module' unless cursor.bytesize == 2560
       write(start + 32, shell.ljust(22_016, 0.chr) + cursor, 24_576)
+      if program
+        # 専用FDはカーネルとシェルを介さず、最初のOBJをファイル名で開く。
+        name, bytes, load, exec = program
+        record = reserve(bytes.size)
+        entry(16, 1, 1, name, bytes.size, record, load: load, exec: exec)
+        write(record, bytes, 0xc000)
+        return finish_system(system, start)
+      end
       add(16, 1, 1, 'slashkrn', SlashDisk.read('SLASHKRN.obj'), flags: 1)
       # sys の転送先には bin、サンプル、RC を割り当てない。
       return finish_system(system, start) if system_only
