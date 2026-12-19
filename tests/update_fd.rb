@@ -2,8 +2,8 @@
 # 完成したD88を物理トラック順から読み戻し、転送元と照合する。
 Dir.chdir(ARGV.fetch(0)) do
   require File.expand_path('install4.rb')
-  disk = File.binread('UPDATE030.D88')
-  raise 'D88' unless disk.bytesize == 688 + 2560 * 272 && disk.start_with?('slash030 UPDATE')
+  disk = File.binread('UPDATE031.D88')
+  raise 'D88' unless disk.bytesize == 688 + 2560 * 272 && disk.start_with?('slash031 UPDATE')
   data = (0...2560).map do |i|
     track = disk[32 + ((i / 16) ^ 1) * 4, 4].unpack1('V')
     disk[track + (i % 16) * 272 + 16, 256].bytes.map { |x| x ^ 255 }.pack('C*')
@@ -37,5 +37,5 @@ Dir.chdir(ARGV.fetch(0)) do
   check.call(find.call(bin, 'sys'), SlashDisk.configure(sys, 'DEV2', 'FD1:'))
   check.call(find.call(16, 'HD1SYS'), SlashDisk.configure(sys, 'DEV2', 'HD1:'))
   %w[ls cat cp rm drvfile attr iocsstat algo].each { |n| check.call(find.call(bin, n), SlashDisk.read("caller/#{n}.obj")) }
-  puts 'PASS UPDATE030 boot, shell, stage, cursor, FS, kernel and commands'
+  puts 'PASS UPDATE031 boot, shell, stage, cursor, FS, kernel and commands'
 end

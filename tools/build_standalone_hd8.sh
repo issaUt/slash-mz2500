@@ -107,7 +107,7 @@ dest=$MEDIA_OUT
 if [[ $# == 1 ]]; then
   ruby update_fd.rb
   ruby "$root/tests/update_fd.rb" "$work"
-  cp UPDATE030.D88 "$dest/"
+  cp UPDATE031.D88 "$dest/"
   exit 0
 fi
 export MEDIA_OUT="$work/package"

@@ -139,7 +139,7 @@ module SlashDisk
         add(bin, i + 3, 1, name, obj, flags: 1)
       end
       if @update
-        guide = "slash 0.30 standalone HD1 update (backup first)\rFD1:bin/sys --check FD1: HD1:\rFD1:bin/sys --update FD1: HD1:\rAfter Update verified, eject FD and IPL RESET.\rAfter reboot, reinsert FD1 and update algo:\rFD1:bin/cp -f FD1:bin/algo HD1:bin/algo\r"
+        guide = "slash 0.31 test standalone HD1 update (backup first)\rFD1:bin/sys --check FD1: HD1:\rFD1:bin/sys --update FD1: HD1:\rAfter Update verified, eject FD and IPL RESET.\r"
         add(16, 4, 3, 'UPDATE.TXT', guide)
         add(16, 5, 1, 'HD1SYS', SlashDisk.configure(SlashDisk.read('caller/sys.obj'), 'DEV2', 'HD1:'), flags: 1)
       else

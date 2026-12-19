@@ -1,4 +1,4 @@
-# slash 0.30 for SHARP MZ-2500
+# slash 0.31（実機試験版） for SHARP MZ-2500
 
 slash は、SHARP MZ-2500 で動作する独自のOS環境です。MZ-2500のファイルシステムを使いながら、Linuxでおなじみの `ls`、`cd`、`cp` などのコマンドでファイルを操作できます。
 
