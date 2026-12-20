@@ -6,7 +6,7 @@ DISK1,bin/algoinst,1040
 DISK1,bin/args,4452
 DISK1,bin/attr,7398
 DISK1,bin/cat,3803
-DISK1,bin/cp,14298
+DISK1,bin/cp,14299
 DISK1,bin/date,3407
 DISK1,bin/df,3133
 DISK1,bin/drivers,4987
@@ -29,11 +29,11 @@ DISK1,bin/kmode,2374
 DISK1,bin/less,9234
 DISK1,bin/iocsstat,815
 DISK1,bin/mtest,4247
-DISK1,bin/ls,10027
+DISK1,bin/ls,9979
 DISK1,bin/mem,5481
 DISK1,bin/mkdir,6185
-DISK1,bin/mv,16223
-DISK1,bin/rm,8848
+DISK1,bin/mv,16237
+DISK1,bin/rm,10211
 DISK1,bin/rmdir,6185
 DISK1,bin/scroll,2551
 DISK1,bin/sl,7493
@@ -44,7 +44,7 @@ DISK1,bin/tree,4316
 DISK1,bin/xrecv,13203
 DISK1,bin/xsend,11921
 DISK1,bin/yrecv,14323
-DISK1,bin/ysend,16305
+DISK1,bin/ysend,16330
 DISK1,smusic/drvmidi,7004
 DISK1,smusic/drvsnd,16380
 DISK1,smusic/midctl,8085
