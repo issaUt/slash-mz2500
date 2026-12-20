@@ -19,7 +19,7 @@ DISK1,bin/emconf,4562
 DISK1,bin/emreset,3875
 DISK1,bin/emstat,4220
 DISK1,bin/error,7344
-DISK1,bin/fdisk,1550
+DISK1,bin/fdisk,1843
 DISK1,bin/filetx,8383
 DISK1,bin/format,6436
 DISK1,bin/gcls,3680
