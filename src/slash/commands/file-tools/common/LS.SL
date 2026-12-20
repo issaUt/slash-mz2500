@@ -1,6 +1,4 @@
 #include "SLASH_FILE_COMMAND.LIB"
-// Common listing candidate. No application IOCS directory/transport implementation.
-#include "SLASH_RAM_BUFFER.LIB"
 #include "SLASH_ENUM.LIB"
 #include "SLASH_COMMON_FILE.LIB"
 #include "SLASH_COMMON_HOST_ENUM.LIB"
@@ -36,21 +34,9 @@ MAIN()
  WHILE LS_IOCS_NEXT()!=0 {
   IF (FILE_CANCEL_POLL()!=0) { PRINT("ls: interrupted",/);RETURN LS_FINISH(0); }
   P=SL_ENUM_METADATA();IF ((P==0) OR (COUNT>=64)) { PRINT("ls: invalid entry",/);RETURN LS_FINISH(1); }
-  // 列挙ポインタの寿命は次のI/Oまで。列挙用8KiB窓の後半へ各32バイトを退避。
+  // slashAPPは一覧を保持するので、並べ替えには参照順だけを保存する。
   #ASM
-  LD HL,(_V_COUNT)
-  ADD HL,HL
-  ADD HL,HL
-  ADD HL,HL
-  ADD HL,HL
-  ADD HL,HL
-  LD DE,$B000
-  ADD HL,DE
-  EX DE,HL
-  LD HL,(_V_P)
-  LD (_V_P),DE
-  LD BC,32
-  LDIR
+  INCLUDE "LS_SORT_ITEM.INC"
   #END
   LOWER=0;UPPER=COUNT;
   IF (KEY==85) { LOWER=COUNT; }

@@ -1,0 +1,7 @@
+#include "SLASH_RAM_BUFFER.LIB"
+// 従来の列挙ではカーネルが窓5に一覧を保存する。
+SL_ENUM_BUFFER()
+{
+ ^HL=5;SLASH_BUFFER_WINDOW();IF (^HL==0) { RETURN 0; }
+ RETURN $A000;
+}

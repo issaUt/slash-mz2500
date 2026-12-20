@@ -200,8 +200,8 @@
     },
     {
       "name": "ls",
-      "app_blocks": 4,
-      "app_work_windows": [5, 7],
+      "app_blocks": 3,
+      "app_work_windows": [7],
       "path": "bin/ls",
       "source": "src/slash/commands/file-tools/common/LS.SL",
       "abi": 7
@@ -232,8 +232,8 @@
     },
     {
       "name": "rm",
-      "app_blocks": 4,
-      "app_work_windows": [5, 7],
+      "app_blocks": 3,
+      "app_work_windows": [7],
       "path": "bin/rm",
       "source": "src/slash/commands/file-tools/common/current/rm/RM.SL",
       "abi": 7,

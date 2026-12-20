@@ -1,0 +1,66 @@
+; slashAPP共通。N_TRY内で呼ぶ。HLは終端0のディレクトリ名、空ならカレント。
+; 2Ahのパスをディレクトリとして選択後、39hの64件を43hの前に保存。
+; SDIR_BUFFERは各コマンドが確保する連続2048バイト。
+ PUSH HL
+ RST $18
+ DB $2A
+ LD A,B
+ OR A
+ JR Z,SDIR_NAME
+ LD L,B
+ LD H,0
+ ADD HL,DE
+ DEC HL
+ LD A,(HL)
+ INC HL
+ CP ':'
+ JR Z,SDIR_READY
+ CP '/'
+ JR Z,SDIR_READY
+ LD (HL),'/'
+ INC HL
+ INC B
+SDIR_READY:
+ LD (HL),0
+ RST $18
+ DB $2C
+SDIR_NAME:
+ POP HL
+ LD A,(HL)
+ OR A
+ JR NZ,SDIR_DIR
+ LD HL,42
+ LD ($0A01),HL
+ JR SDIR_LIST
+SDIR_DIR:
+ LD DE,$0A01
+ LD B,0
+SDIR_COPY:
+ LD A,(HL)
+ LD (DE),A
+ OR A
+ JR Z,SDIR_GO
+ INC HL
+ INC DE
+ INC B
+ JR SDIR_COPY
+SDIR_GO:
+ LD DE,$0A01
+ RST $18
+ DB $2C
+SDIR_LIST:
+#IF SDIR_DEVICE.@EXISTS
+ ; rmは相対指定でも、列挙したディレクトリの実デバイスで削除先を決める。
+ LD HL,($0844)
+ LD (SDIR_DEVICE),HL
+#ENDIF
+ XOR A
+ RST $18
+ DB $39
+ LD HL,$1000
+ LD DE,SDIR_BUFFER
+ LD BC,2048
+ LDIR
+ RST $18
+ DB $43
+ RET

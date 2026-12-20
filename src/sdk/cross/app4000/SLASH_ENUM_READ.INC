@@ -1,0 +1,13 @@
+; 列挙アダプタの要求を共通のディレクトリ読込みへ渡す。
+ LD HL,SDIR_OPEN
+ CALL N_TRY
+ LD L,A
+ LD H,0
+ OR A
+ JR Z,SDIR_OK
+ SCF
+ RET
+SDIR_OPEN:
+ LD HL,_V_SE_DIRECTORY
+ INCLUDE "SLASH_DIR_READ.INC"
+SDIR_OK:

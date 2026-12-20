@@ -1,16 +1,20 @@
-; No application IOCS calls: resident snapshot, existing caller-owned iterator.
+; 呼出側が所有する一覧を列挙終了まで維持する。
 KIO_PROVIDER:
  CP 1
  JR NZ,KIO_BAD_STATE
  LD A,(IX+KFE_IOCS_READ_DONE)
  OR A
  JR NZ,KIO_EOF
+#IF SDIR_BUFFER.@EXISTS
+ INCLUDE "SLASH_ENUM_READ.INC"
+#ELSE
  PUSH IX
  POP HL
  LD BC,SLFS_DEF_SOURCE_IOCS_SNAPSHOT*256+32
  RST $38
  DB SLFS_SOURCE
  RET C
+#ENDIF
  LD (IX+KFE_IOCS_READ_DONE),1
  LD B,64
  LD HL,0

@@ -47,6 +47,10 @@ def build_app_command(root, entry, out, includes)
   raise "Invalid slashAPP: #{out}" unless data.end_with?(footer) && last == sym.fetch('SLANG_PROG_END') + 16
   raise "Code or WORK exceeds declaration: #{out}" unless last <= sym.fetch('__WORK__') &&
     sym.fetch('__WORK__') < sym.fetch('__WORKEND__') && sym.fetch('__WORKEND__') <= limit
+  # ls・rmは窓7のE700hからHOST名、E800hからIOCS一覧を使用する。
+  if sym['SDIR_BUFFER'] == 0xe800
+    raise "Directory work overlaps variables: #{out}" if sym.fetch('__WORKEND__') > 0xe700
+  end
   yield sym if block_given?
   puts "PASS slashAPP #{entry.fetch('path')} #{data.bytesize} bytes, #{count} blocks"
 end

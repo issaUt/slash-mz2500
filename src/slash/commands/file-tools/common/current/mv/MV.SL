@@ -235,30 +235,7 @@ VAR WORD MV_N, MV_BASE, MV_LEN, MV_I, MV_KIND, MV_FORCE;
 VAR WORD MV_SOURCE_HOS,MV_DEVICE, MV_UNIT, MV_DIR, MV_SRCDEV, MV_SRCUNIT, MV_SRCDIR;
 VAR WORD MV_TARGETDEV, MV_TARGETUNIT, MV_TARGETDIR;
 
-// 現在地はIOCSの作業領域が次の呼び出しで変わる前にコピーする。
-MV_READ_CWD()
-{
-    #ASM
-    PUSH IX
-    PUSH IY
-    RST 18H
-    DB 2AH
-    LD H,D
-    LD L,E
-    LD DE,_V_MV_CWD
-    LD C,B
-    LD B,0
-    LD A,C
-    OR A
-    JR Z,MV_CWD_EMPTY
-    LDIR
-MV_CWD_EMPTY:
-    XOR A
-    LD (DE),A
-    POP IY
-    POP IX
-    #END
-}
+#include "SLASH_PATH_UTIL.LIB"
 #include "SLASH_MV_HOS.LIB"
 IOCS_MAIN()
 {
@@ -458,11 +435,6 @@ MV_RENAME_END:
     #END
 }
 
-MV_SIZE(BYTE TEXT[])
-VAR WORD N;
-{
-    N = 0; WHILE TEXT[N] != 0 { N = N + 1; } RETURN N;
-}
 
 COPY_ONE()
 {

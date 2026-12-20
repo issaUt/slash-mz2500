@@ -1,0 +1,30 @@
+// 現在地はIOCSの作業領域が次の呼び出しで変わる前にコピーする。
+MV_READ_CWD()
+{
+    #ASM
+    PUSH IX
+    PUSH IY
+    RST 18H
+    DB 2AH
+    LD H,D
+    LD L,E
+    LD DE,_V_MV_CWD
+    LD C,B
+    LD B,0
+    LD A,C
+    OR A
+    JR Z,MV_CWD_EMPTY
+    LDIR
+MV_CWD_EMPTY:
+    XOR A
+    LD (DE),A
+    POP IY
+    POP IX
+    #END
+}
+
+MV_SIZE(BYTE TEXT[])
+VAR WORD N;
+{
+    N = 0; WHILE TEXT[N] != 0 { N = N + 1; } RETURN N;
+}
