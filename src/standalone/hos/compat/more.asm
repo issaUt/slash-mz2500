@@ -706,7 +706,7 @@ ptforward:
 ; trheight is in work03.inc
 ; trsrcbit is in work03.inc
 ; trbits is in work03.inc
-; IY points to four plane bytes following the arguments.
+; IY points to up to eight plane bytes following the arguments.
 ; trhalf is in work03.inc
 ; trbyte is in work03.inc
 transfer03:
@@ -752,15 +752,7 @@ transfer:
  or a
  sbc hl,de
  jp c,error
- ld bc,4
- ld a,(mask)
- cp 255
- jr z,trlength
- ld a,(trwrite)
- or a
- jr z,trlength
- inc bc
-trlength:
+ ld bc,5
  or a
  sbc hl,bc
  jp c,error
@@ -799,9 +791,6 @@ loadheader:
  ld (hl),a
  inc hl
  djnz loadheader
- ld a,(mask)
- cp 255
- jr z,trloaded
  call trread
  cp 8
  jp nc,error
@@ -810,6 +799,9 @@ trloaded:
  jr checkrect
 
 makeheader:
+ ld a,(ix+9)
+ and 7
+ ld (trsrcbit),a
  ld l,(ix+13)
  ld h,(ix+14)
  ld e,(ix+9)
@@ -864,12 +856,6 @@ checkrect:
  sbc hl,de
  jp c,error
  ld hl,(trwidth)
- ld a,(mask)
- cp 255
- jr z,wide
- ld a,(trwrite)
- or a
- jr z,trlegacy
  ld a,(trsrcbit)
  ld e,a
  ld d,0
@@ -880,24 +866,20 @@ checkrect:
  srl h
  rr l
  endm
+ ld a,l
+ ld (trbyte),a
  add hl,hl
  add hl,hl
- jr wide
-trlegacy:
- inc hl
- srl h
- rr l
+ ld a,(mask)
+ cp 255
+ jr nz,wide
+ add hl,hl
 wide:
 
  ex de,hl
  ld hl,(trsize)
  ld bc,(trheight)
- ld a,(mask)
- cp 255
- ld a,084h
- jr z,trbounds03
- inc a
-trbounds03:
+ ld a,085h
  call trbounds
  jp c,error
  ld a,(trwrite)
@@ -910,24 +892,31 @@ saveheader:
  call trstore
  inc hl
  djnz saveheader
+ ld a,(trsrcbit)
+ call trstore
 trstart:
  jp fast8
 f8slow:
+ ld a,(trwrite)
+ or a
+ jp z,rawrow
+ ld a,(mask)
+ cp 255
+ jr nz,putpixels
+ ld a,(trsrcbit)
+ or (ix+13)
+ jr nz,putpixels
+ ld a,(trwidth)
+ or (ix+9)
+ and 7
+ jp z,rawput
+putpixels:
  ld hl,(py)
  ld (ay),hl
 trrow:
  ld l,(ix+9)
  ld h,(ix+10)
  ld (ax),hl
- ld bc,(trwidth)
- xor a
- ld (trhalf),a
- ld a,(mask)
- cp 255
- jr z,trdot
- ld a,(trwrite)
- or a
- jr z,trdot
  ld a,(trsrcbit)
  or a
  ld b,a
@@ -941,31 +930,22 @@ trfirstbit:
  call trloadraw
  ld bc,(trwidth)
 trdot:
-
  push bc
- ld a,(trwrite)
- or a
- jr nz,putdot
- ld hl,(ax)
- ld (px),hl
- ld hl,(ay)
- ld (py),hl
- call readpixel
- call trstore
- jr donedot
-putdot:
- ld a,(mask)
- cp 255
- jr z,readbyte
  push iy
  pop hl
- inc l
- inc l
- inc l
  ld a,(trbits)
  ld e,a
  ld d,0
+ ld a,(mask)
+ cp 255
  ld b,4
+ jr nz,trfourplanes
+ ld b,8
+trfourplanes:
+ ld a,l
+ add a,b
+ dec a
+ ld l,a
 trplanedecode:
  ld a,(hl)
  and e
@@ -981,10 +961,13 @@ trplanebit:
  ld a,(trbits)
  add a,a
  ld (trbits),a
+ ld a,(mask)
+ cp 255
  ld a,d
- jr writeit
-readbyte:
- call trread
+ jr nz,writeit
+ rept 4
+ rlca
+ endm
 writeit:
  ld b,a
  ld a,(ix+13)
@@ -1004,9 +987,6 @@ donedot:
  ld a,b
  or c
  jr z,trrowdone
- ld a,(mask)
- cp 255
- jp z,trdot
  ld a,(trwrite)
  or a
  jp z,trdot
@@ -1034,7 +1014,11 @@ trrowdone:
 trloadraw:
  push iy
  pop hl
+ ld a,(mask)
+ cp 255
  ld b,4
+ jr nz,trloadloop
+ ld b,8
 trloadloop:
  call trread
  ld (hl),a

@@ -3,19 +3,34 @@ mi_vec equ 02f8h
 mi_dispatch:
  or a
  jr nz,mi_existing
- ld a,i
- cp 2
- jp nz,error
  ld a,(chb)
  or a
  jp nz,error
+ call si_attach
+ jp c,error
+ xor a
+ ld (mi_used),a
+ call mi_base
+ push af
+ call mi_startreq
+ pop af
+ ret
+; Count serial and mouse owners independently of the polling fallback.
+si_attach:
+ ld a,i
+ cp 2
+ jr nz,si_busy
+ ld a,(si_users)
+ or a
+ jr nz,si_more
  ld hl,mi_stub
+
  ld b,mi_stublen
 mi_check:
  or (hl)
  inc hl
  djnz mi_check
- jp nz,error
+ jr nz,si_busy
  ld hl,(mi_vec)
  ld (mi_prior),hl
  ld hl,mi_template
@@ -25,13 +40,17 @@ mi_check:
  ld hl,mi_stub
  ld (mi_vec),hl
  xor a
- ld (mi_used),a
- call mi_base
- push af
- call mi_startreq
- pop af
+si_more:
+ inc a
+ ld (si_users),a
+ or a
  ret
+si_busy:
+ scf
+ ret
+si_users: db 0
 mi_existing:
+
  cp 7
  jp nz,mi_base
  ld a,(chb)
@@ -41,6 +60,14 @@ mi_existing:
  out (0a3h),a
  xor a
  out (0a3h),a
+ call si_detach
+ ld a,7
+ jp mi_base
+si_detach:
+ ld hl,si_users
+ dec (hl)
+ ret nz
+ xor a
  ld hl,(mi_prior)
  ld (mi_vec),hl
  ld hl,mi_stub
@@ -49,8 +76,7 @@ mi_clear:
  ld (hl),a
  inc hl
  djnz mi_clear
- ld a,7
- jp mi_base
+ ret
 mi_prior: dw 0
 mi_used: db 0
 ; preserve selector, window and user stack even if SP points into the window
@@ -70,7 +96,7 @@ mi_template:
  out (0b4h),a
  ld a,7
  out (0b5h),a
- ld sp,5a00h
+ ld sp,5e00h
  call mi_mapped
  out (0b5h),a
  ld a,b
@@ -89,20 +115,16 @@ mi_mapped:
  push bc
  xor a
  out (0b4h),a
- ld hl,bufb+8
+ ld hl,si_map
  ld bc,08b5h
  inir
  pop bc
  ld a,c
- ld (bufb+10),a
+ ld (si_map+2),a
  push af
- ld hl,bufb+8
- ld de,bufb+16
- ld bc,8
- ldir
  ld b,0
 mi_match:
- ld hl,bufb+8
+ ld hl,si_map
  ld c,b
  push bc
  ld b,0
@@ -113,7 +135,10 @@ mi_cmp8:
  ld a,(de)
  cp (hl)
  jr nz,mi_again
- inc hl
+ inc l
+ jr nz,mi_next
+ ld l,0f8h
+mi_next:
  inc de
  djnz mi_cmp8
  pop bc
@@ -129,7 +154,23 @@ mi_found:
  ld de,mi_stub
  ld bc,8
  ldir
+ call pump
+ ld a,(chb)
+ cp 2
+ jr nz,si_done
+ in a,(0a3h)
+ rrca
+ jr nc,si_done
+ ; B belongs to mouse, so its ring page is available for the deeper XOR path.
+ ld hl,0
+ add hl,sp
+ ld sp,5a00h
+ push hl
  call mi_rx
+ pop hl
+ ld sp,hl
+si_done:
+
  pop bc
  ld a,2
  out (0b4h),a
@@ -268,3 +309,23 @@ mi_startreq: ld a,5
  if mi_stub+mi_stublen > 02f6h
  .error IM2 overlap
  endif
+; WR2 belongs to B and is reset by a B channel reset.
+si_enable:
+ call si_attach
+ ld c,(iy+5)
+ ld e,0
+ jr c,si_wr1
+ call si_vector
+ ; Bit 7 of saved CD is ignored by setclock. Only attached owners detach.
+ set 7,(iy+6)
+ ld e,18h
+si_wr1:
+ ld a,1
+ out (c),a
+ out (c),e
+ ret
+si_end:
+ if $ > 5de8h
+ .error IRQ stack
+ endif
+si_map equ 5ff8h

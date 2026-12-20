@@ -23,7 +23,7 @@ DISK1,bin/fdisk,1843
 DISK1,bin/filetx,7770
 DISK1,bin/format,6436
 DISK1,bin/gcls,3680
-DISK1,bin/grload,14429
+DISK1,bin/grload,14459
 DISK1,bin/initcrt,5512
 DISK1,bin/kmode,2374
 DISK1,bin/less,9234

@@ -1,115 +1,36 @@
  include "fast8.inc"
-; Main HL=VRAM (upper nibble), alternate HL=array. Transpose eight
-; latched plane bytes into eight colour bytes, or vice versa.
+; Aligned mapped transfers, one array page. Each group is four
+; upper plane bytes followed by four lower plane bytes.
 f8go:
- exx
- push bc
- push de
  push hl
- ex af,af'
- push af
- ex af,af'
  call address
  call lowerhalf
  ld a,(trwrite)
  or a
  call nz,patternalu
+ pop de
 f256row:
+ push de
  call address
- ld a,(groups8)
- ld (f256count),a
+ pop de
+ ld a,(trbyte)
+ ld b,a
 f256loop:
  ld a,(trwrite)
  or a
  jr nz,f256put
- call f256read
+ call getfour
  set 5,h
- push hl
- res 5,h
- exx
- ex (sp),hl
- call f256read
- pop hl
- ld a,4
- ex af,af'
-f256collect:
- rept 2
- rr b
- rra
- rr c
- rra
- rr d
- rra
- rr e
- rra
- exx
- rr b
- rra
- rr c
- rra
- rr d
- rra
- rr e
- rra
- exx
- ld (hl),a
- inc hl
- endm
- ex af,af'
- dec a
- jr z,f256collected
- ex af,af'
- jr f256collect
-f256collected:
- exx
+ call getfour
  jr f256step
 f256put:
- ld a,4
- ex af,af'
-f256spread:
- rept 2
- exx
- ld a,(hl)
- inc hl
- rra
- rr b
- rra
- rr c
- rra
- rr d
- rra
- rr e
- exx
- rra
- rr b
- rra
- rr c
- rra
- rr d
- rra
- rr e
- endm
- ex af,af'
- dec a
- jr z,f256packed
- ex af,af'
- jr f256spread
-f256packed:
- call f256write
+ call putfour
  set 5,h
- push hl
- res 5,h
- exx
- ex (sp),hl
- call f256write
- pop hl
- exx
+ call putfour
 f256step:
+ res 5,h
  inc hl
- ld a,(f256count)
- dec a
- ld (f256count),a
- jp nz,f256loop
+ djnz f256loop
  ld hl,(py)
  inc hl
  ld (py),hl
@@ -118,36 +39,86 @@ f256step:
  ld (trheight),hl
  ld a,h
  or l
- jp nz,f256row
- ex af,af'
- pop af
- ex af,af'
- pop hl
- pop de
- pop bc
- exx
+ jr nz,f256row
  call initwrite
  jp ok
-f256read:
- ld b,(hl)
+getfour:
+ ld a,(hl)
+ ld (de),a
+ inc de
  in a,(0bdh)
- ld c,a
+ ld (de),a
+ inc de
  in a,(0beh)
- ld d,a
+ ld (de),a
+ inc de
  in a,(0bfh)
- ld e,a
+ ld (de),a
+ inc de
  ret
-f256write:
+putfour:
  ld a,80h
  out (0bch),a
- ld a,b
+ rept 4
+ ld a,(de)
  out (0bdh),a
- ld a,c
- out (0bdh),a
- ld a,d
- out (0bdh),a
- ld a,e
- out (0bdh),a
+ inc de
+ endm
  ld (hl),255
  ret
-f256count equ 5a7fh
+; General GET. Read both nibbles before accessing caller memory
+; because direct destinations can temporarily remap MMR4.
+rawput:
+ call patternalu
+rawrow:
+ ld l,(ix+9)
+ ld h,(ix+10)
+ ld (px),hl
+ ld a,(trbyte)
+ ld b,a
+rawgroup:
+ push bc
+ ld a,(trwrite)
+ or a
+ jr z,rawget
+ call trloadraw
+ call address
+ push iy
+ pop de
+ call putfour
+ call lowerhalf
+ call putfour
+ jr rawnext
+rawget:
+ call address
+ push iy
+ pop de
+ call getfour
+ call lowerhalf
+ call getfour
+ push iy
+ pop hl
+ ld b,8
+rawsave:
+ ld a,(hl)
+ call trstore
+ inc hl
+ djnz rawsave
+rawnext:
+ ld hl,(px)
+ ld de,8
+ add hl,de
+ ld (px),hl
+ pop bc
+ djnz rawgroup
+ ld hl,(py)
+ inc hl
+ ld (py),hl
+ ld hl,(trheight)
+ dec hl
+ ld (trheight),hl
+ ld a,h
+ or l
+ jr nz,rawrow
+ call initwrite
+ jp ok

@@ -11,7 +11,7 @@ clock: db 9
 ; sticky error, buffer high, control port, saved clock, old OPN route.
 cha: db 0,0,0,0,high bufa,0a1h,0,0
 chb: db 0,0,0,0,high bufb,0a3h,0,0
- ; serialbase+1Ah = WR1; zero for polling, 10h only with a receive interrupt bridge.
+ ; Reserved legacy offset. WR1 is selected by si_enable.
 rxmode: db 0
 ; Read-only mouse ABI. Preserve the three jump slots, clock and WR1.
  if $-mouse_entry != 24
@@ -130,8 +130,7 @@ waitempty:
  or l
  jr nz,waitempty
 drained:
- ld a,18h
- out (c),a
+ call si_stop
  xor a
  ld (iy+0),a
  ld d,(iy+6)
@@ -187,10 +186,7 @@ rateb:
  ld a,84h
 format:
  out (c),a
- ld a,1
- out (c),a
- ld a,(rxmode)
- out (c),a
+ call si_enable
  ld a,3
  out (c),a
  ld a,0c1h

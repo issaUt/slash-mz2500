@@ -146,7 +146,7 @@ checkrect:
  ex de,hl
 sizeop: ld hl,0
  ld bc,(trheight)
- call 6003h ; shared array check in 03, five-byte header
+ call 600fh ; shared array check in 03, five-byte header
  jp c,trbad
  ld a,(trwrite)
  or a

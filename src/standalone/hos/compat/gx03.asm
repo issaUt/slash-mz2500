@@ -5,7 +5,62 @@ native03 equ 1
  include "pack02.inc"
  org 6000h
  jp gxstart
+ jp getmodes
+ jp setsplit
+ jp checkdisplay
+ jp copydisplay
  include "trbounds.inc"
+; 60h displays both 200-line fields. The logical canvas is the lower one.
+getmodes:
+ ld hl,modes
+ cp 60h
+ ret nz
+ ld hl,tallmode
+ ret
+tallmode:
+ db 60h,19h,40,255
+ dw 200,319,3fffh
+setsplit:
+ ld a,(mode)
+ cp 19h
+ ld a,0
+ jr nz,storeline
+ ld hl,400
+ ld (regs+2),hl
+ ld hl,200
+ ld a,20h
+ ld (0cedh),a
+ ld a,40h
+storeline:
+ ld (regs+13),a
+ ld (regs+14),hl
+ ret
+; HVIEW is in physical scanlines, unlike VIEW.
+checkdisplay:
+ ld a,(mode)
+ cp 19h
+ jp nz,validateview
+ ld hl,(maxx)
+ call axis
+ ret c
+ inc ix
+ inc ix
+ ld hl,400
+ jp validateheight
+copydisplay:
+ ld a,(mode)
+ cp 19h
+ jp nz,copyrect
+ ld de,screenwork
+ or a
+ sbc hl,de
+ add hl,de
+ ld de,hwork
+ jp nz,copyrect
+ call copyrect
+ ld hl,399
+ ld (hwork+6),hl
+ ret
 gxstart:
  ld a,4
  out (0b4h),a
@@ -128,8 +183,14 @@ rowoffset:
  add hl,hl
  ld a,(stride)
  cp 40
- ret z
+ jr z,narrowrow
  add hl,hl
+ ret
+narrowrow:
+ ld a,(mode)
+ cp 19h
+ ret nz
+ set 6,h
  ret
 writepixel:
  push af

@@ -1,7 +1,7 @@
-; 6003h is called by 02 after validating the 16-colour rectangle.
+; 600fh is called by 02 after validating the 16-colour rectangle.
 ; IX = copied descriptor. DE = row bytes, BC = rows. A = table ceiling high byte OR header bytes.
 ; HL = remaining direct-buffer capacity (unused for mapped arrays).
- if $ != 6003h
+ if $ != 600fh
  .error Shared transfer entry moved
  endif
  ld a,0a5h ; table visible below A000h in 02, below 8000h in 03

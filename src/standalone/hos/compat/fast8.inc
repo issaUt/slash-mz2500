@@ -14,6 +14,9 @@ fast8:
  ld a,(ix+13)
  or a
  jp nz,f8slow
+ ld a,(trsrcbit)
+ or a
+ jp nz,f8slow
 f8mode:
  else
  ld a,(trhalf)

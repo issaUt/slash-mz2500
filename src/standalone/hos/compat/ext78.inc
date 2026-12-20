@@ -190,3 +190,21 @@ one:
  pop hl
  pop de
  ret
+
+si_vector:
+ ld a,2
+ out (0a3h),a
+ ld a,0f8h
+ out (0a3h),a
+ ret
+si_stop:
+ ld a,18h
+ out (c),a
+ bit 7,(iy+6)
+ ret z
+ call si_detach
+ ret z
+ jp si_vector
+ if $ > si_map
+ .error SIO map overlap
+ endif

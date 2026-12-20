@@ -34,6 +34,11 @@ drawclear:
  jp nz,fillbox
  ; 320 x 200, independent 8K halves. Leave 192 padding bytes intact.
  ld c,30h
+ ld a,(mode)
+ cp 19h
+ jr nz,wipepage
+ ld c,32h
+wipepage:
  call selectpage
  ld a,(colour)
  rrca
@@ -41,7 +46,9 @@ drawclear:
  rrca
  rrca
  call wipehalf
- ld c,31h
+ ld a,(mapped)
+ inc a
+ ld c,a
  call selectpage
  ld a,(colour)
  call wipehalf

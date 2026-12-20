@@ -14,7 +14,7 @@ initviews:
  ld (screenwork+6),hl
  ld hl,screenwork
  ld de,hwork
- call copyrect
+ call 600ch
 fullview:
  ld hl,screenwork
  jr setclip
@@ -42,6 +42,7 @@ validateview:
  inc ix
  inc ix
  ld hl,(height)
+validateheight:
  dec hl
  call axis
  ret c

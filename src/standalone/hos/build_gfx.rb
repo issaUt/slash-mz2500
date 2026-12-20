@@ -13,7 +13,7 @@ auxsy=File.readlines('aux-code.sym').filter_map{|l|m=l.match(/^(\w+)\s+EQU\s+0?(
 b=File.binread('aux-code.bin');
 abort 'aux size' if b.size>240;File.binwrite('arrayaux.bin',b.ljust(240,0.chr))
 run.call('--bin',File.join(ARGV.fetch(1),'gfx02.asm'),'gfx02.bin','gfx02.sym')
-names=%w[px py inside sharednibble mode stride mask height maxx wrap pagebase left top right bottom userread usercopy userio sines angle signedde mul8 foldangle groups8 baseend pool02end]
+names=%w[modes regs axis validateheight copyrect screenwork hwork validateview px py inside sharednibble mode stride mask height maxx wrap pagebase left top right bottom userread usercopy userio sines angle signedde mul8 foldangle groups8 baseend pool02end]
 subst={'svc'=>'joinsvc','inputcy'=>'joincy','inputa'=>'joina','inputbc'=>'joinbc','inputde'=>'joinde'}
 File.write('joined.inc',(names.map{|n|[n,n]}+subst.to_a).map{|k,n|"#{k} equ 0#{sy.fetch(n).to_s(16)}h\n"}.join)
 File.write('joinaddr.inc',%w[jointail joinentry joinsvc normaldispatch init].map{|n|"#{n} equ 0#{sy.fetch(n).to_s(16)}h\n"}.join)

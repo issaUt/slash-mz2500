@@ -30,7 +30,7 @@ export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 command_targets=(commands)
 if [[ $# == 1 ]]; then
   # 更新FDには言語処理系を収録しない。後続の組み立てに必要なコマンドだけを生成する。
-  command_targets=(command-{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir,format,drvfile})
+  command_targets=(command-{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir,format,drvfile,grload})
 fi
 cp "$src"/*.{rb,asm,inc,ASM} "$work/"
 cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/commands-20261216.sha256" "$work/"
@@ -46,6 +46,7 @@ if ! $direct; then
   "$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MDRAW.SL" -o "$work/caller/mdraw" -L "$root/src/slash/runtime"
   "$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MTEST.SL" -o "$work/caller/mtest" -L "$root/src/slash/runtime"
   cp samples/mdraw/NATIVE.SL "$work/MDRAW.SL"
+  cp "$build/bin/grload.obj" "$work/caller/grload.obj"
   cp "$build/bin/drvfile.obj" "$work/caller/drvfile.obj"
 fi
 cd "$work"
@@ -63,7 +64,7 @@ mkdir gx03
   ruby "$src/build_gfx.rb" "${PASMO:-pasmo}" "$src/compat"
   "${PASMO:-pasmo}" -I "$src/compat" --bin "$src/compat/bank7.asm" bank7.bin
 )
-echo 'b4efa2d7f93c7ef7fb5374baaa1759f982952a724cb34111fed62969403b39d4  gx03/gfx02.bin' | sha256sum -c -
+echo 'fa03fd8b70c9a7d08cb770f2577c5427b875ff26c06756fb904b71bee9405454  gx03/gfx02.bin' | sha256sum -c -
 head -c 5120 gx03/gfx02.bin > graphics.bin
 head -c 1024 gx03/bank7.bin >> graphics.bin
 # 07h:5A00～5DFF はカーソル、5E00～5E8F はHD検査、5E90～5FFF は78h拡張。

@@ -67,7 +67,7 @@ block:
  xor a
  ret
 init:
- ld hl,modes
+ call 6003h
 findmode:
  cp (hl)
  jr z,setup
@@ -94,7 +94,7 @@ setup:
  call gwrite
  ld hl,(height)
  ld (regs+2),hl
- ld (regs+14),hl
+ call 6006h
  ld hl,(wrap)
  ld (regs+10),hl
  ld hl,regs

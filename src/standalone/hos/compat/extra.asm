@@ -24,11 +24,11 @@ posread:
 hview:
  ld hl,screenwork
  jr c,hwset
- call validateview
+ call 6009h
  jp c,bad
 hwset:
  ld de,hwork
- call copyrect
+ call 600ch
  ld hl,(hwork+2)
  ld a,8
  call hw16
