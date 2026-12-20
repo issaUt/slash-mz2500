@@ -1,12 +1,10 @@
+FDISK_FULL EQU 1
 SYS_UPDATE EQU 0
  INCLUDE "media.inc"
 MAIN:
  LD A,(0FE62H)
  CP 1
  JR Z,SHOW
- LD A,(SOURCE)
- CP 70
- JP NZ,FAIL
  LD HL,(0FE66H)
  LD A,(HL)
  CP 45
@@ -14,8 +12,13 @@ MAIN:
  INC HL
  LD A,(HL)
  AND 0DFH
+ CP 66
+ JP Z,BOOTARG
  CP 67
  JP NZ,USAGE
+ LD A,(SOURCE)
+ CP 70
+ JP NZ,FAIL
  INC HL
  LD A,(HL)
  OR A
@@ -85,6 +88,9 @@ SCAN:
  LDIR
 EXISTING:
  CALL PARSETABLE
+ LD A,(BOOTNUM)
+ OR A
+ JP NZ,SETBOOT
  ; Probe the highest readable LAD, including the low byte. The image
  ; may end at any sector. Use only the descriptor's 24-bit address range.
  LD HL,PROBEMAP+5
@@ -158,9 +164,25 @@ LISTLOOP:
  CP (HL)
  JR Z,LISTDONE
  LD (INDEX),A
+ CP 5
+ JR NC,AUXPART
  ADD A,48
  LD (TARGET+2),A
  LD DE,TARGET
+ JR PRINTPART
+AUXPART:
+ ; HD5～HD8は第2装置のため、追加区画はP05～P15で表示。
+ LD HL,AUXNAME+1
+ LD (HL),48
+ CP 10
+ JR C,AUXONE
+ INC (HL)
+ SUB 10
+AUXONE:
+ ADD A,48
+ LD (AUXNAME+2),A
+ LD DE,AUXNAME
+PRINTPART:
  CALL PRINT
  LD A,(ACTIVE)
  LD HL,INDEX
@@ -275,7 +297,7 @@ SLOT:
  LD H,0C4H
  POP AF
  RET
-; A:HL = 24-bit record count. Display sectors when KiB would lose precision.
+; A:HL = 24-bit record count. Display sectors when KB would lose precision.
 PRINTSIZE:
  LD DE,KIBUNIT
  BIT 0,L
@@ -319,6 +341,9 @@ REMAINDER:
  POP DE
  JP PRINT
 ALLUSED:
+ LD A,(0FE62H)
+ CP 1
+ RET Z
  LD DE,ALLMSG
  JP PRINT
 NOSPACE:
@@ -332,9 +357,88 @@ NUMBER: DS 8
 KIBUNIT: DB " KiB",13,0
 RECUNIT: DB " sectors",13,0
 FULL: DB "Not enough space",13,0
-ALLMSG: DB "4 slots used. Cannot add another.",13,0
+ALLMSG: DB "HD1-HD4 in use. Cannot add another.",13,0
 TOTALMSG: DB "HDD: ",0
-HELP: DB "fdisk -c [1..16 MiB] (default: max)",13,0
+HELP: DB "fdisk -b HDn: (1..4) | -c [1..16 MB]",13,0
+AUXNAME: DB "P00:",0
+BOOTNUM: DB 0
+BOOTASK: DB "Set default boot to ",0
+BOOTSAME: DB "Already default: ",0
+BOOTDONE: DB "Default boot set. IPL RESET to apply.",13,0
+BOOTARG:
+ INC HL
+ LD A,(HL)
+ OR A
+ JP NZ,USAGE
+ LD A,(0FE62H)
+ CP 3
+ JP NZ,USAGE
+ LD HL,(0FE68H)
+ LD A,(HL)
+ AND 0DFH
+ CP 48H
+ JP NZ,USAGE
+ INC HL
+ LD A,(HL)
+ AND 0DFH
+ CP 44H
+ JP NZ,USAGE
+ INC HL
+ LD A,(HL)
+ SUB 49
+ CP 4
+ JP NC,USAGE
+ INC A
+ LD (BOOTNUM),A
+ ADD A,48
+ LD (TARGET+2),A
+ INC HL
+ LD A,(HL)
+ CP 58
+ JP NZ,USAGE
+ INC HL
+ LD A,(HL)
+ OR A
+ JP NZ,USAGE
+ JP SHOW
+SETBOOT:
+ LD HL,NEXTNUM
+ CP (HL)
+ JP NC,FAIL
+ LD HL,ACTIVE
+ CP (HL)
+ JR NZ,BOOTCHANGE
+ LD DE,BOOTSAME
+ CALL PRINT
+ LD DE,TARGET
+ CALL PRINT
+ LD DE,NL
+ JP PRINT
+BOOTCHANGE:
+ LD DE,BOOTASK
+ CALL PROMPT
+ ; 確認中の媒体変更を検出。変更するのは優先ビットのみ。
+ LD BC,3
+ CALL READ
+ LD HL,0C000H
+ LD DE,0C600H
+ LD B,0
+ CALL COMPARE
+ LD A,(ACTIVE)
+ OR A
+ JR Z,BOOTNEW
+ CALL SLOT
+ LD H,0C0H
+ RES 7,(HL)
+BOOTNEW:
+ LD A,(BOOTNUM)
+ CALL SLOT
+ LD H,0C0H
+ SET 7,(HL)
+ LD BC,3
+ CALL WRITE
+ LD DE,BOOTDONE
+ JP PRINT
 FREE: DB "Unallocated: ",0
 CREATESIZE: DB "New partition: ",0
 QUESTION: DB "Create ",0

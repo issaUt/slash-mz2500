@@ -278,8 +278,17 @@ PTSIZE:
  POP BC
  INC C
  LD A,C
+#IF FDISK_FULL.@EXISTS
+ ; fdiskだけは第1装置の全15区画を検査。末尾では残り0バイト。
+ CP 16
+ JR NZ,PTNEXT
+ LD A,C
+ LD (NEXTNUM),A
+ RET
+#ELSE
  CP 5
  JR NZ,PTNEXT
+#ENDIF
 PTEND:
  LD A,C
  LD (NEXTNUM),A
