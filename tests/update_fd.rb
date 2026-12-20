@@ -43,7 +43,13 @@ Dir.chdir(ARGV.fetch(0)) do
   bin = find.call(16, 'bin')
   sys = SlashDisk.read('caller/sys.obj')
   check.call(find.call(bin, 'sys'), SlashDisk.configure(sys, 'DEV2', 'FD1:'))
-  check.call(find.call(16, 'HD1SYS'), SlashDisk.configure(sys, 'DEV2', 'HD1:'))
+  target = find.call(16, 'hd1')
+  raise 'HD1 command count' unless SlashDisk::UPDATE_HD1.uniq.length == 20
+  SlashDisk::UPDATE_HD1.each do |name|
+    obj = SlashDisk.read("caller/#{name}.obj")
+    obj = SlashDisk.configure(obj, 'DEV2', 'HD1:') if %w[sys fdisk].include?(name)
+    check.call(find.call(target, name), obj)
+  end
   %w[ls cat cp rm drvfile attr iocsstat algo mv grload].each { |n| check.call(find.call(bin, n), SlashDisk.read("caller/#{n}.obj")) }
   puts 'PASS UPDATE031 boot, shell, stage, cursor, FS, kernel and commands'
 end

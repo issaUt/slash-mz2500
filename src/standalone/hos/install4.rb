@@ -19,6 +19,7 @@ module SlashDisk
 
   SECTORS = 65_280
   UNITS = %w[HD1 HD2 HD3 HD4 FD1].freeze
+  UPDATE_HD1 = %w[attr cat cp date df fdisk filetx grload iocsstat kmode ls mkdir mv rm rmdir scroll sys time tree ysend].freeze
   COMMANDS = %w[ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo fdisk sys].freeze
   PROFILES = { 'standard' => nil, 'buffer' => '640k', 'disk' => '1m' }.freeze
   module_function
@@ -140,9 +141,19 @@ module SlashDisk
         add(bin, i + 3, 1, name, obj, flags: 1)
       end
       if @update
-        guide = "slash 0.31 test standalone HD1 update (backup first)\rFD1:bin/sys --check FD1: HD1:\rFD1:bin/sys --update FD1: HD1:\rAfter Update verified, eject FD and IPL RESET.\rAfter reboot, reinsert FD1 and copy grload:\rFD1:bin/cp -f FD1:bin/grload HD1:bin/grload\r"
+        guide = "slash 0.31 HD1 update - back up first\rFD1:bin/sys --check FD1: HD1:\rFD1:bin/sys --update FD1: HD1:\rAfter Update verified, eject FD and IPL RESET.\rReinsert FD1 and copy 20 commands:\rFD1:bin/cp -f FD1:hd1/* HD1:bin/.\r"
         add(16, 4, 3, 'UPDATE.TXT', guide)
-        add(16, 5, 1, 'HD1SYS', SlashDisk.configure(SlashDisk.read('caller/sys.obj'), 'DEV2', 'HD1:'), flags: 1)
+        # HD1用のsysとfdiskをFD起動用のbinから分け、一括コピーできるようにする。
+        target = reserve(2048)
+        entry(16, 5, 15, 'hd1', 2048, target, 128)
+        %w[hd1 . ..].each_with_index do |name, i|
+          entry(target, i, i.zero? ? 128 : 15, name, 2048, i == 2 ? 16 : target, 129)
+        end
+        UPDATE_HD1.each_with_index do |name, i|
+          obj = SlashDisk.read("caller/#{name}.obj")
+          obj = SlashDisk.configure(obj, 'DEV2', 'HD1:') if %w[sys fdisk].include?(name)
+          add(target, i + 3, 1, name, obj, flags: 1)
+        end
       else
         add(16, 4, 3, 'sample', "hello slash\r")
       end
