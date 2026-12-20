@@ -1,0 +1,26 @@
+; slash用：79hの実行中は窓2がIOCSに切り替わる。A4では低位スタックの6バイトで渡す。
+#IF SO_PARENT_SP.@EXISTS
+ LD HL,-6
+ ADD HL,SP
+ LD SP,HL
+ PUSH HL
+ EX DE,HL
+ LD HL,_V_DIGITS
+ LD BC,6
+ LDIR
+ POP DE
+ LD A,(_HL)
+ RST 18H
+ DB 79H
+ LD HL,0
+ ADD HL,SP
+ LD DE,_V_DIGITS
+ LD BC,6
+ LDIR
+ LD SP,HL
+#ELSE
+ LD A,(_HL)
+ LD DE,_V_DIGITS
+ RST 18H
+ DB 79H
+#ENDIF

@@ -1,0 +1,2 @@
+// slash用：6000h版は従来のA2/A3引数と標準入出力を使う。
+#include "slash/APP.LIB"

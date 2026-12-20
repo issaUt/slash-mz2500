@@ -8,10 +8,27 @@ RUN_NATIVE_LARGE(BYTE NAME[])
 {
     APP_MODE = 1;
     CALLDATA = $2F00;
-    FOR ARG_INDEX = 0 TO 159 { CALLDATA[ARG_INDEX] = 0; }
-    CALLDATA[0] = $41; CALLDATA[1] = $34;
-    CALLDATA[2] = SHELL_ARGC; CALLDATA[3] = TOKEN_USED;
-    IF (REDIR_REQUEST!=0) { CALLDATA[20]=$53; CALLDATA[21]=1; }
+    // A4ヘッダと文字列領域をまとめて初期化する。
+    #ASM
+    LD HL,$2F00
+    LD DE,$2F01
+    LD BC,159
+    LD (HL),0
+    LDIR
+    LD HL,$3441
+    LD ($2F00),HL
+    LD A,(_V_SHELL_ARGC)
+    LD ($2F02),A
+    LD A,(_V_TOKEN_USED)
+    LD ($2F03),A
+    LD HL,(_V_REDIR_REQUEST)
+    LD A,H
+    OR L
+    JR Z,A4_NO_REDIRECT
+    LD HL,$0153
+    LD ($2F14),HL
+A4_NO_REDIRECT:
+    #END
     FOR ARG_INDEX = 0 TO SHELL_ARGC - 1 {
         ARG_POINTER = $2F20 + TOKEN_OFF[ARG_INDEX];
         CALLDATA[4 + ARG_INDEX * 2] = ARG_POINTER AND $FF;
@@ -20,7 +37,31 @@ RUN_NATIVE_LARGE(BYTE NAME[])
     FOR ARG_INDEX = 0 TO TOKEN_USED - 1 { CALLDATA[32 + ARG_INDEX] = TOKENS[ARG_INDEX]; }
     APP_SELECT_POLICY();
     IF (APP_MODE == 65535) { PRINT("exec: --vram requires VRAM-capable SLASHBOOT",/);RETURN; }
+    // A4の未使用8バイトを診断専用とし、A2/A3と同じ形式で受け取る。
+    #ASM
+    LD HL,$5245
+    LD ($2F18),HL
+    LD HL,$3052
+    LD ($2F1A),HL
+    #END
     CALL_LARGE(NAME);
+    #ASM
+    LD HL,($2F1A)
+    LD DE,$3152
+    OR A
+    SBC HL,DE
+    JP NZ,A4_REPORT_END
+    LD HL,$2F18
+    LD DE,BP_ERROR_REPORT
+    LD BC,8
+    LDIR
+    #END
+    APP_EXIT=1; RESULT_CODE=0;
+    ERROR_REMEMBER_NAME();
+    ERROR_AFTER_COMMAND();
+    #ASM
+A4_REPORT_END:
+    #END
 }
 LARGE_SETUP()
 {

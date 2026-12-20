@@ -242,10 +242,13 @@ LARGE_NAME_INVALID:
     JP RESTORE_SHELL_MAP
 LARGE_NAME_READY:
     LD SP,(SAVED_SP)
-    CALL ALLOC_APP
-    JP NZ,APP_NO_MEMORY
-    LD SP,(SAVED_SP)
-    CALL LARGE_MAP
+    ; 先にOBJを開く。読出し失敗時もシェルの元マップで復帰する。
+    LD HL,NEW_CPU
+    LD DE,APP_CPU
+    LD BC,8
+    LDIR
+    LD A,6
+    LD (APP_COUNT),A
     LD HL,LARGE_ERROR
     LD (059EH),HL
     LD HL,LARGE_RETURN
@@ -346,8 +349,7 @@ LARGE_RETURN:
     CALL LARGE_MAP
     EI
     LD DE,LARGE_RETURN_TEXT
-    RST 18H
-    DB 05H
+    CALL LARGE_NOTICE
     JP LARGE_RESTART
 LARGE_BAD_IMAGE:
     ; シェル復帰後に一度だけ表示する。run 実行中に run を勧めない。
@@ -364,6 +366,7 @@ IMAGE_STATUS:
 ; HOST APP streams use the shell's reserved slot7 for context+buffer while all
 ; six application pages are populated through a temporary C000h target window.
 LARGE_HOST:
+    CALL PREPARE_APP
     LD B,2
     RST 18H
     DB 23H
@@ -410,7 +413,18 @@ LARGE_HOST_FAIL:
 LARGE_CLEAR:
     LD HL,04000H
     LD DE,04001H
+#IF DIRECT_OBJ.@EXISTS
     LD BC,0BFFFH
+#ELSE
+    ; 未確保の上位窓にはシェルが残る。確保分だけをゼロクリアする。
+    LD A,(APP_COUNT)
+    RRCA
+    RRCA
+    RRCA
+    LD B,A
+    LD C,0
+    DEC BC
+#ENDIF
     LD (HL),0
     LDIR
     RET
@@ -458,6 +472,13 @@ LARGE_BAD_NAME: DB 'run: name too long',13,0
 RAW_IMAGE_TEXT: DB 'run: check OBJ type, LOAD, EXEC and size',13,0
 LARGE_IMAGE_TEXT: DB 'exec: unsupported image (legacy: use run)',13,0
 LARGE_ERROR_TEXT: DB 'run: IOCS error ',0
+LARGE_NOTICE:
+    LD A,(APP_COUNT)
+    CP 6
+    RET C
+    RST 18H
+    DB 05H
+    RET
 LARGE_START_TEXT: DB 'exec: starting',13,0
 LARGE_RETURN_TEXT: DB 'exec: restoring',13,0
 ; CLSで結果が消えないよう、シェル画面初期化後に呼ぶ。
@@ -496,6 +517,18 @@ LARGE_REPORT_HOST:
     LD DE,LARGE_HOST_TEXT
     JR LARGE_REPORT_RESULT
 LARGE_REPORT_RETURN:
+    ; 可変配置のコマンドは成功時のHL表示を省く。
+    LD A,(APP_COUNT)
+    CP 6
+    JR NC,APP_PRINT_RESULT
+    LD A,(02F1BH) ; ERR1ならシェルの診断だけを表示
+    CP 31H
+    JR Z,LARGE_REPORT_DONE
+    LD HL,(LARGE_RESULT)
+    LD A,H
+    OR L
+    JR Z,LARGE_REPORT_DONE
+APP_PRINT_RESULT:
     LD DE,LARGE_RESULT_TEXT
 LARGE_REPORT_RESULT:
     RST 18H
@@ -517,13 +550,14 @@ LARGE_RESULT_TEXT: DB 'run: returned HL=',0
 LARGE_STATE: DB 0
 LARGE_RESULT: DW 0
 ; Shell and application pages coexist. All switching code runs below 2800h.
+PREPARE_APP:
+    DI
+    CALL ALLOC_APP
+    JP NZ,APP_NO_MEMORY
+    CALL LARGE_MAP
+    EI
+    RET
 ALLOC_APP:
-    XOR A
-    LD (APP_OWNED),A
-    LD HL,NEW_CPU
-    LD DE,APP_CPU
-    LD BC,8
-    LDIR
     LD D,0
     LD IX,APP_CPU+2
     CALL 03080H
@@ -569,7 +603,8 @@ APP_REFERENCED:
     LD A,(APP_OWNED)
     INC A
     LD (APP_OWNED),A
-    CP 6
+    LD HL,APP_COUNT
+    CP (HL)
     RET Z
     JR APP_SEARCH
 APP_NEXT:
@@ -664,6 +699,7 @@ APP_FREED:
 APP_LOAD: DW 0
 APP_ENTRY: DW 0
 APP_OWNED: DB 0
+APP_COUNT: DB 6
 APP_CPU: DS 8
 SAVED_SOFT: DS 24
 SAVED_SP: DW 0
@@ -702,7 +738,7 @@ LARGE_OPEN:
 READ_LOCAL:
     LD A,(0800H)
     CP 1
-    JR NZ,INVALID_LOCAL
+    JP NZ,INVALID_LOCAL
     LD DE,(0816H)
     LD A,D
     CP 40H
@@ -718,19 +754,62 @@ READ_LOCAL:
     LD BC,(0814H)
     OR A
     SBC HL,BC
-    JR NC,INVALID_LOCAL
+    JP NC,INVALID_LOCAL
     LD H,D
     LD L,E
     ADD HL,BC
     JR NC,LOCAL_FITS
     LD A,H
     OR L
-    JR NZ,INVALID_LOCAL
+    JP NZ,INVALID_LOCAL
 LOCAL_FITS:
 #IF !DIRECT_OBJ.@EXISTS
-    LD DE,LARGE_START_TEXT
+    ; ローカル4000h版のみ末尾から4バイト目を含む1レコードを先読み。
+    ; run・VRAM・6000h配置・旧APPは従来どおり6ブロック。
+    LD A,(02EFFH)
+    DEC A
+    JR NZ,APP_READY
+    LD HL,(APP_LOAD)
+    LD A,H
+    CP 40H
+    JR NZ,APP_READY
+    LD HL,(0814H)
+    LD DE,-4
+    ADD HL,DE
+    LD A,L
+    PUSH AF
+    LD E,H
+    LD D,0
+    LD HL,(081EH)
+    ADD HL,DE
+    LD B,H
+    LD C,L
+    LD HL,1000H
+    LD DE,256
+    LD A,1
     RST 18H
-    DB 05H
+    DB 42H
+    POP AF
+    LD L,A
+    LD H,10H
+    LD A,(HL)
+    OR A
+    JR Z,APP_READY
+    CP 7
+    JP NC,INVALID_LOCAL
+    LD (APP_COUNT),A
+    RRCA
+    RRCA
+    RRCA
+    LD HL,(0814H)
+    DEC HL
+    CP H
+    JP C,INVALID_LOCAL
+    JP Z,INVALID_LOCAL
+APP_READY:
+    CALL PREPARE_APP
+    LD DE,LARGE_START_TEXT
+    CALL LARGE_NOTICE
 #ENDIF
     LD B,2
     RST 18H
@@ -773,6 +852,19 @@ LOAD_FULL:
     LD A,D
     OR E
     JR NZ,LOAD_NEXT
+#IF !DIRECT_OBJ.@EXISTS
+    ; 再読した宣言が変化した場合は縮小マップで実行しない。
+    LD A,(APP_COUNT)
+    CP 6
+    RET Z
+    LD HL,(LOAD_TO)
+    DEC HL
+    DEC HL
+    DEC HL
+    DEC HL
+    CP (HL)
+    JP NZ,INVALID_LOCAL
+#ENDIF
     RET
 INVALID_LOCAL:
     SCF

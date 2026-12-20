@@ -1,4 +1,4 @@
-#include "slash/APP.LIB"
+#include "SLASH_FILE_COMMAND.LIB"
 #include "CANCEL.LIB"
 #include "SLASH_RAM_BUFFER.LIB"
 #include "SLASH_COMMON_REMOVE.LIB"

@@ -9,12 +9,15 @@
     },
     {
       "name": "cat",
+      "app_blocks": 2,
+      "app_work_windows": [7],
       "path": "bin/cat",
       "source": "src/slash/commands/file-tools/host/CAT.SL",
       "abi": 6
     },
     {
       "name": "df",
+      "app_blocks": 1,
       "path": "bin/df",
       "source": "src/slash/commands/core/DF.SL",
       "abi": 6
@@ -69,24 +72,28 @@
     },
     {
       "name": "date",
+      "app_blocks": 1,
       "path": "bin/date",
       "source": "src/slash/commands/clock/DATE.SL",
       "abi": 6
     },
     {
       "name": "time",
+      "app_blocks": 1,
       "path": "bin/time",
       "source": "src/slash/commands/clock/TIME.SL",
       "abi": 6
     },
     {
       "name": "kmode",
+      "app_blocks": 1,
       "path": "bin/kmode",
       "source": "src/slash/commands/clock/KMODE.SL",
       "abi": 6
     },
     {
       "name": "scroll",
+      "app_blocks": 1,
       "path": "bin/scroll",
       "source": "src/slash/commands/clock/SCROLL.SL",
       "abi": 6
@@ -181,39 +188,52 @@
     },
     {
       "name": "cp",
+      "app_blocks": 3,
+      "app_work_windows": [7],
       "path": "bin/cp",
       "source": "src/slash/commands/file-tools/common/CP.SL",
       "abi": 7,
       "includes": [
-        "src/slash/commands/file-tools/host"
+        "src/slash/commands/file-tools/host",
+        "src/slash/commands/file-tools/common"
       ]
     },
     {
       "name": "ls",
+      "app_blocks": 4,
+      "app_work_windows": [5, 7],
       "path": "bin/ls",
       "source": "src/slash/commands/file-tools/common/LS.SL",
       "abi": 7
     },
     {
       "name": "tree",
+      "app_blocks": 3,
+      "app_work_windows": [5, 7],
       "path": "bin/tree",
       "source": "src/slash/commands/file-tools/common/TREE.SL",
       "abi": 6
     },
     {
       "name": "mkdir",
+      "app_blocks": 2,
+      "app_work_windows": [7],
       "path": "bin/mkdir",
       "source": "src/slash/commands/file-tools/common/MKDIR.SL",
       "abi": 6
     },
     {
       "name": "rmdir",
+      "app_blocks": 2,
+      "app_work_windows": [7],
       "path": "bin/rmdir",
       "source": "src/slash/commands/file-tools/common/RMDIR.SL",
       "abi": 6
     },
     {
       "name": "rm",
+      "app_blocks": 4,
+      "app_work_windows": [5, 7],
       "path": "bin/rm",
       "source": "src/slash/commands/file-tools/common/current/rm/RM.SL",
       "abi": 7,
@@ -221,6 +241,8 @@
     },
     {
       "name": "attr",
+      "app_blocks": 4,
+      "app_work_windows": [5, 6, 7],
       "path": "bin/attr",
       "source": "src/slash/commands/file-tools/common/current/attr/ATTR.SL",
       "abi": 6,
@@ -228,6 +250,8 @@
     },
     {
       "name": "mv",
+      "app_blocks": 3,
+      "app_work_windows": [7],
       "path": "bin/mv",
       "source": "src/slash/commands/file-tools/common/current/mv/MV.SL",
       "abi": 7,
@@ -235,6 +259,8 @@
     },
     {
       "name": "filetx",
+      "app_blocks": 2,
+      "app_work_windows": [7],
       "path": "bin/filetx",
       "source": "src/slash/commands/file-tools/common/current/filetx/FILETX.SL",
       "abi": 7,

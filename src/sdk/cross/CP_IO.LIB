@@ -1,0 +1,5 @@
+// 6000h版は従来のRAMバッファと共通列挙を使う。
+#include "SLASH_RAM_BUFFER.LIB"
+#include "CP_TRANSFER.LIB"
+#include "RAW_OPTIONS.SL"
+#include "SLASH_ENUM.LIB"

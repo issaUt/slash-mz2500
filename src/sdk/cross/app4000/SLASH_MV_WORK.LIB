@@ -1,0 +1,2 @@
+// slash用：HOSTのE800h～EC1Fhを避け、IOCSの作業変数とCPUレジスタを後方に置く。
+VAR BYTE MV_FILE_RESERVED[1535];

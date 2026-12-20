@@ -92,7 +92,8 @@ module SlashDisk
     def add(dir, index, kind, name, data, flags: 0)
       record = reserve(data.bytesize)
       stamp = kind == 1 && dir != 16 ? SlashDisk.command_time("bin/#{name}", data) : BUILD_TIME
-      entry(dir, index, kind, name, data.bytesize, record, flags, stamp)
+      origin = data[-6,2].unpack1('v') if kind == 1 && data[-16,8] == 'slashAPP'
+      entry(dir, index, kind, name, data.bytesize, record, flags, stamp, load: origin)
       write(record, data, 65_535)
     end
 

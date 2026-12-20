@@ -35,6 +35,28 @@ if %w[asm app].include?(entry['kind'])
  exit
 end
 includes=entry.fetch('includes',[])+%w[src/sdk/cross src/sdk/native src/shared/slash src/slash/commands/file-tools src/slash/drivers/manager src/slash/drivers/file/current]
+def check_file_work(name,symbols)
+ if name=='rm'
+  raise 'RM persistent enum context overlaps transaction scratch' unless symbols.fetch('_V_SE_OP')<0xe800 && symbols.fetch('_V_SE_CONTEXT')+64<=0xe800 && symbols.fetch('_V_SE_ITEM')+128<=0xe800
+ end
+ if name=='filetx'
+  vars=symbols.select{|n,_|n.start_with?('_V_')}.values
+  raise 'FILETX persistent work overlaps protocol/CPU work' unless symbols.fetch('_V_TX_VIEW')>=0xec20 && vars.max<0xee80
+ end
+ if name=='mv'
+  raise 'MV CPU WORK overlaps FILE transaction' if symbols.fetch('_BC').between?(0xe800,0xec1f) && symbols.key?('SLANG_FILE_COMMAND')
+  raise 'MV HOST context overlaps transaction scratch' unless symbols.fetch('_V_SLHE_CONTEXT')+256<=0xe800
+  persistent=symbols.select{|n,_|n.start_with?('_V_HM_','_V_HL_','_V_SLHE_','_V_SLCP_') || %w[_V_SOURCE _V_HOST_FROM _V_MVC_SOURCE _V_MVC_DEST _V_MVC_FROM _V_MVC_TO _V_MVC_STATUS].include?(n)}.values
+  raise 'MV persistent fields overlap transaction scratch' unless persistent.max<0xe800
+  regions=%w[_V_SRC_CONTEXT _V_SLWR_CONTEXT _V_MVC_DATA].map{|n|[symbols.fetch(n),256]}
+  raise 'MV transfer region invalid' unless regions.all?{|at,size|at>=0xe000&&at+size<=0xef00} && regions.each_with_index.all?{|(a,n),i|regions[(i+1)..].all?{|b,m|a+n<=b||b+m<=a}}
+ end
+end
+if entry['app_blocks'] && ENV['SLASH_COMMAND_TARGET']=='4000'
+ require_relative 'build_app_command'
+ build_app_command(root,entry,out,includes) { |sym| check_file_work(name,sym) }
+ exit
+end
 args=[ENV.fetch('SLANGBUILD','slangbuild'),'-E',entry.fetch('profile','mz25slash'+entry.fetch('abi').to_s),root+'/'+entry.fetch('source'),'-o',out,'--keep-asm','-L',root+'/src/slash/runtime']
 includes.each{|p|args+=['-I',root+'/'+p]}
 build=File.expand_path(ENV.fetch('BUILD_DIR',root+'/.build/modern'))
@@ -80,20 +102,7 @@ if name=='sys'
  raise 'SYS record stage outside stable RAM' unless stage>=0xc000 && stage+256<=0xf000
 
 end
-if name=='rm'
- raise 'RM persistent enum context overlaps transaction scratch' unless symbols.fetch('_V_SE_OP')<0xe800 && symbols.fetch('_V_SE_CONTEXT')+64<=0xe800 && symbols.fetch('_V_SE_ITEM')+128<=0xe800
-end
-if name=='filetx'
- vars=symbols.select{|n,_|n.start_with?('_V_')}.values
- raise 'FILETX persistent work overlaps protocol/CPU work' unless symbols.fetch('_V_TX_VIEW')>=0xec20 && vars.max<0xee80
-end
-if name=='mv'
- raise 'MV HOST context overlaps transaction scratch' unless symbols.fetch('_V_SLHE_CONTEXT')+256<=0xe800
- persistent=symbols.select{|n,_|n.start_with?('_V_HM_','_V_HL_','_V_SLHE_','_V_SLCP_') || %w[_V_SOURCE _V_HOST_FROM _V_MVC_SOURCE _V_MVC_DEST _V_MVC_FROM _V_MVC_TO _V_MVC_STATUS].include?(n)}.values
- raise 'MV persistent fields overlap transaction scratch' unless persistent.max<0xe800
- regions=%w[_V_SRC_CONTEXT _V_SLWR_CONTEXT _V_MVC_DATA].map{|n|[symbols.fetch(n),256]}
- raise 'MV transfer region invalid' unless regions.all?{|at,size|at>=0xe000&&at+size<=0xef00} && regions.each_with_index.all?{|(a,n),i|regions[(i+1)..].all?{|b,m|a+n<=b||b+m<=a}}
-end
+check_file_work(name,symbols)
 if %w[sndplay sndmon].include?(name)
  labels=%w[SF_EMBEDDED_END PLAYER_MAIN _PLAYER_MAIN_EXIT SOUND_CALL _SOUND_CALL_EXIT REFRESH_RESOURCES _REFRESH_RESOURCES_EXIT SONG_BUFFER_RELEASE _SONG_BUFFER_RELEASE_EXIT SF_DEMO_END SONG_SOURCE_LOAD_LIMIT SLLOAD_COPY SLSRC_OPEN_AS SLSRC_READ SLSRC_CLOSE SLIO_CALL CHECK_BUFFER4 _CHECK_BUFFER6_EXIT]
 

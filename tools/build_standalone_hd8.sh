@@ -36,7 +36,7 @@ cp "$src"/*.{rb,asm,inc,ASM} "$work/"
 cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/commands-20261216.sha256" "$work/"
 # 専用FDにはシェル、カーネル、外部コマンドは収録しない。
 if ! $direct; then
-  make BUILD_DIR="$build" shell4000 kernel "${command_targets[@]}" messages
+  make SLASH_COMMAND_TARGET=4000 BUILD_DIR="$build" shell4000 kernel "${command_targets[@]}" messages
   cp "$src/contents.csv" "$work/"
   # 純正IOCS用カーネルと出力先を分け、分割保存は独立起動版だけで使用する。
   SLASH_KERNEL_OUTPUT="$build/kernel-hd8" ruby src/slash/kernel/build.rb --standalone

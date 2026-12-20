@@ -1,3 +1,3 @@
-#include "slash/APP.LIB"
+#include "SLASH_FILE_COMMAND.LIB"
 #include "DIRECTORY.SL"
 CD_REMOVE() { RETURN 0; }

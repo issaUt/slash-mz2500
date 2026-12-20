@@ -18,10 +18,18 @@ Dir.chdir(ARGV.fetch(0)) do
   find = lambda do |dir, name|
     entry = data[dir * 256, 2048].scan(/.{32}/mn).find { |e| e[1, 17].split(13.chr).first == name }
     raise name unless entry
+    if name == 'iocsstat'
+      raise 'iocsstat LOAD/EXEC' unless entry[22, 4].unpack('v2') == [0x4000, 0x4000]
+      bytes = SlashDisk.read('caller/iocsstat.obj')
+      raise 'iocsstat RAM' unless bytes.size <= 8192 && bytes[-16,16] == 'slashAPP'.b + [1,0,0x4000,1,0].pack('CCvvv')
+    end
     expected = SlashDisk::BUILD_TIME
     if dir != 16
       # 判定には生成元のファイルではなく、実際に読み出したOBJを使う。
       bytes = data[entry[30, 2].unpack1('v') * 256, entry[20, 2].unpack1('v')]
+      if bytes[-16,8]=='slashAPP'
+        raise "APP origin #{name}" unless entry[22,4].unpack('v2') == [0x4000,0x4000]
+      end
       original = SlashDisk::ORIGINAL_COMMANDS.include?("bin/#{name} #{Digest::SHA256.hexdigest(bytes)}")
       if original
         expected = [0x26, 0x92, 0xc9, 0x55].pack('C4')

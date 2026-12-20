@@ -1,4 +1,4 @@
-#include "slash/APP.LIB"
+#include "SLASH_FILE_COMMAND.LIB"
 // Common listing candidate. No application IOCS directory/transport implementation.
 #include "SLASH_RAM_BUFFER.LIB"
 #include "SLASH_ENUM.LIB"

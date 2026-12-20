@@ -50,7 +50,12 @@ NATIVE_FLAGS_OK:
     LD A,(HL)
     CP D
     JR NZ,NATIVE_REJECT
-    LD B,4
+    ; +12 は4000hからの連続RAM数。旧形式の0は全6ブロック。
+    INC HL
+    LD A,(HL)
+    CP 7
+    JR NC,NATIVE_REJECT
+    LD B,3
 NATIVE_RESERVED:
     INC HL
     LD A,(HL)

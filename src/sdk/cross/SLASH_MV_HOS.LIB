@@ -1,0 +1,4 @@
+// BASICのIOCSではHOS:の名前変換は行わない。
+MV_IS_HOS() { RETURN 0; }
+MV_HOS_MOVE() { RETURN $83; }
+MV_HOS_BUSY(BYTE PATH[]) { RETURN 0; }

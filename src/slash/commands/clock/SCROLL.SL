@@ -1,4 +1,4 @@
-#include "slash/APP.LIB"
+#include "SLASH_COMMAND.LIB"
 VAR BYTE OPTION[];
 VAR WORD MODE, INIT_FLAGS;
 MAIN()

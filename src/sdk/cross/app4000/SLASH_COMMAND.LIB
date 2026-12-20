@@ -1,0 +1,64 @@
+// slash用：4000h版のA4引数を取り込み、標準出力を閉じてからシェルに戻る。
+#include "SLASH_NATIVE_ARGS.LIB"
+SLASH_ENTRY()
+VAR WORD STATUS;
+{
+ IF (INIT_ARGS()==0) { PRINT("invalid A4 arguments",/); RETURN 1; }
+ #ASM
+ LD HL,02F00H
+ CALL SO_INIT
+ LD A,(SO_ARGC)
+ LD H,0
+ LD L,A
+ LD (_V_ARGC),HL
+ LD HL,(SO_ERROR)
+ LD (_HL),HL
+ #END
+ STATUS=1;
+ IF (^HL==0) { ARGV[ARGC]=0; STATUS=MAIN(); }
+ #ASM
+ CALL SO_CLOSE
+ LD HL,(SO_ERROR)
+ LD (_HL),HL
+ #END
+ IF (^HL!=0) { PRINT("stdout: ",HEX4$(^HL),/); RETURN 1; }
+ RETURN STATUS;
+}
+
+// slash用：ネイティブ版のIOCSエラー復帰とファイル出力処理を共有する。
+IOCS_TRY()
+{
+ #ASM
+ LD HL,(_HL)
+ CALL N_TRY
+ LD L,A
+ LD H,0
+ LD (_HL),HL
+ JP APP_IO_END
+ INCLUDE "MZ_GUARD.INC"
+ INCLUDE "SLASH_STDIO.ASM"
+APP_IO_END:
+ #END
+}
+STDOUT(CH)
+{
+ ^HL=CH;
+ #ASM
+ LD A,(_HL)
+ CALL SO_PUT
+ #END
+}
+STDERR_ON()
+{
+ #ASM
+ LD A,1
+ LD (SO_STDERR),A
+ #END
+}
+STDERR_OFF()
+{
+ #ASM
+ XOR A
+ LD (SO_STDERR),A
+ #END
+}

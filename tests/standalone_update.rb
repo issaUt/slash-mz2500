@@ -2,6 +2,8 @@
 # Validate the generated Z80 update manifests against both actual boot media.
 Dir.chdir(ARGV.fetch(0)) do
   require File.expand_path('install4.rb')
+  require 'json'
+  apps = JSON.parse(File.read(File.expand_path('../build-config/commands.json',__dir__))).fetch('commands').select { |c| c['app_blocks'] }
   # HD1の後ろを端数まで使う。HD2の長さとHD3の開始位置は下位バイトも保持する。
   raise 'Unexpected sector rounding' unless SlashDisk.partitions(20,[8,:max]) == [32768,49119]
   trial = SlashDisk.build('HD1','standard',File.binread('fs.bin'),mib: 33)
@@ -83,6 +85,28 @@ Dir.chdir(ARGV.fetch(0)) do
     raise 'Unexpected bitmap' unless image[3846,249] == "\xff".b*(count/8) + (count.odd? ? "\x01" : "") + 0.chr*(249-(count+7)/8)
     raise 'Boot volume binding' unless image[(first+128)*256+21,6] == (i.zero? ? 'FD1:' : 'HD1:')+[count].pack('v')
     bin = distribution[4190,2].unpack1('v')
+    # 4000h移行の際に、収録サイズとLOAD/EXECだけ6000hのまま残る事故を検出する。
+    app = distribution[bin*256,2048].scan(/.{32}/mn).find { |r| r.start_with?("\x01iocsstat\r") }
+    raise 'Missing iocsstat' unless app
+    size,load,exec = app[20,6].unpack('v3')
+    raise 'iocsstat mapping' unless [load,exec] == [0x4000,0x4000] && size.between?(17,8192)
+    offset = app[30,2].unpack1('v')*256
+    raise 'iocsstat payload' unless distribution[offset,size] == File.binread('caller/iocsstat.obj')
+    # FDとHDDの両方で、移行したSLANGコマンドの属性とRAM宣言を照合する。
+    apps.each do |cmd|
+      name = cmd.fetch('name')
+      record = distribution[bin*256,2048].scan(/.{32}/mn).find { |r| r.start_with?("\x01#{name}\r") }
+      raise "Missing #{name}" unless record
+      size,load,exec = record[20,6].unpack('v3')
+      raise "Origin #{name}" unless [load,exec] == [0x4000,0x4000]
+      bytes = distribution[record[30,2].unpack1('v')*256,size]
+      # 作業用callerフォルダに古いOBJが残っていても媒体との不一致を検出する。
+      built = File.join(ENV.fetch('SLASH_BUILD',File.expand_path('..')),cmd.fetch('path')+'.obj')
+      raise "Stale APP #{name}" unless bytes == File.binread(built)
+      blocks = cmd.fetch('app_blocks')
+      expected = 'slashAPP'.b + [1,2,0x4000,blocks,0].pack('CCvvv')
+      raise "Invalid APP #{name}" unless size.between?(17,8192*blocks) && bytes.end_with?(expected)
+    end
     SlashDisk::COMMANDS.each_with_index do |cmd,n|
       record=distribution[bin*256+(3+n)*32,32]
       raise "Missing #{cmd}" unless record.start_with?("\x01"+cmd+"\r")

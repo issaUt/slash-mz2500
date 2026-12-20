@@ -1,10 +1,7 @@
-#include "slash/APP.LIB"
+#include "SLASH_FILE_COMMAND.LIB"
 // Candidate CLI. Matched common-service build; release packaging remains unchanged.
 #include "CANCEL.LIB"
-#include "SLASH_RAM_BUFFER.LIB"
-#include "CP_TRANSFER.LIB"
-#include "RAW_OPTIONS.SL"
-#include "SLASH_ENUM.LIB"
+#include "CP_IO.LIB"
 #include "SLASH_COMMON_HOST_ENUM.LIB"
 VAR BYTE HOST_SOURCE[], BYTE HOST_DEST[], BYTE CC_SOURCE[127], BYTE CC_DEST[127], BYTE CC_OUTPUT[127], BYTE CC_PROBE[127];
 VAR BYTE SOURCE[], BYTE CC_VERSION[];
