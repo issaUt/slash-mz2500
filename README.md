@@ -18,6 +18,8 @@ slash 0.31（kernel 0.8）は、付属の互換IOCSを使い、**BASIC-M25のシ
 
 BASIC-M25から起動する6000h版は0.29を最終版とし、0.31以降は独立起動版のみを配布します。6000h配置の外部コマンド（slashCMD 6・7）は引き続き実行できます。
 
+互換ROMの公開を目標に、6000h開始の標準外部コマンドを4000h開始のslashAPPへ順次移行する予定です。従来形式のOBJを実行する `run` は残します。[開発者向けの移行方針](docs/development/ABI.md)
+
 エミュレータではMZ-2500モードを選び、お手元の `IPL.ROM` と `KANJI.ROM` を指定してください。ROM、BASIC-M25、純正ALGOは同梱していません。[純正ALGOアプリを追加する](docs/tutorials/ALGO.md)場合は、BASIC-M25のシステムディスクが必要です。
 
 [slash 0.31 のダウンロード](https://github.com/issaUt/slash-mz2500/releases/tag/v0.31)から、新規導入用の `slash-0.31-4000h.zip` または更新用の `slash-0.31-update.zip` を取得してください。0.30 の HD1 は [更新専用 FD の手順](docs/commands/system/sys.md)でシステムと外部コマンド21本を更新できます。[更新記録](CHANGELOG.md)に対象コマンドを掲載しています。
