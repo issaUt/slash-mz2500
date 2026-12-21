@@ -538,8 +538,7 @@ BP_HIGHWATER_FOUND:
     OR A
     SBC HL,DE
     RET
-; Standalone ALGO registration. Match the command signature and only
-; accept free -> ALGO for 1E/1F. Compare all remaining attributes.
+; ALGO はマネージャのほか、下位窓の常駐ページと初期化用ページを確保できる。
 LX_ALGO_CHECK:
     LD HL,(BP_SIGNATURE)
     LD DE,4C41H
@@ -551,31 +550,36 @@ LX_ALGO_CHECK:
     OR A
     SBC HL,DE
     RET NZ
-    LD A,(BP_TABLE+27)
-    LD HL,055BH
-    CP (HL)
-    JR Z,LX_NO_EDITOR
-    LD B,3
-    LD DE,BP_TABLE+27
-LX_EDITOR:
+    LD HL,0540H
+    LD DE,BP_TABLE
+    LD BC,8
+    CALL BP_COMPARE
+    RET NZ
+    LD B,22
+LX_CHECKPAGE:
     LD A,(DE)
+    CP (HL)
+    JR Z,LX_NEXT
     CP 40H
     RET NZ
     LD A,(HL)
     CP 0C0H
+    JR Z,LX_NEXT
+    CP 0D2H
     RET NZ
-    INC HL
+    ; 下位の ALGO ブロックは窓4・5に登録されたものに限る。
+    LD A,(0EE7H)
+    ADD A,40H
+    CP L
+    JR Z,LX_NEXT
+    LD A,(0EE8H)
+    ADD A,40H
+    CP L
+    RET NZ
+LX_NEXT:
     INC DE
-    DJNZ LX_EDITOR
-    LD BC,27
-    JR LX_LOW
-LX_NO_EDITOR:
-    LD BC,30
-LX_LOW:
-    LD HL,0540H
-    LD DE,BP_TABLE
-    CALL BP_COMPARE
-    RET NZ
+    INC HL
+    DJNZ LX_CHECKPAGE
     LD HL,(055EH)
     LD DE,0D2D2H
     OR A

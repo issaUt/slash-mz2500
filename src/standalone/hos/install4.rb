@@ -19,7 +19,7 @@ module SlashDisk
 
   SECTORS = 65_280
   UNITS = %w[HD1 HD2 HD3 HD4 FD1].freeze
-  UPDATE_HD1 = %w[attr cat cp date df fdisk filetx grload iocsstat kmode ls mkdir mv rm rmdir scroll sys time tree yrecv ysend].freeze
+  UPDATE_HD1 = %w[algo attr cat cp date df fdisk filetx grload iocsstat kmode ls mkdir mv rm rmdir scroll sys time tree yrecv ysend].freeze
   COMMANDS = %w[ls cat mkdir cp mv rm rmdir emconf emstat format drvfile attr algoinst algo fdisk sys].freeze
   PROFILES = { 'standard' => nil, 'buffer' => '640k', 'disk' => '1m' }.freeze
   module_function
@@ -141,7 +141,7 @@ module SlashDisk
         add(bin, i + 3, 1, name, obj, flags: 1)
       end
       if @update
-        guide = "slash 0.31 HD1 update - back up first\rFD1:bin/sys --check FD1: HD1:\rFD1:bin/sys --update FD1: HD1:\rAfter Update verified, eject FD and IPL RESET.\rReinsert FD1 and copy 21 commands:\rFD1:bin/cp -f FD1:hd1/* HD1:bin/.\r"
+        guide = "slash 0.31 HD1 update - back up first\rFD1:bin/sys --check FD1: HD1:\rFD1:bin/sys --update FD1: HD1:\rAfter Update verified, eject FD and IPL RESET.\rReinsert FD1 and copy #{UPDATE_HD1.size} commands:\rFD1:bin/cp -f FD1:hd1/* HD1:bin/.\r"
         add(16, 4, 3, 'UPDATE.TXT', guide)
         # HD1用のsysとfdiskをFD起動用のbinから分け、一括コピーできるようにする。
         target = reserve(2048)
