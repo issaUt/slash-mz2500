@@ -18,8 +18,7 @@ ALGO未導入の構成や通常のテキスト編集には edit を選びます�
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/editor`（HDDでは `HD1:bin/editor`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/editor`
+- `DISK1` の `bin/editor`（HDDでは `HD1:bin/editor`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

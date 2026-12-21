@@ -19,8 +19,7 @@ xrecv -obj -l6000 -x6000 DEMO 3211
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/xrecv`（HDDでは `HD1:bin/xrecv`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/xrecv`
+- `DISK1` の `bin/xrecv`（HDDでは `HD1:bin/xrecv`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

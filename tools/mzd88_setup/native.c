@@ -15,7 +15,7 @@ int main(int argc,char **argv){
     uint8_t *input=source_ptr(), *buf=file_ptr();
     char *path=path_ptr();
     if(argc<4||argc>5){
-        fprintf(stderr,"setup basic base|standard NEW.D88 BASIC.D88\nsetup sub|commands base|standard NEW.D88\n");
+        fprintf(stderr,"setup basic base|standard NEW.D88 BASIC.D88\nsetup commands base|standard NEW.D88\n");
         return 2;
     }
     const int standard=!strcmp(argv[2],"standard");
@@ -27,9 +27,6 @@ int main(int argc,char **argv){
         fclose(f);
         list=standard?basic_standard:basic_base;
         strcpy(path,"SLASH BOOT " VERSION);
-    }else if(!strcmp(argv[1],"sub")&&argc==4){
-        list=standard?sub_standard:sub_base;
-        strcpy(path,"BASIC SLASH " VERSION);
     }else if(!strcmp(argv[1],"commands")&&argc==4){
         list=standard?commands_standard:commands_base;
         strcpy(path,"SLASH CMD " VERSION);

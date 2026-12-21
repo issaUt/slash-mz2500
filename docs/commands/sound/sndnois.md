@@ -18,8 +18,7 @@ PSGには共有資源があるため、同時使用時の結果と単独試験�
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndnois`（HDDでは `HD1:smusic/sndnois`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndnois`
+- `DISK1` の `smusic/sndnois`（HDDでは `HD1:smusic/sndnois`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

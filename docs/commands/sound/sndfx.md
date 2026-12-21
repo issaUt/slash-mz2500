@@ -18,8 +18,7 @@ sndfx
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndfx`（HDDでは `HD1:smusic/sndfx`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndfx`
+- `DISK1` の `smusic/sndfx`（HDDでは `HD1:smusic/sndfx`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

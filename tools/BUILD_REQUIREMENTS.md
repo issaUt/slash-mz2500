@@ -4,7 +4,7 @@
 
 - ソースビルド用には Ruby と GNU make を用意し、`ruby --version` と `make list-commands` で確認します。
 - マニュアルと配布ZIPの生成には `gem install kramdown-parser-gfm` で必要なライブラリを用意します。配布ZIPの作成には zip も使います。
-- 開発用の固定構成を作る `make disk6000` は Ruby 版 mzd88.rb を使います。既定位置はリポジトリの隣の slash-local/mz2500-tools/mzd88.rb です。別の場所なら SLASH_D88_TOOL に絶対パスを指定します。
+- 独立起動版は make standalone、更新FDは make update-fd で生成します。
 - 配布用の生成エンジンを更新するときは [mzd88_setup](mzd88_setup/README.md) を参照してください。
 
 ## 言語処理系と付属ライブラリ

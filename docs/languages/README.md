@@ -7,11 +7,10 @@
 |BBC BASICで対話入力やプログラム実行を試す|[BBC BASIC](BBC.md)|4000h版の zbasic|
 |Z80のソースを実機上でアセンブルする|[Z80AS](Z80AS.md)|4000h版の z80as|
 |PCでコンパイルし、MZへ送って実行する|[SLANGクロスコンパイラ](../development/SDK.md)|PCの slangbuild|
-|6000h版のシェルを起動する|BASIC-M25|手元のBASICから StartSlash.bas|
 
 ## mmlc で演奏データを作る
 
-4000h版の DISK2 と配布HDDには、`smusic/` に `mmlc` と `MMLC.B0` ～ `MMLC.B6` を収録しています。移動や更新の際は同じビルドの8ファイルをまとめて扱います。6000h版では使用できません。
+4000h版の DISK2 と配布HDDには、`smusic/` に `mmlc` と `MMLC.B0` ～ `MMLC.B6` を収録しています。移動や更新の際は同じビルドの8ファイルをまとめて扱います。
 
 配布HDDで付属のMIDI用サンプルを変換する例です。出力には未使用の名前を指定します。
 

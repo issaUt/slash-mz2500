@@ -10,7 +10,6 @@ cp [-f] [-obj / -btx / -bsd / -brd] [-lHHHH] [-xHHHH] src dst
 
 独立起動版（4000h版）では、FD・HD・EMM の間でコピーすると、元のファイルに記録された年月日と時刻を分単位で引き継ぎます。元の日時が未設定の場合や、共有フォルダから取り込む場合は、MZ-2500の時計を使ってコピー時の日時を記録します。
 
-BASIC-M25から起動する6000h版では、純正IOCSがコピー時の日時を記録します。
 
 ## 保護されたファイルを更新する
 
@@ -30,16 +29,11 @@ FD1:bin/cp -f FD1:bin/* HD1:bin/.
 ## 操作例
 
 ~~~text
-cp FD1:SLASH.CFG FD2:COPY.CFG
+cp FD1:SLASH.RC FD2:COPY.RC
 ~~~
 
 共有フォルダから取り込む場合は、[drvfile](../drivers/drvfile.md) を登録します。4000h版では `cp HOS:DEMO HD1:DEMO` のように指定します。
 
-6000h版でロード先・開始位置ともに6000hと分かっているファイルを取り込む例です。
-
-~~~text
-cp -obj -l6000 -x6000 HOST:DEMO.obj .
-~~~
 
 ## 16 KB を超えるOBJ
 
@@ -51,8 +45,7 @@ cp -obj -l6000 -x6000 HOST:DEMO.obj .
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/cp`（HDDでは `HD1:bin/cp`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/cp`
+- `DISK1` の `bin/cp`（HDDでは `HD1:bin/cp`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

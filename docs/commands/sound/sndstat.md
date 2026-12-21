@@ -19,8 +19,7 @@ sndstat
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndstat`（HDDでは `HD1:smusic/sndstat`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndstat`
+- `DISK1` の `smusic/sndstat`（HDDでは `HD1:smusic/sndstat`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

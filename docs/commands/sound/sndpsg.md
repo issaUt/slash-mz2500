@@ -19,8 +19,7 @@ sndpsst
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndpsg`（HDDでは `HD1:smusic/sndpsg`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndpsg`
+- `DISK1` の `smusic/sndpsg`（HDDでは `HD1:smusic/sndpsg`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

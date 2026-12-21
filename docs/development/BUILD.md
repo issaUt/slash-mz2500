@@ -57,7 +57,6 @@ make list-commands
 ~~~sh
 make command-ls
 make shell4000
-make shell6000
 make kernel
 ~~~
 
@@ -72,9 +71,13 @@ bash tools/build_standalone_hd8.sh
 
 別の場所に取得したときは、配布生成用の環境変数 `SLASH_BBC_ROOT`、`SLASH_Z80AS_ROOT`、`SLASH_MMLC_ROOT` に各リポジトリの絶対パスを指定します。配布ZIPの `native4000/REVISIONS.txt` に採用コミットを記録します。
 
-all は両本体、カーネル、エンジン、外部コマンド、メッセージ、検査をまとめます。単体の mmlc は `make command-mmlc` で作成します。4000h版の配布生成では別リポジトリの zbasic、z80as、mmlc もビルドしてDISK2とHD1へ収録します。通常は make を使い、個別の開発試験には別途 Python 等が必要な場合があります。
+all は独立起動版の本体、カーネル、エンジン、外部コマンド、メッセージ、検査をまとめます。単体の mmlc は `make command-mmlc` で作成します。4000h版の配布生成では別リポジトリの zbasic、z80as、mmlc もビルドしてDISK2とHD1へ収録します。通常は make を使い、個別の開発試験には別途 Python 等が必要な場合があります。
 
-## 配布ZIPの作成
+## 独立起動版の媒体生成
+
+make standalone で起動FD・言語FD・HDDを、make update-fd で更新用FDを作成します。生成先は dist/releases/standalone-hd8/ です。
+
+## 旧版のオフライン生成ツール
 
 マニュアルの生成環境とzipコマンドを用意し、Web版と同じ生成画面・JavaScript・収録JSONを指定します。
 
@@ -89,28 +92,6 @@ make package-setup SETUP_WEB=../mz2500-emu-core/web SETUP_OUT=dist/offline-setup
 ### 4000h版
 
 配布ZIPの `setup4000.html` で手元のBASIC-M25から作成します。[導入手順](../getting-started/INSTALL.md) を参照してください。`make stage` は開発用の起動ファイルを準備します。
-
-### 6000h版
-
-配布ZIPの `setup6000.html` で `BASIC_SLASH.D88` を作成します。以下は開発用の固定構成をソースから生成する場合の手順です。事前に `tools/BUILD_REQUIREMENTS.md` のディスク生成環境を確認してください。
-
-~~~sh
-./tools/disk6000.sh
-~~~
-
-環境設定を読み込んだシェルでは `make disk6000` も同じ処理です。ビルド済みのファイルから媒体だけを作り直すには `make package6000` を使います。こちらはソース変更を再コンパイルしません。
-
-生成先は `dist/slash6000/` です。既存の生成物は読戻し確認後に更新されるため、作業に使うイメージは複製しておきます。
-
-- BASIC_SLASH.D88 は本体、ローダ、カーネル、bin、smusic、試聴用データを収録します。Web版で選択したコマンド構成とは異なる場合があります。
-- MANIFEST.json は各ファイルの名前、属性、ロード・実行アドレス、元サイズ、SHA-256を記録します。
-- SHA256SUMS はD88と収録表の照合に使います。作成日時の違いで再生成時にD88のハッシュが変わる場合があります。
-
-~~~sh
-(cd dist/slash6000 && sha256sum -c SHA256SUMS)
-~~~
-
-生成には元ディスクが不要です。起動時はBASIC-M25を立ち上げてからFD1を生成したデータディスクに交換し、`RUN "FD1:StartSlash.bas"` を実行します。
 
 ## 生成した後
 

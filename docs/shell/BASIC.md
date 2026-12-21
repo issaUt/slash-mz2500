@@ -10,7 +10,7 @@
 
 上・下矢印で入力済みの行を呼び出します。4000h版は直近16行を履歴として扱います。長い指定は入力行の127バイトを目安に、先に cd して短くします。日本語では表示文字数とバイト数が異なります。
 
-6000h版の簡易入力に切り替わると TAB が文字として入る場合があります。`input: no free page; TAB/history off` が出ていないか、StartSlash.bas が slashinput もロードしているかを確かめます。
+`input: no free page; TAB/history off` が出ていないかを確かめます。
 
 ---
 

@@ -20,8 +20,7 @@ UTF-8 などのファイルを自動変換する機能はありません。PC側
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/kmode`（HDDでは `HD1:bin/kmode`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/kmode`
+- `DISK1` の `bin/kmode`（HDDでは `HD1:bin/kmode`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

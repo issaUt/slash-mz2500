@@ -39,8 +39,7 @@ ls
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/rm`（HDDでは `HD1:bin/rm`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/rm`
+- `DISK1` の `bin/rm`（HDDでは `HD1:bin/rm`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

@@ -22,8 +22,7 @@ default は即終了、wait はキー待ち後に画像保持、return はキー
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/grload`（HDDでは `HD1:bin/grload`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/grload`
+- `DISK1` の `bin/grload`（HDDでは `HD1:bin/grload`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

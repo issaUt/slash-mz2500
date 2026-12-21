@@ -20,8 +20,7 @@ edit NOTES.TXT
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/edit`（HDDでは `HD1:bin/edit`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/edit`
+- `DISK1` の `bin/edit`（HDDでは `HD1:bin/edit`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

@@ -29,7 +29,7 @@ catalog=File.binread(out+'/bin/ERRORS.MSG')
 expected_catalog=SlashMessages.compile(JSON.parse(File.read(root+'/data/messages/catalog.json')),root:Pathname.new(root))
 raise 'Stale message catalog' unless catalog==expected_catalog
 records<<{path:'bin/ERRORS.MSG',mode:4,load:0,bytes:catalog.bytesize,sha256:Digest::SHA256.hexdigest(catalog)}
-components=%w[shell4000/SLASH.obj shell4000/SLASHBOOT40.obj shell6000/PROG.obj shell6000/slashinput.obj shell6000/StartSlash.bas shell6000/SLASH.CFG]
+components=%w[shell4000/SLASH.obj shell4000/SLASHBOOT40.obj]
 components+=Dir.glob(out+'/engines/*.drv').map{|p|p.delete_prefix(out+'/')}.sort
 components=components.map{|path|{path:path,bytes:File.size(out+'/'+path),sha256:Digest::SHA256.file(out+'/'+path).hexdigest}}
 File.write(out+'/BUILD_MANIFEST.json',JSON.pretty_generate({schema:1,standard_commands:commands.length,normal_media_changed:false,artifacts:records,components:components,ruby:RUBY_VERSION})+"\n")

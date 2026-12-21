@@ -19,8 +19,7 @@ BGM全体の停止には sndstop を使います。
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndpsoff`（HDDでは `HD1:smusic/sndpsoff`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndpsoff`
+- `DISK1` の `smusic/sndpsoff`（HDDでは `HD1:smusic/sndpsoff`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

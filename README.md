@@ -16,6 +16,8 @@ slash は、SHARP MZ-2500 で動作する独自のOS環境です。MZ-2500のフ
 
 slash 0.31（kernel 0.8）は、付属の互換IOCSを使い、**BASIC-M25のシステムディスクなしでFDまたはHDDから起動できます。**
 
+BASIC-M25から起動する6000h版は0.29を最終版とし、0.31以降は独立起動版のみを配布します。6000h配置の外部コマンド（slashCMD 6・7）は引き続き実行できます。
+
 エミュレータではMZ-2500モードを選び、お手元の `IPL.ROM` と `KANJI.ROM` を指定してください。ROM、BASIC-M25、純正ALGOは同梱していません。[純正ALGOアプリを追加する](docs/tutorials/ALGO.md)場合は、BASIC-M25のシステムディスクが必要です。
 
 [リリース一覧](https://github.com/issaUt/slash-mz2500/releases)で配布バージョンを確認してください。0.30 の HD1 は [更新専用 FD の手順](docs/commands/system/sys.md)でシステムと外部コマンド21本を更新できます。[更新記録](CHANGELOG.md)に対象コマンドを掲載しています。

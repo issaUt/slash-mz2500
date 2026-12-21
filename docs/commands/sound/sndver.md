@@ -18,8 +18,7 @@ sndver
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndver`（HDDでは `HD1:smusic/sndver`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndver`
+- `DISK1` の `smusic/sndver`（HDDでは `HD1:smusic/sndver`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

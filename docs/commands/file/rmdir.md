@@ -24,8 +24,7 @@ rmdir EMPTY
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/rmdir`（HDDでは `HD1:bin/rmdir`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/rmdir`
+- `DISK1` の `bin/rmdir`（HDDでは `HD1:bin/rmdir`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

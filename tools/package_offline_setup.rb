@@ -25,7 +25,11 @@ read_asset = lambda do |name|
 end
 engine, ui, payload = %w[slash-install.js slash-install-ui.js slash-install-payload.json].map(&read_asset)
 bundle = JSON.parse(payload)
-abort 'unsupported payload' unless bundle['schema'] == 1 && bundle['sub'].is_a?(Array)
+abort 'unsupported payload' unless bundle['schema'] == 1
+# 旧Web素材のBASIC起動版をオフラインキットに持ち込まない。
+bundle.delete('sub')
+ui.gsub!(/^\s*sub:\[.*BASIC_SLASH\.D88.*\n/, '')
+ui.gsub!(/^.*if\(!bundle\.sub\).*disabled=true;.*\n/, '')
 abort 'unknown channel' unless %w[local-test release].include?(bundle['channel'])
 changed = LanguagePayload.check(bundle, refresh: refresh)
 if changed.positive?
@@ -42,30 +46,14 @@ name = bundle['channel'] == 'local-test' ? 'SLASH_SETUP_TEST' : 'SLASH_SETUP'
 Dir.mkdir(out)
 dir = "#{out}/#{name}"
 Dir.mkdir(dir)
-# 同じ生成エンジンから2種類の入口を作る。追加コマンドはどちらでも選べる。
-%w[4000 6000].each do |address|
-  stem = "setup#{address}"
-  omit = address == '4000' ? 'sub' : 'basic'
-  page = html.sub(%r{<option value="#{omit}">[^<]+</option>}, '')
-  abort 'ディスクの種類を確認してください' if page == html
-  if address == '6000'
-    # 共有のbin一覧からサブプロセス版だけsysを除く。追加ディスクは全件を選べる。
-    page.sub!('for(const e of extra.concat(bundle.optional||[])){') do |loop|
-      loop + "if(mode==='sub'&&e.path==='bin/sys')continue;"
-    end or abort '収録一覧の生成処理を確認してください'
-    page.sub!("const label=document.createElement('label')") do |label|
-      "if(route.value==='sub'&&e.path==='bin/sys')continue;" + label
-    end or abort 'コマンド選択画面を確認してください'
-  end
-  if address == '4000'
-    Boot4000.apply(bundle)
-    page.sub!(Base64.strict_encode64(payload), Base64.strict_encode64(JSON.generate(bundle))) or abort 'Missing payload'
-  end
-  page.gsub!('slash運用ディスク作成', "slash #{address}h版 ディスク作成")
-  File.write("#{dir}/#{stem}.html", page)
-  launcher = File.binread("#{__dir__}/offline_setup/setup.cmd").gsub('setup.html', "#{stem}.html")
-  File.binwrite("#{dir}/#{stem}.cmd", launcher)
-end
+stem = 'setup4000'
+page = html.sub(%r{<option value="sub">[^<]+</option>}, '')
+Boot4000.apply(bundle)
+page.sub!(Base64.strict_encode64(payload), Base64.strict_encode64(JSON.generate(bundle))) or abort 'Missing payload'
+page.gsub!('slash運用ディスク作成', "slash 4000h版 ディスク作成")
+File.write("#{dir}/#{stem}.html", page)
+launcher = File.binread("#{__dir__}/offline_setup/setup.cmd").gsub('setup.html', "#{stem}.html")
+File.binwrite("#{dir}/#{stem}.cmd", launcher)
 FileUtils.cp("#{__dir__}/offline_setup/README.txt", dir)
 FileUtils.mkdir_p("#{dir}/docs")
 FileUtils.cp("#{root}/dist/manual/index.html", "#{dir}/docs/index.html")

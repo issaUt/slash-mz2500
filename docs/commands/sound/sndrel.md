@@ -20,8 +20,7 @@ sndrel
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndrel`（HDDでは `HD1:smusic/sndrel`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndrel`
+- `DISK1` の `smusic/sndrel`（HDDでは `HD1:smusic/sndrel`）
 
 標準出力の転送フラグはありません。画面で確認してください。
 

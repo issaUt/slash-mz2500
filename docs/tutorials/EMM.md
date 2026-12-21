@@ -35,7 +35,7 @@ format EMM: --if-needed
 | `region 1: free` | 1 MB構成で上位384 KBが未使用です。 |
 | `all regions reserved for disk` | 1 MBの全領域をディスクに割り当てています。 |
 
-容量の選択肢は [emconf](../commands/drivers/emconf.md) を参照してください。純正640 KBボードに `--1m` を指定しないでください。6000h版では `--disk=1m` は使えません。
+容量の選択肢は [emconf](../commands/drivers/emconf.md) を参照してください。純正640 KBボードに `--1m` を指定しないでください。
 
 ## 1 MBのうち384 KBを残す
 

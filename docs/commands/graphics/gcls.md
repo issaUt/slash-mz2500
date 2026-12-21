@@ -21,8 +21,7 @@ gcls -p
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/gcls`（HDDでは `HD1:bin/gcls`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/gcls`
+- `DISK1` の `bin/gcls`（HDDでは `HD1:bin/gcls`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

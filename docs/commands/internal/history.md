@@ -18,7 +18,7 @@ history
 
 ## 対応版
 
-4000h版・6000h版のシェルに内蔵（6000hは拡張入力時）
+シェルに内蔵
 
 [関連する解説](../../shell/BASIC.md)　[help](help.md) ・ [exit](exit.md) ・ [cls](cls.md) ・ [width](width.md) ・ [cgen](cgen.md) ・ [set](set.md) ・ [path](path.md) ・ [pwd](pwd.md) ・ [cd](cd.md) ・ [rc](rc.md) ・ [run](run.md) ・ [run40](run40.md)
 

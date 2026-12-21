@@ -20,8 +20,7 @@ Sound API 1.15 以上が必要です。MIQ1 読込みは4096バイトまでで�
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/sndmon`（HDDでは `HD1:smusic/sndmon`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/sndmon`
+- `DISK1` の `smusic/sndmon`（HDDでは `HD1:smusic/sndmon`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

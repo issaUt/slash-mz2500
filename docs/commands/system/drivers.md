@@ -15,12 +15,11 @@ mem
 
 ## 注意点
 
-登録済みでも接続相手の応答までは保証されません。共有先の確認には4000h版で `ls HOS:`、6000h版で `ls HOST:` を使います。
+登録済みでも接続相手の応答までは保証されません。共有先の確認には4000h版で `ls HOS:`を使います。
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/drivers`（HDDでは `HD1:bin/drivers`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/drivers`
+- `DISK1` の `bin/drivers`（HDDでは `HD1:bin/drivers`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

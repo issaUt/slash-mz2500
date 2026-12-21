@@ -1,6 +1,6 @@
 # 互換IOCSと必要なROM
 
-[起動手順](../getting-started/INSTALL.md) ・ [4000h版と6000h版の選択](../getting-started/DIFFERENCES.md)
+[起動手順](../getting-started/INSTALL.md) ・ [旧版からの移行と互換性](../getting-started/DIFFERENCES.md)
 
 ## なぜBASICなしで起動できるのか
 

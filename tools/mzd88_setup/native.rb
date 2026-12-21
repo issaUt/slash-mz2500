@@ -7,12 +7,11 @@ Boot4000.apply(b)
 abort unless b['version'].match?(/\A\d+\.\d+(?:\.\d+)?\z/)
 puts "#define VERSION \"#{b['version']}\""
 ids={}
-%w[basic sub commands].each do |mode|
+%w[basic commands].each do |mode|
   [false,true].each do |std|
-    files=mode=='basic' ? b['entries'].dup : (mode=='sub' ? b['sub'].dup : [])+b['entries'].select{|e|e['path'].start_with?('bin/')}
+    files=mode=='basic' ? b['entries'].dup : b['entries'].select{|e|e['path'].start_with?('bin/')}
     files.concat(b['languages'].values.flatten) if std && mode=='basic'
     files.concat(b['optional']) if std
-    files.reject! { |e| e['path']=='bin/sys' } if mode=='sub'
     dirs=files.flat_map{|e|a=e['path'].split('/');(1...a.size).map{|i|a.first(i).join('/')}}.uniq
     dirs=dirs.group_by{|d|d.count('/')}.sort.flat_map(&:last)
     items=files.select{|e|e['path']=='SLASHBOOT'}+dirs.map{|d|{'path'=>d,'mode'=>15}}+files.reject{|e|e['path']=='SLASHBOOT'}

@@ -4,8 +4,6 @@
 exit
 ~~~
 
-6000h版を StartSlash.bas から起動した場合は起動時のディレクトリへ戻り、BASICの CALL の次へ進みます。
-
 ## 操作例
 
 ~~~text
@@ -19,7 +17,7 @@ exit
 
 ## 対応版
 
-4000h版・6000h版のシェルに内蔵
+シェルに内蔵
 
 [関連する解説](../../shell/BASIC.md)　[help](help.md) ・ [history](history.md) ・ [cls](cls.md) ・ [width](width.md) ・ [cgen](cgen.md) ・ [set](set.md) ・ [path](path.md) ・ [pwd](pwd.md) ・ [cd](cd.md) ・ [rc](rc.md) ・ [run](run.md) ・ [run40](run40.md)
 

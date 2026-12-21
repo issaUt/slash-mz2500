@@ -18,8 +18,7 @@ SMI2形式の `MONITOR.SMI` は検査対象外です。`smimon` で再生を確�
 
 ## 収録先
 
-- 4000h版　`DISK1` の `smusic/smiscan`（HDDでは `HD1:smusic/smiscan`）
-- 6000h版　`BASIC_SLASH.D88` の `smusic/smiscan`
+- `DISK1` の `smusic/smiscan`（HDDでは `HD1:smusic/smiscan`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

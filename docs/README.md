@@ -12,14 +12,14 @@
 
 [配布イメージから起動](getting-started/INSTALL.md) ・ [空のFD・HDDを準備](tutorials/MEDIA.md) ・ [ALGOの追加](tutorials/ALGO.md) ・ [EMMの設定](tutorials/EMM.md) ・ [トラブル対処](getting-started/TROUBLESHOOTING.md)
 
-4000h版は配布FD・HDDから直接起動します。6000h版はBASIC-M25から起動します。PCとの共有には [drvfile](commands/drivers/drvfile.md) を使います。
+4000h版は配布FD・HDDから直接起動します。PCとの共有には [drvfile](commands/drivers/drvfile.md) を使います。
 
 ## ドキュメントの構成
 
 |目的|読むページ|
 |---|---|
 |起動方法を選ぶ|[版の選び方](getting-started/OVERVIEW.md) ・ [互換IOCSと必要なROM](hardware/COMPAT_IOCS.md)|
-|従来版のディスク生成と版の違い|[Windows コマンドラインでの作成](getting-started/INSTALL_CLI.md) ・ [4000h版と6000h版の違い](getting-started/DIFFERENCES.md)|
+|従来版のディスク生成と版の違い|[Windows コマンドラインでの作成](getting-started/INSTALL_CLI.md) ・ [旧版からの移行と互換性](getting-started/DIFFERENCES.md)|
 |コマンド|[コマンド一覧と書式](commands/README.md)|
 |シェルの使い方|[入力と補完](shell/BASIC.md) ・ [パスとファイル属性](shell/FILESYSTEM.md) ・ [環境変数](shell/ENVIRONMENT.md) ・ [起動設定](shell/STARTUP.md) ・ [出力の保存](shell/REDIRECT.md)|
 |代表的な運用方法|[テキスト編集](tutorials/EDIT.md) ・ [PCとの共有](tutorials/SHARED_FOLDER.md) ・ [画像表示](tutorials/GRAPHICS.md) ・ [音楽](tutorials/MUSIC.md) ・ [シリアル転送](tutorials/TRANSFER.md) ・ [独立起動版の更新](commands/system/sys.md) ・ [従来版のHDD更新](tutorials/HDD.md)|

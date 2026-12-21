@@ -18,8 +18,7 @@ error FD1:bin/ERRORS.MSG iocs 00A8 cd
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/error`（HDDでは `HD1:bin/error`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/error`
+- `DISK1` の `bin/error`（HDDでは `HD1:bin/error`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

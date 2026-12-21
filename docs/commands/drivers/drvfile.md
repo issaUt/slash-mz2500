@@ -5,7 +5,6 @@
 | slashの版 | 共有先の指定 | 使い方 |
 |---|---|---|
 | 4000h版（独立起動） | `HOS:` | `cd HOS:` で共有フォルダに移動し、`ls` や `cp` を使います。 |
-| 6000h版（BASICから起動） | `HOST:` | `ls` や `cp` の引数に `HOST:` を付けます。`cd HOS:` は使えません。 |
 
 ## 4000h版で共有フォルダに移動する
 
@@ -25,21 +24,7 @@ drvfile -r
 
 [HOSの使用例と制限](../../tutorials/SHARED_FOLDER.md)
 
-## 6000h版でHOST:を使う
-
-PCの共有フォルダに `NOTE.TXT` を置き、一覧を確認してから、現在の作業ディレクトリにコピーします。コピー先に同名ファイルがないことを確認してください。
-
-```text
-drvfile
-ls HOST:
-cp -bsd HOST:NOTE.TXT .
-cat NOTE.TXT
-drvfile -r
-```
-
-[HOST:でPCとMZのファイルを受け渡す](../../tutorials/SHARED_FOLDER.md)
-
-## 両版共通の書式とオプション
+## 書式とオプション
 
 ```text
 drvfile [-root:folder] [-w]
@@ -79,12 +64,11 @@ drvfile --close
 drvfile --status
 ```
 
-`FILE: reading` が残っているときだけ、2行目を実行します。`FILE: idle` に戻ったら元の操作を再試行してください。`--close` は登録や共有先の設定を維持します。`FILE: writing`（書き込み中）と `FILE: pending`（通信処理中）では強制解放を拒否します。通信の再接続やドライバの登録解除は行いません。6000h版の `HOST:` 用の復旧操作には使用しません。
+`FILE: reading` が残っているときだけ、2行目を実行します。`FILE: idle` に戻ったら元の操作を再試行してください。`--close` は登録や共有先の設定を維持します。`FILE: writing`（書き込み中）と `FILE: pending`（通信処理中）では強制解放を拒否します。通信の再接続やドライバの登録解除は行いません。
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/drvfile`（HDDでは `HD1:bin/drvfile`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/drvfile`
+- `DISK1` の `bin/drvfile`（HDDでは `HD1:bin/drvfile`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

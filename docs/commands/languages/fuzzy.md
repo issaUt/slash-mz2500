@@ -20,8 +20,7 @@ NEW や終了の前に必要なプログラムを保存します。BASIC-M25 の
 
 ## 収録先
 
-- 4000h版　`DISK2` の `bin/fuzzy`（HDDでは `HD1:bin/fuzzy`）
-- 6000h版　収録していません
+- `DISK2` の `bin/fuzzy`（HDDでは `HD1:bin/fuzzy`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

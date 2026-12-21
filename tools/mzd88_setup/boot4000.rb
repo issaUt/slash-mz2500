@@ -2,7 +2,7 @@ require 'base64'
 require 'digest'
 
 # 4000h版の設定は build_stage.rb と同じ原稿から取り込む。
-# 入力JSONと6000h版の sub は変更しない。
+# 入力JSON は変更しない。
 module Boot4000
   def self.apply(bundle)
     %w[SLASH.CFG SLASH.RC].each do |name|

@@ -17,13 +17,11 @@ list-commands:
 
 commands: $(addprefix command-,$(COMMANDS))
 
-.PHONY: all shells shell4000 shell6000 kernel check
+.PHONY: all shells shell4000 kernel check
 all: shells kernel engines commands messages check
-shells: shell4000 shell6000
+shells: shell4000
 shell4000:
 	$(RUBY) tools/build_shell.rb --output-dir "$(BUILD_DIR)/shell4000"
-shell6000:
-	$(RUBY) tools/build_basic_shell.rb --output-dir "$(BUILD_DIR)/shell6000"
 kernel:
 	$(RUBY) src/slash/kernel/build.rb
 
@@ -64,14 +62,12 @@ stage: all
 	$(RUBY) tools/build_stage.rb
 -include build-config/manual.local.mk
 
-# BASICから呼び出すFD1用データディスク。BASIC原版は入力しない。
-.PHONY: disk6000 package6000
-disk6000: all
-	$(RUBY) tools/build_disk6000.rb
-
-package6000:
-	$(RUBY) tools/check_build.rb
-	$(RUBY) tools/build_disk6000.rb
+# 互換IOCSを組み込んだ独立起動版
+.PHONY: standalone update-fd
+standalone:
+	bash tools/build_standalone_hd8.sh
+update-fd:
+	bash tools/build_standalone_hd8.sh --update-only
 
 # 配布用のオフライン生成画面。利用者側にRubyは不要。
 SETUP_WEB ?= ../mz2500-emu-core/web

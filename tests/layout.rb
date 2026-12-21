@@ -16,8 +16,8 @@ entries.each{|e| raise e['path'] unless Digest::SHA256.file(stage+'/'+e['source'
 puts "PASS #{commands.size} command pages and binaries, #{entries.size} boot files"
 
 # 起動後のRC実行で音楽コマンドの探索先が消えないことも検査する。
-%W[#{stage}/SLASH.CFG.payload #{stage}/SLASH.RC.payload #{root}/shell6000/SLASH.CFG].each do |file|
+%W[#{stage}/SLASH.CFG.payload #{stage}/SLASH.RC.payload].each do |file|
   settings = File.binread(file).split(/[\r\n]+/).grep(/\Aset PATH=/i)
   raise "Unexpected PATH in #{file}" unless settings.last == 'set PATH=FD1:bin/;FD1:smusic/'
 end
-puts 'PASS startup PATH (4000h CFG/RC, 6000h CFG)'
+puts 'PASS startup PATH (4000h CFG/RC)'

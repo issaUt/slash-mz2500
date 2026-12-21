@@ -126,18 +126,13 @@
             let bytes;try{bytes=Uint8Array.from(atob(e.data),ch=>ch.charCodeAt(0));}catch{fail('収録ファイルを読み込めません。');}
             total+=bytes.length;if(total>640*1024||bytes.length!==e.bytes||await hash(bytes)!==e.sha256)fail('収録ファイルのサイズ／ハッシュが一致しません: '+e.path);
             if(e.executable===false&&(e.load||e.exec))fail('データファイルの実行指定が不正です。');
-            if(route!=='sub' || !['slash6000','slashinput'].includes(e.path))abiValid(bytes,e);
+            abiValid(bytes,e);
             if(e.mode===3&&!e.path.endsWith('.BBC')&&bytes.includes(10))fail('テキストに未変換の改行があります: '+e.path);
             result.push({...e,bytes});
         }
         if(route!=='basic'){
-            const loaders = route==='sub' ? [['slashkrn',1,0x6000,16384],['slash6000',1,0x6000,16384],['slashinput',1,0xa000,8192],['StartSlash.bas',3,0,65535],['SLASH.CFG',3,0,65535]] : [];
-            for(const [path,mode,address,max] of loaders){
-                const e=result.find(f=>f.path===path);
-                if(!e||e.mode!==mode||e.load!==address||e.exec!==address||!e.bytes.length||e.bytes.length>max)fail('サブプロセス版の構成が不正です: '+path);
-            }
             if(!result.some(e=>e.path.startsWith('bin/')&&e.mode===1) ||
-                result.some(e=>!e.path.startsWith('bin/')&&!loaders.some(([p])=>p===e.path)))fail('収録コマンドを確認してください。');
+                result.some(e=>!e.path.startsWith('bin/')))fail('収録コマンドを確認してください。');
             return result;
         }
         if(required.some(p=>!seen.has(p)))fail('slashの起動に必要なファイルが不足しています。');
@@ -152,7 +147,7 @@
     let modulePromise;
     async function create(input,bundle,options={}){
         const route=options.route??'basic', boot=route==='basic';
-        if(!['basic','sub','commands'].includes(route))fail('未対応の生成方法です。');
+        if(!['basic','commands'].includes(route))fail('未対応の生成方法です。');
         if(boot&&(!input||input.byteLength!==SIZE))fail('BASIC-M25の標準2DD・単一D88を選んでください。');
         const source=boot?new Uint8Array(input).slice():null;
         const before=boot?await hash(source):null;
@@ -170,7 +165,7 @@
             if(path.length>=512)fail('パスが長すぎます。');
             write(api.path_ptr(),Uint8Array.from(path+'\0',c=>c.charCodeAt(0)));
         }
-        setPath(({basic:'SLASH BOOT ',sub:'BASIC SLASH ',commands:'SLASH CMD '})[route]+bundle.version);
+        setPath(({basic:'SLASH BOOT ',commands:'SLASH CMD '})[route]+bundle.version);
         if(boot)write(api.source_ptr(),source);
         api.begin_disk(+boot,date.getFullYear(),date.getMonth()+1,date.getDate(),date.getHours(),date.getMinutes());
         function add(e){

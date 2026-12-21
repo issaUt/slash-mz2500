@@ -19,8 +19,7 @@ OBJ や画像の制御文字で画面が乱れる場合があります。バイ�
 
 ## 収録先
 
-- 4000h版　`DISK1` の `bin/cat`（HDDでは `HD1:bin/cat`）
-- 6000h版　`BASIC_SLASH.D88` の `bin/cat`
+- `DISK1` の `bin/cat`（HDDでは `HD1:bin/cat`）
 
 標準出力の転送を宣言しています。画面の直接描画や通信内容は対象外です。
 

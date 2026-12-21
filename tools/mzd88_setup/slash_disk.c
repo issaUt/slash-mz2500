@@ -101,7 +101,7 @@ static void protect_item(const uint8_t raw[32]){
             }
         }
         if(!found){mzd88_error("missing command directory");return;}
-    }else if(strcmp(path,"SLASH") && strcmp(path,"slashkrn") && strcmp(path,"slash6000"))return;
+    }else if(strcmp(path,"SLASH") && strcmp(path,"slashkrn"))return;
     for(int record=start;record<start+8;record++){
         uint8_t sector[256];
         mzd88_read(record,sector);
