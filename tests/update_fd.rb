@@ -24,7 +24,9 @@ Dir.chdir(ARGV.fetch(0)) do
       raise 'iocsstat RAM' unless bytes.size <= 8192 && bytes[-16,16] == 'slashAPP'.b + [1,0,0x4000,1,0].pack('CCvvv')
     end
     expected = SlashDisk::BUILD_TIME
-    if dir != 16
+    if entry.getbyte(0) == 128
+      expected = 0.chr * 4
+    elsif dir != 16
       # 判定には生成元のファイルではなく、実際に読み出したOBJを使う。
       bytes = data[entry[30, 2].unpack1('v') * 256, entry[20, 2].unpack1('v')]
       if bytes[-16,8]=='slashAPP'
@@ -39,15 +41,16 @@ Dir.chdir(ARGV.fetch(0)) do
     entry[30, 2].unpack1('v')
   end
   check.call(find.call(16, 'slashkrn'), SlashDisk.read('SLASHKRN.obj'))
-  %w[SLASH.RC UPDATE.TXT].each { |name| find.call(16, name) }
+  find.call(16, 'SLASH.RC')
+  guide = find.call(16, 'UPDATE.TXT')
+  raise 'update guide' unless data[guide * 256, 254].include?('FD1:update/*')
   bin = find.call(16, 'bin')
-  sys = SlashDisk.read('caller/sys.obj')
-  check.call(find.call(bin, 'sys'), SlashDisk.configure(sys, 'DEV2', 'FD1:'))
-  target = find.call(16, 'hd1')
-  raise 'HD1 command count' unless SlashDisk::UPDATE_HD1.uniq.length == 22
-  SlashDisk::UPDATE_HD1.each do |name|
+  check.call(find.call(bin, 'sys'), SlashDisk.read('caller/sys.obj'))
+  target = find.call(16, 'update')
+  raise 'update directory name' unless find.call(target, 'update') == target
+  raise 'update command count' unless SlashDisk::UPDATE_COMMANDS.uniq.length == 22
+  SlashDisk::UPDATE_COMMANDS.each do |name|
     obj = SlashDisk.read("caller/#{name}.obj")
-    obj = SlashDisk.configure(obj, 'DEV2', 'HD1:') if %w[sys fdisk].include?(name)
     check.call(find.call(target, name), obj)
   end
   %w[ls cat cp rm drvfile attr iocsstat algo mv grload].each { |n| check.call(find.call(bin, n), SlashDisk.read("caller/#{n}.obj")) }

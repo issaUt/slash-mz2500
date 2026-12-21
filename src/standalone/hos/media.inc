@@ -104,8 +104,38 @@ TYPEOK:
  CP (HL)
  JP Z,FAIL
  RET
+#IF BOOT_SOURCE.@EXISTS
+; sys の新規転送と fdisk -c は、カレントやコマンドの所在に依存しない。
+; 独立起動時に設定された物理06hの SYS2 直後（BOOTDEV）を窓4から読む。
+GETBOOTDRV:
+ DI
+ IN A,(0B4H)
+ PUSH AF
+ LD A,4
+ OUT (0B4H),A
+ IN A,(0B5H)
+ PUSH AF
+ LD A,4
+ OUT (0B4H),A
+ LD A,6
+ OUT (0B5H),A
+ LD HL,8015H
+ LD DE,SOURCE
+ LD BC,4
+ LDIR
+ LD A,4
+ OUT (0B4H),A
+ POP AF
+ OUT (0B5H),A
+ POP AF
+ OUT (0B4H),A
+ EI
+ RET
+SOURCE: DS 5
+#ELSE
  DB "DEV2"
 SOURCE: DB "HD1:",0
+#ENDIF
 TARGET: DB "HD1:",0
 SELECTDEST:
  LD DE,TARGET

@@ -10,17 +10,19 @@ BASIC-M25から起動する6000h版は0.29を最終版とし、0.31以降は独�
 
 `yrecv` は同じ第0ブロックの再送を照合し、重複したヘッダーを読み飛ばします。
 
+`sys` と `fdisk` は起動ドライブを自動取得し、FDとHDDで同じコマンドを使えます。`algo` は追加ページを使うアプリの登録に対応し、互換IOCSでTwinFilerのBSD・OBJ転送を修正しました。
+
 ### 0.30 から変わった外部コマンド
 
-HD1 の `bin/` と `smusic/` を比較し、実行形式や共通ライブラリの変更による再ビルド分も含めています。変更は `bin/` の21本です。
+HD1 の `bin/` と `smusic/` を比較し、実行形式や共通ライブラリの変更による再ビルド分も含めています。変更は `bin/` の22本です。
 
 - ファイル操作　`attr`、`cat`、`cp`、`filetx`、`ls`、`mkdir`、`mv`、`rm`、`rmdir`、`tree`
-- システム　`df`、`fdisk`、`iocsstat`、`sys`
+- システム　`algo`、`df`、`fdisk`、`iocsstat`、`sys`
 - 画面・環境　`grload`、`kmode`、`scroll`
 - 日時　`date`、`time`
 - 通信　`yrecv`、`ysend`
 
-[更新用 FD の手順](docs/commands/system/sys.md)に従い、システム更新と再起動の後に `FD1:bin/cp -f FD1:hd1/* HD1:bin/.` で21本を交換します。`yrecv` は同一のヘッダーが連続して届く場合の受信エラーを修正しました。`xrecv` は変更ありません。受信割り込みの修正はシステム更新で反映されます。
+[更新用 FD の手順](docs/commands/system/sys.md)に従い、システム更新と再起動の後に `FD1:bin/cp -f FD1:update/* HD1:bin/.` で22本を交換します。`yrecv` は同一のヘッダーが連続して届く場合の受信エラーを修正しました。`xrecv` は変更ありません。受信割り込みの修正はシステム更新で反映されます。
 
 ## slash 0.30 ／ kernel 0.7
 

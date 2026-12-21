@@ -22,7 +22,7 @@ BASIC-M25から起動する6000h版は0.29を最終版とし、0.31以降は独�
 
 エミュレータではMZ-2500モードを選び、お手元の `IPL.ROM` と `KANJI.ROM` を指定してください。ROM、BASIC-M25、純正ALGOは同梱していません。[純正ALGOアプリを追加する](docs/tutorials/ALGO.md)場合は、BASIC-M25のシステムディスクが必要です。
 
-[slash 0.31 のダウンロード](https://github.com/issaUt/slash-mz2500/releases/tag/v0.31)から、新規導入用の `slash-0.31-4000h.zip` または更新用の `slash-0.31-update.zip` を取得してください。0.30 の HD1 は [更新専用 FD の手順](docs/commands/system/sys.md)でシステムと外部コマンド21本を更新できます。[更新記録](CHANGELOG.md)に対象コマンドを掲載しています。
+[slash 0.31 のダウンロード](https://github.com/issaUt/slash-mz2500/releases/tag/v0.31)から、新規導入用の `slash-0.31-4000h.zip` または更新用の `slash-0.31-update.zip` を取得してください。0.30 の HD1 は [更新専用 FD の手順](docs/commands/system/sys.md)でシステムと外部コマンドを更新できます。[更新記録](CHANGELOG.md)に対象コマンドを掲載しています。
 
 ## 起動方法
 

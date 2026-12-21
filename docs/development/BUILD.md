@@ -77,6 +77,12 @@ all は独立起動版の本体、カーネル、エンジン、外部コマン�
 
 make standalone で起動FD・言語FD・HDDを、make update-fd で更新用FDを作成します。生成先は dist/releases/standalone-hd8/ です。
 
+同じ配布セットの媒体を作る場合は、次のようにビルド日時を一度だけ指定します。`sys` の転送表には日時が含まれるため、ビルド日時を揃えると通常FD・HDD・更新用FDで同一のバイナリになります。
+
+~~~sh
+(export SOURCE_DATE_EPOCH=$(date +%s) && make standalone && make update-fd)
+~~~
+
 ## 旧版のオフライン生成ツール
 
 マニュアルの生成環境とzipコマンドを用意し、Web版と同じ生成画面・JavaScript・収録JSONを指定します。
