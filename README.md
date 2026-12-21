@@ -18,7 +18,7 @@ slash 0.31（kernel 0.8）は、付属の互換IOCSを使い、**BASIC-M25のシ
 
 エミュレータではMZ-2500モードを選び、お手元の `IPL.ROM` と `KANJI.ROM` を指定してください。ROM、BASIC-M25、純正ALGOは同梱していません。[純正ALGOアプリを追加する](docs/tutorials/ALGO.md)場合は、BASIC-M25のシステムディスクが必要です。
 
-[リリース一覧](https://github.com/issaUt/slash-mz2500/releases)で配布バージョンを確認してください。0.30 の HD1 は [更新専用 FD の手順](docs/commands/system/sys.md)でシステムと外部コマンド20本を更新できます。[更新記録](CHANGELOG.md)に対象コマンドを掲載しています。
+[リリース一覧](https://github.com/issaUt/slash-mz2500/releases)で配布バージョンを確認してください。0.30 の HD1 は [更新専用 FD の手順](docs/commands/system/sys.md)でシステムと外部コマンド21本を更新できます。[更新記録](CHANGELOG.md)に対象コマンドを掲載しています。
 
 ## 起動方法
 

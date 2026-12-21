@@ -30,7 +30,7 @@ export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 command_targets=(commands)
 if [[ $# == 1 ]]; then
   # 更新FDには言語処理系を収録しない。後続の組み立てに必要なコマンドだけを生成する。
-  command_targets=(command-{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir,format,drvfile,grload,date,df,filetx,kmode,scroll,time,tree,ysend})
+  command_targets=(command-{attr,emconf,emstat,ls,cat,cp,mv,rm,rmdir,mkdir,format,drvfile,grload,date,df,filetx,kmode,scroll,time,tree,yrecv,ysend})
 fi
 cp "$src"/*.{rb,asm,inc,ASM} "$work/"
 cp src/sdk/native/EXECUTABLE_FOOTER.INC "$src/commands-20261216.sha256" "$work/"
@@ -46,7 +46,7 @@ if ! $direct; then
   "$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MDRAW.SL" -o "$work/caller/mdraw" -L "$root/src/slash/runtime"
   "$SLANGBUILD" -E mz25slash6 "$root/samples/mdraw/MTEST.SL" -o "$work/caller/mtest" -L "$root/src/slash/runtime"
   cp samples/mdraw/NATIVE.SL "$work/MDRAW.SL"
-  cp "$build/bin"/{grload,date,df,filetx,kmode,scroll,time,tree,ysend}.obj "$work/caller/"
+  cp "$build/bin"/{grload,date,df,filetx,kmode,scroll,time,tree,yrecv,ysend}.obj "$work/caller/"
   cp "$build/bin/drvfile.obj" "$work/caller/drvfile.obj"
 fi
 cd "$work"

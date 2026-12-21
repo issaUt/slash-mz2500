@@ -44,7 +44,7 @@ Dir.chdir(ARGV.fetch(0)) do
   sys = SlashDisk.read('caller/sys.obj')
   check.call(find.call(bin, 'sys'), SlashDisk.configure(sys, 'DEV2', 'FD1:'))
   target = find.call(16, 'hd1')
-  raise 'HD1 command count' unless SlashDisk::UPDATE_HD1.uniq.length == 20
+  raise 'HD1 command count' unless SlashDisk::UPDATE_HD1.uniq.length == 21
   SlashDisk::UPDATE_HD1.each do |name|
     obj = SlashDisk.read("caller/#{name}.obj")
     obj = SlashDisk.configure(obj, 'DEV2', 'HD1:') if %w[sys fdisk].include?(name)
