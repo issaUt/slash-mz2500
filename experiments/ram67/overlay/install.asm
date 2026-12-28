@@ -1,0 +1,25 @@
+org 6a00h
+ call 24632
+ push af
+ push hl
+ ld hl,26112
+ ld (963),hl
+ ld a,6
+ ld (965),a
+ ld hl,17248
+ ld (795),hl
+ ld a,5
+ ld (797),a
+ ld hl,16384
+ ld (1128),hl
+ ld a,5
+ ld (1130),a
+ ld hl,16387
+ ld (1134),hl
+ ld a,5
+ ld (1136),a
+ ld a,0d0h
+ ld (0545h),a
+ pop hl
+ pop af
+ ret

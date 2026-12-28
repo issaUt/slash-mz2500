@@ -1,0 +1,13 @@
+*.sym
+*.SYM
+*.png
+*.ppm
+*.wav
+*.mzt
+*.hdd
+*.d88
+*.D88
+*.rom
+*.ROM
+*.bin
+__pycache__/
