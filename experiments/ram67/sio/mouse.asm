@@ -1,9 +1,6 @@
 ; MOUSE 7Ah. SIO-B receive interrupts update position and cursor.
 mouse:
- di
- call mi_dispatch
- ei
- ret
+ jp mouse_preserve
 mi_base:
  di
  push iy

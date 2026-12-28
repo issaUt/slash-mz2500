@@ -55,7 +55,9 @@ si_busy:
  ret
 si_users: db 0
 mi_existing:
-
+ ; Native driver uses receive IRQs; the ROM periodic hook is a no-op.
+ cp 0ah
+ jp z,success
  cp 7
  jp nz,mi_base
  ld a,(chb)

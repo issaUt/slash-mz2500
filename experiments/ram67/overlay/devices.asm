@@ -1,0 +1,40 @@
+org 6660h
+ ld a,b
+ cp 3
+ jp c,25589
+ ld a,(de)
+ and 0dfh
+ cp 'F'
+ jp z,25589
+ cp 'H'
+ jp z,25589
+ cp 'E'
+ jp z,25589
+ push hl
+ push bc
+ push de
+ pop hl
+ ld c,b
+scan:
+ ld a,(hl)
+ cp ':'
+ jr z,stream
+ inc hl
+ dec c
+ jr nz,scan
+ pop bc
+ pop hl
+ jp 25589
+stream:
+ pop bc
+ pop hl
+ ld a,1
+ rst 18h
+ db 7bh
+ ret c
+ ld hl,0a01h
+ ld de,(0844h)
+ ld a,(0846h)
+ ld b,a
+ or a
+ ret

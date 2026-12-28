@@ -46,3 +46,18 @@ b_route:
 b_route_done:
 b_route_go:
  jp route
+
+; Preserve the caller IFF policy, including calls from the ROM IRQ hook.
+mouse_preserve:
+ push iy
+ push hl
+ push af
+ ld a,i
+ di
+ push af
+ pop hl
+ ex (sp),hl
+ push hl
+ pop af
+ call mi_dispatch
+ jp leave

@@ -4,7 +4,7 @@
   "source": "/home/utsu/work/mz2500/lab/basic-m25",
   "expected_builds": {
     "module.bin": "5a8d76ba3da4388bf63cd4e2e10f20ea77528bf4326669e899b0f65ba2b3dbe1",
-    "sio.bin": "f29d7106e61d6a8fc11327aa3ad5eb2f749ac914c81b3c3cc15be0f2b87e0788",
+    "sio.bin": "e4157feea5288e8ac53e25ecb8b214c39160a78dbe44492c627033cccfde6975",
     "rom": "50d731d6c5febdaa74cc436e4dfa6143107ea5d572b7ec399da67a06b01e9c98"
   },
   "source_copy_sha256": {
@@ -71,24 +71,31 @@
     "notes/FILELOAD-160.md": "762a2f263b5b5a446f7f032b97232d9dd685e34cafd22a0710e708d0eade1a25",
     "notes/IRQ-DECISION-138.md": "2771673137596342c9f2c38aa6c43d0e03e694b7235764a4e3fe24818d343373",
     "notes/IRQ-PAIR-154.md": "a3681dcb8ea93b45efe848311e2cc6f95709ae82b6674c09c3efe87c3edd7010",
+    "notes/PROGRESS-183.md": "0c911b75d49fc7a0bd4ae0bacae70abe6926343a8291c7a1d825165e0cb312d8",
+    "overlay/attributes.asm": "33ece8317daf7bbf1b75f6bfc002d664eef20cc2a5c0510381e3d85ab2f93255",
+    "overlay/device_init.asm": "1af8b715013c07b424099b6a1ae76f8f5b99d38d526773a1f6c511395b4e2968",
+    "overlay/devices.asm": "6ff9f52dec45b237032c546f4816f5dad6ad431402706b3cb490aa0f3eaa0c93",
     "overlay/ffunc.asm": "1cf8efa1901e962ec9f79970ef4b3c8cff2853c924560a821adc891f195041d6",
     "overlay/gfx_vectors.asm": "de972726c85b120d51c15fa5a880359b93600b0fe9c764539d5549175ca9a3de",
-    "overlay/install.asm": "1e68b7a88a9db1ce157be4b8034cf388bc101cf4f0eb8a62a107f50c09cf38cc",
+    "overlay/install.asm": "3b4b51457cb37babfeed28a749717c058df004c2b34561329e96c9dfb344eeb2",
     "overlay/map_alias.asm": "b8cd756920b5cba6915a0d373351705358061195cc04f771a0bbbbce3036688a",
+    "overlay/map_transfer.asm": "a8023eab7e7e3d01441e34a02a44eab046901eb34a7a060fcc3bf49da62bb428",
     "overlay/obj_load_descriptor.asm": "d46bfaa7a127528091751c4ddc4dfd98074d5ea8324b15137490a65f9ff07ced",
     "overlay/read_preserve.asm": "f5c0ffa6397e2ec26cba05ebdb9fcc2eca7a386193b9f38910dc9b67df274489",
-    "sio/b_legacy.inc": "0a5c857f23ab8f15de9da5df70faceb262aa8cc8a03ca5340e28589c3b84b72e",
+    "overlay/volume_layout.asm": "fca371bb1be698879bba9c289b7e5a1a9dd292f5573abdff6387e8d416f980f2",
+    "sio/b_legacy.inc": "eedde2ffcde28f08c04232b2f7986ff2bc496f0588577264ea2cbfbfb191d82a",
     "sio/cursor.asm": "d0e11333ab8ef9f14c77199cc93cb9cef1f43b310e14860c6d5e0f67cd71c5dc",
     "sio/ext78.inc": "378fd349f9c97ad456782aa64c60775b032e3f8a82723eee1f264d3a21c647f9",
     "sio/irqalias.asm": "dc0cfe4933fcd4ad24810646538bb754bb649bc6ca4c65f3f3e2f195df1c2547",
     "sio/layout.asm": "c2287e5e797acecda790f0a80a1b6e74fcec8983eaa08a4fcbdd843c70b5b7b2",
-    "sio/mouse.asm": "18c1bb1d124fe2e0fc652cacf88915c8067e50a4c0e179cd702e193299e6e260",
-    "sio/mouseirq.asm": "6df2bb6325229f07592da1023778fb845cbdabd0e9172a08fca10b45f95957bc",
+    "sio/mouse.asm": "389d90ba50b0e75f5fc58aa299ac015f78c4165f3e1da35704655066254a60b3",
+    "sio/mouseirq.asm": "d226022d1ec15b168c16dd3de9f74ac195581f98a3d74953000c09d8119adc5c",
     "sio/pairirq.inc": "f05256a3c38a5c863faf47dea87cedbeb9450ca951034d2c9453743ecfb319cc",
     "sio/serial.asm": "1e856c7b86185e4d24bce9fe7807b194241bf1b0829007151f26d18a1c56d188",
     "sio/term09.inc": "f457e510e859d76a80a32241adc40fd0f040437a85397a5b3551c95c43aae59d",
     "sio/work07.inc": "ffdab48e28855d2a029d1188ef48dd765f5e8facbfb815cfd4dc119e2c5664ef",
-    "tools/build_sources.py": "bbe746f1bc2e03e0d38103616ff2a1856f762d7f23c23d6f7cd9e8f234260c8d"
+    "tools/build_sources.py": "bdd57cdaf9bcacfadeb8a49ce6f791d944e7ffa3ab6fcb2fab6c4e6b88314080",
+    "notes/PROGRESS-214.md": "3b7621de16b26798a95e1b6f68849d228c3cf3e820783b7ed0bb714c97ece799"
   },
   "private_companion_recipes": {
     "repository": "mz2500-ipl-compat",
@@ -97,5 +104,34 @@
       "experiments/ram67/history/rom139.py",
       "experiments/ram67/history/patch142.py"
     ]
+  },
+  "checkpoint_builds": {
+    "module.bin": "5a8d76ba3da4388bf63cd4e2e10f20ea77528bf4326669e899b0f65ba2b3dbe1",
+    "sio.bin": "f29d7106e61d6a8fc11327aa3ad5eb2f749ac914c81b3c3cc15be0f2b87e0788",
+    "rom": "50d731d6c5febdaa74cc436e4dfa6143107ea5d572b7ec399da67a06b01e9c98"
+  },
+  "active_overlays": [
+    "ffunc.asm",
+    "devices.asm",
+    "device_init.asm",
+    "map_transfer.asm",
+    "install.asm",
+    "attributes.asm",
+    "read_preserve.asm",
+    "gfx_vectors.asm",
+    "volume_layout.asm"
+  ],
+  "comparison_only_overlays": [
+    "map_alias.asm",
+    "obj_load_descriptor.asm"
+  ],
+  "current_private_candidate": {
+    "name": "trial30.d88",
+    "sha256": "49bd36b5cc2fba72ca2717233b65b9c1984ab6c8ee7973b05a82d044814e64f0",
+    "note": "PROGRESS-214.md; private medium excluded from Git"
+  },
+  "expected_graphics_builds": {
+    "gfx02.bin": "04de11dec6e48110e1e6ed1c1c453074d1a77035134b4f878baec9249517a1eb",
+    "gx03.bin": "0712ad0ccea26bb114ddc2283a9102541fe0b71ef07d2eefcc2da531d0caa56a"
   }
 }

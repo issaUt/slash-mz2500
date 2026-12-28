@@ -20,3 +20,25 @@ for name in ['module.bin','sio.bin']:
 code=(out/'sio.bin').read_bytes()
 assert len(code)==8192 and not any(code[0x800:0x16cb]) and not any(code[0x1800:0x1a00])
 print('PDD code and runtime-work reservations verified')
+# Compile active overlays separately; applying the private media recipe is separate.
+import re
+ranges=[]
+for name in manifest.get('active_overlays',[]):
+ source=exp/'overlay'/name
+ tag=source.stem
+ subprocess.run([pasmo,'--bin',str(source),str(out/(tag+'.bin')),str(out/(tag+'.sym'))],check=True)
+ literal=re.search(r'^\s*org\s+(\w+)',source.read_text(),re.I|re.M).group(1)
+ start=int(literal[:-1],16) if literal.lower().endswith('h') else int(literal,10)
+ end=start+(out/(tag+'.bin')).stat().st_size
+ assert end<=0x6c00,(name,hex(end))
+ for a,b,other in ranges:assert end<=a or start>=b,(name,other)
+ ranges.append((start,end,name))
+print('Active overlay assembly and non-overlap verified:',len(ranges))
+
+# Graphics keeps its published 02 entry addresses; 03 holds page control.
+gfxout=out/'graphics';gfxout.mkdir(exist_ok=True)
+subprocess.run(['ruby',str(repo/'src/standalone/hos/build_gfx.rb'),pasmo,str(repo/'src/standalone/hos/compat')],cwd=gfxout,check=True)
+for name in ['gfx02.bin','gx03.bin']:
+ digest=hashlib.sha256((gfxout/name).read_bytes()).hexdigest()
+ assert digest==manifest['expected_graphics_builds'][name],(name,digest)
+print('Graphics source build and fixed-layout checks verified')

@@ -18,6 +18,18 @@ org 6a00h
  ld (1134),hl
  ld a,5
  ld (1136),a
+ ld hl,6a60h
+ ld (03bdh),hl
+ ld a,6
+ ld (03bfh),a
+ ld hl,6660h
+ ld (0384h),hl
+ ld a,6
+ ld (0386h),a
+ ld hl,66d0h
+ ld (03b4h),hl
+ ld a,6
+ ld (03b6h),a
  ld a,0d0h
  ld (0545h),a
  pop hl

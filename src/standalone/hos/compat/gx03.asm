@@ -498,3 +498,13 @@ lastxy:
  include "draw03.asm"
 
  include "more.asm"
+
+; Stable page-control extension in 03. 02 stays byte-for-byte aligned.
+ if $ > 7b00h
+ .error Page control overlaps extended graphics
+ endif
+ defs 7b00h-$,0
+ include "gfxpage.inc"
+ if $ > 7c00h
+ .error Page control overlaps graphics work
+ endif

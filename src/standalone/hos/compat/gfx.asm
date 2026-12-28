@@ -285,8 +285,8 @@ standard:
  db 0,0,7,0,70h,0,77h,0,0,7,7,7,70h,7,77h,7
  db 33h,3,0fh,0,0f0h,0,0ffh,0,0,15,0fh,15,0f0h,15,0ffh,15
 screen:
- cp 255
- jr z,first
+ jp 7b00h
+ nop
  or a
  jr z,drawpage
  cp 1
